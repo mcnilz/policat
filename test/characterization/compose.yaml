@@ -1,0 +1,23 @@
+secrets:
+  application:
+    file: .local/${COMPOSE_PROJECT_NAME}/application
+  password:
+    file: .local/${COMPOSE_PROJECT_NAME}/database
+  root:
+    file: .local/${COMPOSE_PROJECT_NAME}/root
+services:
+  php:
+    image: ${COMPOSE_PROJECT_NAME}-php
+    volumes:
+      - ./.local/${COMPOSE_PROJECT_NAME}/assets/css:/app/web/css:ro
+      - ./.local/${COMPOSE_PROJECT_NAME}/assets/js:/app/web/js:ro
+      - ./test/characterization:/checks:ro
+      - ./.local/${COMPOSE_PROJECT_NAME}/exchange:/exchange
+  nginx:
+    ports: !reset []
+    networks: !override [default]
+    cap_add: !reset []
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    volumes:
+      - ./.local/${COMPOSE_PROJECT_NAME}/assets/css:/app/web/css:ro
+      - ./.local/${COMPOSE_PROJECT_NAME}/assets/js:/app/web/js:ro

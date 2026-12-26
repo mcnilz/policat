@@ -24,7 +24,7 @@ async function session(browser) {
   return context.newPage()
 }
 
-async function create(page) {
+async function create(page, id = Date.now()) {
   stage = 'login'
   await page.goto('/login')
   const login = page.locator('form[action="/guard/login"]')
@@ -36,7 +36,6 @@ async function create(page) {
   stage = 'campaign'
   const field = name => page.locator('[name="' + name + '"]')
   const click = text => page.getByText(text, {exact:true}).first().click()
-  const id = Date.now()
   await page.goto('/action/new')
   await field('new_petition[name]').fill('Local action ' + id)
   await field('new_petition[new_campaign]').fill('Local campaign ' + id)
@@ -104,6 +103,35 @@ async function confirm(page, email) {
   throw Error()
 }
 
+function serve(embed) {
+  const server = http.createServer((req,res) => {
+    res.setHeader('Content-Type','text/html')
+    res.end('<!doctype html><body>' + embed + '</body>')
+  })
+  server.listen(18081,'127.0.0.1').unref()
+}
+
+async function submit(guest, frame, email) {
+  const field = key => frame.locator('[name="petition_signing[' + key + ']"]').first()
+  await field('fullname').fill('Test Supporter')
+  await field('email').fill(email)
+  await field('country').selectOption('DE')
+  await frame.locator('input[type=checkbox][name="petition_signing[privacy]"]').check()
+  await Promise.all([
+    guest.waitForResponse(r => r.request().method() === 'POST' && r.url().includes('/sign/')),
+    frame.getByText('Sign',{exact:true}).first().click()
+  ])
+}
+
+async function waitForCount(guest, count) {
+  const limit = Date.now() + 90000
+  while (true) {
+    try { await publicForm(guest,count); break }
+    catch (error) { if (Date.now() > limit) throw error }
+    await delay(3000)
+  }
+}
+
 async function run() {
   const browser = await chromium.launch({executablePath:'/usr/bin/chromium'})
   try {
@@ -119,25 +147,13 @@ async function run() {
     }
     const { petition, embed } = await create(admin)
     stage = 'embed'
-    const server = http.createServer((req,res) => {
-      res.setHeader('Content-Type','text/html')
-      res.end('<!doctype html><body>' + embed + '</body>')
-    })
-    server.listen(18081,'127.0.0.1').unref()
+    serve(embed)
     const guest = await session(browser)
     const frame = await publicForm(guest, 0)
     console.log('English widget ready, count 0')
     stage = 'signing'
     const email = randomUUID() + '@example.test'
-    const field = key => frame.locator('[name="petition_signing[' + key + ']"]').first()
-    await field('fullname').fill('Test Supporter')
-    await field('email').fill(email)
-    await field('country').selectOption('DE')
-    await frame.locator('input[type=checkbox][name="petition_signing[privacy]"]').check()
-    await Promise.all([
-      guest.waitForResponse(r => r.request().method() === 'POST' && r.url().includes('/sign/')),
-      frame.getByText('Sign',{exact:true}).first().click()
-    ])
+    await submit(guest, frame, email)
     stage = 'pending'
     await checkAdmin(admin,petition,false)
     await publicForm(guest,0)
@@ -146,18 +162,15 @@ async function run() {
     stage = 'verified'
     await checkAdmin(admin,petition,true)
     stage = 'counter refresh'
-    const limit = Date.now() + 90000
-    while (true) {
-      try { await publicForm(guest,1); break }
-      catch (error) { if (Date.now() > limit) throw error }
-      await delay(3000)
-    }
+    await waitForCount(guest, 1)
     stage = 'network and assets'
     assert(!blocked)
     console.log('Verified in administration, public count 1')
   } finally { await browser.close() }
 }
-run().catch(() => {
+module.exports = { session, create, publicForm, checkAdmin, confirm, serve, submit, waitForCount, checkNetwork: () => assert(!blocked) }
+
+if (require.main === module) run().catch(() => {
   console.error('Browser check failed during ' + stage)
   process.exitCode = 1
 })

@@ -1,0 +1,81 @@
+#requires -Version 7.0
+param(
+    [ValidatePattern('^[a-z][a-z0-9-]*$')][string]$Scenario = 'signing',
+    [switch]$ForceFailure
+)
+$ErrorActionPreference = 'Stop'
+$project = "policat-ct-$([guid]::NewGuid().ToString('N'))"
+$run = Join-Path $PSScriptRoot ".local/$project"
+$checks = "$PSScriptRoot/test/characterization"
+$compose = 'compose','-p',$project,'-f',"$PSScriptRoot/docker-compose.yml",'-f',"$checks/compose.yaml"
+
+function Invoke-DockerCheck {
+    & docker @args 2>$null
+    if ($LASTEXITCODE) { throw 'Docker operation failed.' }
+}
+
+$stage = 'setup'
+$started = $false
+try {
+    $revision = git -C $PSScriptRoot rev-parse --short HEAD
+    if ($LASTEXITCODE) { throw 'Missing revision.' }
+    "Scenario $Scenario at $revision"
+    "Expected starting state: fresh schema 250 and synthetic administrator."
+    $null = New-Item -ItemType Directory -Path "$run/exchange"
+    foreach ($name in 'root','database','application','admin') {
+        $bytes = [byte[]]::new(32)
+        [Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+        [IO.File]::WriteAllText("$run/$name", [BitConverter]::ToString($bytes).Replace('-', ''))
+    }
+    $stage = 'assets'
+    Invoke-DockerCheck build -f "$PSScriptRoot/docker/local/assets.Dockerfile" --output "type=local,dest=$run/assets" $PSScriptRoot > $null
+    foreach ($directory in 'css','js') {
+        Get-ChildItem "$PSScriptRoot/web/$directory" -Exclude dist |
+            Copy-Item -Destination "$run/assets/$directory" -Recurse
+    }
+    $stage = 'browser build'
+    Invoke-DockerCheck build -f "$PSScriptRoot/docker/local/browser.Dockerfile" -t "$project-browser" "$PSScriptRoot/docker/local" > $null
+    $stage = 'startup'
+    $started = $true
+    Invoke-DockerCheck @compose up -d --wait --build > $null
+    $stage = 'initialization'
+    Invoke-DockerCheck @compose exec -T php php symfony doctrine:build-sql > $null
+    Get-Content -Raw "$run/admin" | docker @compose exec -T php php /probe/init.php 2>$null
+    if ($LASTEXITCODE) { throw 'Initialization failed.' }
+    $gateway = Invoke-DockerCheck @compose ps -q nginx
+    $stage = 'browser'
+    $passed = $false
+    docker run --rm --name "$project-browser" --network "container:$gateway" `
+        -v "${run}/admin:/run/admin:ro" -v "${run}/exchange:/exchange" `
+        -v "${checks}:/test/checks:ro" -v "$PSScriptRoot/docker/local/browser.cjs:/test/browser.cjs:ro" `
+        "$project-browser" node checks/run.cjs $Scenario 2>$null | ForEach-Object {
+            switch -Regex ($_) {
+                '^PROCESS_QUEUE$' {
+                    Invoke-DockerCheck @compose exec -T php php symfony policat:send-emails --repeats=1 > $null
+                }
+                '^JOB$' {
+                    if ($ForceFailure) { $stage = 'forced failure'; throw 'Forced failure.' }
+                    Invoke-DockerCheck @compose exec -T php php /checks/job.php > $null
+                }
+                '^REPORT ' { $_.Substring(7) }
+                '^PASS$' { $passed = $true }
+            }
+        }
+    if ($LASTEXITCODE -or !$passed) { throw 'Scenario failed.' }
+    'Scenario passed.'
+} catch {
+    [Console]::Error.WriteLine("Characterization failed during $stage.")
+    exit 1
+} finally {
+    docker rm -f "$project-browser" *> $null
+    if ($started) { docker @compose down --volumes *> $null }
+    $cleanup = if ($started) { $LASTEXITCODE } else { 0 }
+    foreach ($tag in "$project-browser","$project-php") {
+        docker image inspect $tag *> $null
+        if (!$LASTEXITCODE) { docker image rm $tag *> $null; $cleanup += $LASTEXITCODE }
+    }
+    if ((Test-Path -LiteralPath $run) -and (Resolve-Path -LiteralPath $run).Path -eq [IO.Path]::GetFullPath($run)) {
+        Remove-Item -LiteralPath $run -Recurse -Force
+    }
+    if ($cleanup) { throw "Check cleanup of $project." }
+}
