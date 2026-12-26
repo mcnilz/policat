@@ -1,0 +1,28 @@
+# Retrying a signing
+
+Run `./characterize.ps1 -Scenario retries` with the [local prerequisites](characterization.md). One supporter uses the same English widget throughout. Verification is required. The organizer checks the data view after every transition. Messages come from the real worker and Mailpit. The scenario identifies each new message by set difference, independent of delivery order.
+
+## Observations
+
+| Supporter action | Surviving row | Counted | Verified | Subscribed | Delivered so far after worker |
+| --- | --- | --- | --- | --- | --- |
+| Submit two malformed addresses | None | 0 | – | – | 0 |
+| Sign without subscribing | A | 0 | No | No | 1 |
+| Retry with corrected surname | B | 0 | No | No | 2 |
+| Open A | B | 0 | No | No | 2 |
+| Open B, replay B then A | B | 1 | Yes | No | 2 |
+| Sign again without subscribing | B | 1 | Yes | No | 2 |
+| Sign again with opt-in | C | 0 | No | Yes | 3 |
+| Open C, replay B then C | C | 1 | Yes | Yes | 3 |
+
+The form rejects the malformed inputs and the duplicate. Each accepted submission queues one confirmation. No click adds mail or uses quota with billing disabled. The public counter moves from zero to one, back to zero and finally to one after refresh. Administration hides pending rows and reports the pending total separately.
+
+Both rejected and successful links return HTTP 200. A replaced row's link shows a missing-data message. A current link renders the widget again even on replay. The [validation action](../apps/widget/modules/widget/actions/actions.class.php) gates the status change on a pending or unverified signing. Replays of the current link leave the observed state unchanged.
+
+## Intent and open question
+
+Commit `2e3e885` (#142) explicitly permits later subscription in [email validation](../lib/validator/ValidatorUniqueEmail.class.php) and replaces the previous signing in the [form](../lib/form/doctrine/PetitionSigningForm.class.php). That explains the temporary loss of a confirmed participant. Whether an opt-in should revoke an existing verified participation until reconfirmation remains an open product decision. The checks capture current behavior. They do not establish a consent rule.
+
+## Search fixture
+
+After the standard `submit`, use [`retry(guest, frame, email, subscribe = false)`](../test/characterization/retry-fixture.cjs) on a fresh public form with the same email. It changes the surname and returns the submission JSON. Keep this response local. All three normalized terms match the current identity at every step. The previous surname disappears and there are no orphan terms. These checks cover stored terms and ordinary list visibility. Ticket 10 exercises filtered search and pagination.
