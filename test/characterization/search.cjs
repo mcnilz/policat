@@ -59,7 +59,7 @@ async function retrySearch({ browser, session, create, publicForm, serve, job, r
   async function delivered(expected) {
     // Wait for the runner to finish the worker before reading Mailpit.
     const { queued } = await job('retry-state', { petition, widget })
-    const messages = await confirmations(email)
+    const messages = await confirmations(email, expected)
     report('Confirmation delivery: queued=' + queued + ', captured=' + messages.length)
     assert.equal(queued, 0)
     assert.equal(messages.length, expected)

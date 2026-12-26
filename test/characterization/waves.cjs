@@ -1,12 +1,10 @@
 const assert = require('node:assert/strict')
-const { confirmations, confirmationLink } = require('./signing-helpers.cjs')
+const { mail, confirmations, confirmationLink } = require('./signing-helpers.cjs')
 
 module.exports = async ({ browser, session, create, job, report }) => {
   const recipients = []
   async function reconcile() {
-    const response = await fetch('http://127.0.0.1:8025/api/v1/messages', { redirect: 'error' })
-    assert(response.ok)
-    const { total, messages } = await response.json()
+    const { total, messages } = await mail('messages')
     const actual = messages.flatMap(m => m.To.map(t => t.Address))
     const missing = recipients.slice()
     let extra = 0

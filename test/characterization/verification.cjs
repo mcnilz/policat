@@ -40,7 +40,7 @@ module.exports = async ({ browser, session, create, publicForm, submit, serve, j
     let signing
     async function observe(stage, counted, verified, queued, captured) {
       const current = await state()
-      const messages = await confirmations(email)
+      const messages = await confirmations(email, captured)
       assert.equal(current.rows.length, 1)
       const row = current.rows[0]
       const delta = start.remaining - current.remaining

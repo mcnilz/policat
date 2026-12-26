@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict')
 const { actors, ownership, login, cases } = require('./ownership.cjs')
+const { download, checkDeniedFiles } = require('./export-helpers.cjs')
 
 const headers = { 'X-Requested-With': 'XMLHttpRequest' }
 
@@ -35,14 +36,7 @@ async function probe(page, test, widgets) {
   checkRows(body, widgets, rows.slice(0, 1))
   if (!rows.length) {
     assert.match(body, /Access denied/)
-    const denied = await page.request.post('/' + type + '/data/download/' + id, {
-      headers, params: { s: Number(requested), '_[s]': '' }
-    })
-    assert.equal(denied.status(), 200)
-    const text = await denied.text()
-    assert.match(text, /Access denied/)
-    checkRows(text, widgets, [])
-    assert.doesNotMatch(text, /prepare-download/)
+    await download(page, test, { denied: true })
     return
   }
 
@@ -81,17 +75,7 @@ module.exports = async helpers => {
     if (file) files.push(file)
   }
   assert(files.length > 0)
-  const prepared = await job('access-state')
-  for (const { actor, url, path } of files) {
-    for (const [other, visitor] of Object.entries(sessions)) {
-      if (other === actor) continue
-      for (const target of [url, path]) {
-        const denied = await visitor.request.post(target, { headers })
-        assert.deepEqual(await denied.json(), { status: 'fail' })
-      }
-    }
-  }
-  assert.deepEqual(await job('access-state'), prepared)
+  await checkDeniedFiles(job, sessions, files)
   report(files.length + ' files matched their scope and denied processing and retrieval by all other accounts')
 }
 

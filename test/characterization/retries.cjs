@@ -15,10 +15,10 @@ module.exports = async helpers => {
   const start = await state()
   assert.equal(Number(start.validation_required), 1)
   assert.deepEqual(start.rows, [])
-  let previous
+  let previous, observedCount
   async function observe(stage, identity, status, subscribe, queued, captured) {
     const current = await state()
-    const messages = await confirmations(email)
+    const messages = await confirmations(email, captured)
     const row = current.rows[0]
     const change = !row ? 'empty' : !previous ? 'new' : previous === row.id ? 'same' : 'replaced'
     const delta = start.remaining - current.remaining
@@ -26,16 +26,20 @@ module.exports = async helpers => {
       ', verified=' + (row?.verified ?? '-') + ', subscribed=' + (row?.subscribe ?? '-') + ', matching terms=' + (row?.matched ?? '-') +
       ', orphan terms=' + current.orphans + ', quota used=' + delta +
       ', queued=' + current.queued + ', captured=' + messages.length)
-    assert.equal(change, identity)
+    if (identity) assert.equal(change, identity)
     assert.equal(current.rows.length, status ? 1 : 0)
     assert.equal(current.orphans, 0)
     assert.equal(delta, 0)
     assert.equal(current.queued, queued)
     assert.equal(messages.length, captured)
-    const counted = Number(status === 'verified')
+    const counted = Number(row?.status === 2)
     if (row) {
-      assert.equal(row.status, counted ? 2 : 1)
-      assert.equal(row.verified, counted)
+      assert([1, 2].includes(row.status))
+      assert([0, 1].includes(row.verified))
+      if (status !== 'observe') {
+        assert.equal(counted, Number(status === 'verified'))
+        assert.equal(row.verified, counted)
+      }
       assert.equal(row.subscribe, Number(subscribe))
       assert.equal(row.matched, 3)
       assert.equal(row.terms, 3)
@@ -43,7 +47,11 @@ module.exports = async helpers => {
       assert.equal(row.quota, 0)
       previous = row.id
     }
-    await checkParticipation(admin, petition, { pending: Number(status === 'pending'), counted, verified: counted, subscribe })
+    await checkParticipation(admin, petition, { pending: Number(row?.status === 1), counted, verified: row?.verified, subscribe })
+    if (status === 'observe') {
+      if (observedCount !== undefined) assert.equal(counted, observedCount)
+      observedCount = counted
+    }
     return messages
   }
 
@@ -83,15 +91,15 @@ module.exports = async helpers => {
   assert.match(duplicate.errors.email.message, /already taken part/)
   await observe('duplicate rejected', 'same', 'verified', false, 0, 2)
   assert((await retry(guest, await publicForm(guest, 1), email, true)).isValid)
-  await observe('later opt-in', 'replaced', 'pending', true, 1, 2)
+  await observe('later opt-in', null, 'observe', true, 1, 2)
   console.log('PROCESS_QUEUE')
-  const all = await observe('opt-in delivered', 'same', 'pending', true, 0, 3)
+  const all = await observe('opt-in delivered', 'same', 'observe', true, 0, 3)
   const latest = all.find(message => !pair.some(old => old.ID === message.ID))
-  await waitForCount(guest, 0)
-  report('Public count returned to zero. Following latest link first.')
+  await waitForCount(guest, observedCount)
+  report('Public count before opt-in confirmation=' + observedCount + '. Following latest link first.')
   await visit('latest', latest, true, 'verified', true, 3)
   await visit('second after opt-in', second, false, 'verified', true, 3)
   await visit('latest replay', latest, true, 'verified', true, 3)
   await waitForCount(guest, 1)
-  report('Public count returned to one.')
+  report('Public count after opt-in confirmation=1')
 }

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const { retry } = require('./retry-fixture.cjs')
-const { confirmations, confirmationLink } = require('./signing-helpers.cjs')
+const { mail, confirmations, confirmationLink } = require('./signing-helpers.cjs')
 
 module.exports = async ({ browser, session, create, serve, publicForm, job, report }) => {
   const { petition, embed } = await create(await session(browser), 'maintenance')
@@ -46,7 +46,7 @@ module.exports = async ({ browser, session, create, serve, publicForm, job, repo
     assert.equal(row.mailed, Number(label === 'reminded'))
   }
   const visit = async label => {
-    const [message] = await confirmations(address(label))
+    const [message] = await confirmations(address(label), 1)
     assert.equal((await guest.goto(await confirmationLink(message))).status(), 200)
   }
   await visit('oldcontrol')
@@ -77,9 +77,7 @@ module.exports = async ({ browser, session, create, serve, publicForm, job, repo
     assert.deepEqual(current, { ...before, queued: labels.length })
     console.log('PROCESS_QUEUE')
     assert.deepEqual(await state(), before)
-    const response = await fetch('http://127.0.0.1:8025/api/v1/messages', { redirect: 'error' })
-    assert(response.ok)
-    const { messages, total } = await response.json()
+    const { total, messages } = await mail('messages')
     assert.equal(messages.length, total)
     assert.equal(total, Object.keys(fixture).length + 1 + delivered.length)
     assert(messages.every(message => message.To.length === 1))

@@ -134,17 +134,22 @@ async function fullExports(helpers, diagnostic) {
     report(label + ' matched ' + expected.length + ' rows')
   }
   assert(files.length >= (diagnostic ? 12 : 5))
+  await checkDeniedFiles(job, pages, files)
+  report(files.length + ' files rejected processing and retrieval by all other accounts')
+}
+
+async function checkDeniedFiles(job, pages, files) {
   const prepared = await job('access-state')
   for (const { actor, url, path } of files) {
     for (const other of actors.filter(other => other !== actor)) {
       for (const target of [url, path]) {
         const denied = await pages[other].request.post(target, { headers })
+        assert.equal(denied.status(), 200)
         assert.deepEqual(await denied.json(), { status: 'fail' })
       }
     }
   }
   assert.deepEqual(await job('access-state'), prepared)
-  report(files.length + ' files rejected processing and retrieval by all other accounts')
 }
 
-module.exports = { exportFixtures, eligible, download, checkExport, fullExports }
+module.exports = { checkDeniedFiles, exportFixtures, eligible, download, checkExport, fullExports }

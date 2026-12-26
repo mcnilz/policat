@@ -55,7 +55,7 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
       initial = await state()
       assert.equal(initial.rows.length, 1)
       assert.equal(initial.rows[0].status, 1)
-      const messages = await confirmations(email)
+      const messages = await confirmations(email, 1)
       assert.equal(messages.length, 1)
       const link = await confirmationLink(messages[0])
       await pair(async () => {
@@ -69,7 +69,7 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
     console.log('PROCESS_QUEUE')
     const final = await state()
     const { rows, queued, orphans } = final
-    const delivered = (await confirmations(email)).length
+    const delivered = (await confirmations(email, confirming ? 1 : 2)).length
     const counted = rows.filter(row => row.status === 2).length
     const pending = rows.filter(row => row.status === 1).length
     const quota = start.remaining - final.remaining
