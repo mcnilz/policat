@@ -2,6 +2,20 @@
 
 Use English for code, comments, identifiers, tests, commits and repository documentation. Discuss the work with Martin in German. Preserve existing translations and public contracts.
 
+## Agent skills
+
+### Issue tracker
+
+Track shared specs and individual Markdown issues in Git under `.scratch/`. For publishing, fetching, blocking and closing work, follow [the local tracker](docs/agents/issue-tracker.md).
+
+### Triage labels
+
+Use the [five standard triage roles](docs/agents/triage-labels.md) when assigning or changing issue status.
+
+### Domain docs
+
+Use a single project glossary and ADR directory. Follow [the domain documentation rules](docs/agents/domain.md) when exploring a feature or drafting specs and tickets.
+
 ## Before changing behavior
 
 1. Read [the plan](docs/modernization-plan.md) when choosing work. Phase 0 covers discovery and documentation only. A backlog entry is a proposal, not authorization to implement it.

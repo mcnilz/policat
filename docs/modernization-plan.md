@@ -4,6 +4,18 @@
 
 Martin confirmed there is no installed system to migrate and no mandatory legacy integration. Prefer clean installation and pragmatic removal. Keep campaign creation, localized actions, embedding, signing, verification, ownership, search and export as the proposed first working path. Preserve the monolith and efficient implementation. Evaluate other features individually. No historical database replay, credential conversion, queue conversion or external client compatibility project is required.
 
+## Epic checklist
+
+- [ ] **Epic 1 · Local Development** (L1, L2, L3, L4, L5, L6)
+- [ ] **Epic 2 · Characterization Tests** (T1, T2, T3)
+- [ ] **Epic 3 · PHP Modernization** (R1)
+- [ ] **Epic 4 · Frontend Modernization** (A1)
+- [ ] **Epic 5 · Security and Privacy** (R2, R3, R4)
+- [ ] **Epic 6 · Database and Performance** (D1)
+- [ ] **Epic 7 · Operational Readiness** (O1)
+
+Link each epic title to its spec when published. Track partial progress in the [individual tickets](agents/issue-tracker.md). Check an epic in the same commit that closes its verified spec. Reopen the checkbox if an outcome becomes outstanding again.
+
 ## Work packages
 
 Each row is separately reviewable. The prerequisite column identifies the minimum evidence or environment needed. Apply isolation and privacy controls from the first package. Defer public deployment.
