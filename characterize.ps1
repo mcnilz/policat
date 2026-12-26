@@ -61,6 +61,9 @@ try {
                 '^PROCESS_QUEUE$' {
                     Invoke-DockerCheck @compose exec -T php php symfony policat:send-emails --repeats=1 > $null
                 }
+                '^PROCESS_WAVES$' {
+                    Invoke-DockerCheck @compose exec -T php php symfony policat:geo-cron > $null
+                }
                 '^JOB$' {
                     if ($ForceFailure) { $stage = 'forced failure'; throw 'Forced failure.' }
                     Invoke-DockerCheck @compose exec -T php php /checks/job.php > $null

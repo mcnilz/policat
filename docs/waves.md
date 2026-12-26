@@ -1,0 +1,20 @@
+# Targeted actions and waves
+
+Run `./characterize.ps1 -Scenario waves` using the [isolated functional runner](characterization.md). Revision 528bba7 exercised the following sequence separately for email-to-list and pledge actions. Both use contact selection and waves according to `Petition::isGeoKind()`. A regular email action has a fixed recipient list and sends at confirmation without a selector or wave. Petitions have no target recipients. OpenECI uses an external referral flow, disabled here.
+
+The organizer creates two English actions and widgets with required verification. A fixture sets each action kind and its own list of two synthetic contacts. A fresh supporter session posts to the public widget URL with a direct recipient selection. This exercises server-side matching. The picker UI remains untested. Pledge digests and billing are off. Mailpit is the only delivery destination.
+
+| Supporter or worker action | Signing and durable effects per action | Mailpit change |
+| --- | --- | --- |
+| Select a nonexistent contact | Zero rows, contacts and waves | None |
+| Select the first contact | One pending signing, one pending wave and one contact link | One confirmation after the mail worker |
+| Follow the received link | One counted and verified signing, first wave scheduled | None |
+| Run the geo worker, then the mail worker | First wave sent, schedule cleared | One message to the first contact |
+| Select the same contact again and follow the repeated confirmation | Same signing and sent wave, no scheduled work | One further supporter confirmation, no target mail |
+| Select the second contact | Same counted and verified signing, second wave pending, two links | One confirmation after the mail worker |
+| Confirm and run both workers | Second wave scheduled then sent, both contacts still linked | One message to the second contact |
+| Repeat the second selection and confirmation | One counted signing, two sent waves, no scheduled work | One further supporter confirmation, no target mail |
+
+The fixture moves only the scheduled signing's update time back three minutes to pass the geo worker's two-minute delay. The run checks stored participation counts, contact identities by wave, schedule, sent markers, quota, queue and cumulative Mailpit recipients at each step. The campaign balance and signing charges never changed. Across both actions the sink received four distinct target deliveries and eight supporter confirmations. No target was missed or received a duplicate.
+
+Repeated supporter confirmations are an observation pending review. The check allows their omission while still requiring any queued message to reach the right supporter and any repeated confirmation to leave the schedule unchanged. See [ticket 05](../.scratch/characterization-tests/issues/05-characterize-targeted-actions-and-waves.md).
