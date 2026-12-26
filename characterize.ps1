@@ -35,6 +35,10 @@ try {
     }
     $stage = 'browser build'
     Invoke-DockerCheck build -f "$PSScriptRoot/docker/local/browser.Dockerfile" -t "$project-browser" "$PSScriptRoot/docker/local" > $null
+    if ($Scenario -match '^jmeter(-|$)') {
+        $stage = 'JMeter build'
+        Invoke-DockerCheck build -f "$checks/jmeter/Dockerfile" --build-arg "BROWSER=$project-browser" -t "$project-browser" "$checks/jmeter" > $null
+    }
     $stage = 'startup'
     $started = $true
     Invoke-DockerCheck @compose up -d --wait --build > $null
