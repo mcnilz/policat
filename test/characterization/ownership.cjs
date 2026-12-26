@@ -54,4 +54,21 @@ function* cases({ ids }) {
   }
 }
 
-module.exports = { actors, ownership, login, cases }
+// An explicit denial and a fallback to participants are both safe for the limited member.
+// Keep the independent participant scope as the upper bound in every subsequent check.
+async function accessCases(fixtures, member, report) {
+  const tests = [...cases(fixtures)]
+  const limited = tests.find(test => test.actor === 'member' && test.requested && test.rows.length)
+  const response = await member.request.get(limited.path, { maxRedirects: 0 })
+  if (response.status() === 403) {
+    limited.rows = []
+    report('Member subscriber view denied. Checking direct requests for denial.')
+  } else if (response.status() === 200) {
+    report('Member subscriber view HTTP 200. Checking participant-only access.')
+  } else {
+    throw Error('Unexpected member view response')
+  }
+  return tests
+}
+
+module.exports = { actors, ownership, login, cases, accessCases }

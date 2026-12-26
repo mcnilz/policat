@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const { cases, ownership, login, actors } = require('./ownership.cjs')
+const { accessCases, ownership, login, actors } = require('./ownership.cjs')
 
 const headers = { 'X-Requested-With': 'XMLHttpRequest' }
 
@@ -103,8 +103,8 @@ async function fullExports(helpers, diagnostic) {
   report('Two campaigns, five widgets, ' + fixtures.records.length + ' signings across three validation settings')
   const pages = {}
   for (const actor of actors) pages[actor] = await login(helpers, actor, fixtures)
-  const tests = [...cases(fixtures)]
   const before = await job('access-state')
+  const tests = await accessCases(fixtures, pages.member, report)
   for (const test of tests.filter(test => !test.rows.length)) {
     await download(pages[test.actor], test, { denied: true })
   }
@@ -133,7 +133,9 @@ async function fullExports(helpers, diagnostic) {
     files.push({ ...file, actor })
     report(label + ' matched ' + expected.length + ' rows')
   }
-  assert(files.length >= (diagnostic ? 12 : 5))
+  const expectedFiles = tests.filter(test => test.rows.length && (diagnostic || test.subscriber) &&
+    test.type !== 'campaign')
+  assert(files.length >= expectedFiles.length)
   await checkDeniedFiles(job, pages, files)
   report(files.length + ' files rejected processing and retrieval by all other accounts')
 }

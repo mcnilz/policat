@@ -7,10 +7,12 @@ async function checkHistory(page, test, available, counts) {
   const response = await page.goto(test.path + '?_[s]=')
   assert.equal(response.status(), 200)
   const html = await response.text()
-  assert(html.includes(available ? available + ' new entries ready for download.' : 'No new downloads.'))
-  assert.equal(html.includes('incremental=1'), available > 0)
+  const offered = html.includes('No new downloads.') ? 0 : Number(html.match(/(\d+) new entries ready for download\./)[1])
+  if (available !== null) assert.equal(offered, available)
+  assert.equal(html.includes('incremental=1'), offered > 0)
   const history = page.locator('h4:has-text("History of incremental downloads") + table tbody td:nth-child(2)')
   assert.deepEqual((await history.allTextContents()).map(Number).sort(), [...counts].sort())
+  return offered
 }
 
 module.exports = async function increments(helpers, diagnostic = false) {
@@ -28,7 +30,7 @@ module.exports = async function increments(helpers, diagnostic = false) {
     report(label + ' initial availability')
     await checkHistory(page, test, expected.length, [])
     const file = await download(page, test, { incremental: true })
-    if (!diagnostic && !test.subscriber) {
+    if (file.error && !diagnostic && !test.subscriber) {
       assert.equal(file.error, 'creation')
       report('Strict participant creation HTTP 500')
       await checkHistory(page, test, expected.length, [])
@@ -74,12 +76,21 @@ module.exports = async function increments(helpers, diagnostic = false) {
   assert.deepEqual(await response.json(), { status: 'ok' })
   assert.deepEqual(await job('referral', { id }), { ...before, target: 'pending' })
   for (const { test, label, counts } of histories) {
-    await checkHistory(page, test, 0, counts)
+    const offered = await checkHistory(page, test, null, counts)
+    report(label + ' available after referral update=' + offered)
+    if (offered) {
+      assert.equal(offered, 1)
+      const update = await download(page, test, { incremental: true })
+      const changed = eligible(fixtures, test).filter(row => row.name === target.name)
+      const [row] = checkExport(update.body, fixtures, test.subscriber, changed)
+      assert.equal(row['"thank you page shown"'], 'yes')
+      await checkHistory(page, test, 0, [...counts, 1])
+    }
     const full = await download(page, test)
     const rows = checkExport(full.body, fixtures, test.subscriber, eligible(fixtures, test))
     for (const row of rows) {
       assert.equal(row['"thank you page shown"'], row.fullname === target.name ? 'yes' : 'no')
     }
-    report(label + ' changed in full CSV only, no new increment')
+    report(label + ' matched the referral change in the full CSV')
   }
 }

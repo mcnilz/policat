@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const { actors, ownership, login, cases } = require('./ownership.cjs')
+const { actors, ownership, login, accessCases } = require('./ownership.cjs')
 const { download, checkDeniedFiles } = require('./export-helpers.cjs')
 
 const headers = { 'X-Requested-With': 'XMLHttpRequest' }
@@ -56,7 +56,8 @@ module.exports = async helpers => {
   const sessions = {}
   for (const actor of actors) sessions[actor] = await login(helpers, actor, fixtures)
   const before = await job('access-state')
-  for (const test of cases(fixtures)) {
+  const tests = await accessCases(fixtures, sessions.member, report)
+  for (const test of tests) {
     try {
       await probe(sessions[test.actor], test, fixtures.widgets)
     } catch (error) {
@@ -67,7 +68,7 @@ module.exports = async helpers => {
   assert.deepEqual(await job('access-state'), before)
   report('All 84 list and search cases matched the access matrix. Denied exports left stored data unchanged.')
   const files = []
-  for (const test of cases(fixtures)) {
+  for (const test of tests) {
     if (!test.rows.length) continue
     const page = sessions[test.actor]
     await page.goto(test.path + '?_[s]=')

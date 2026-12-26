@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const { exportFixtures, eligible } = require('./export-helpers.cjs')
-const { login, cases } = require('./ownership.cjs')
+const { login, accessCases } = require('./ownership.cjs')
 const { retry } = require('./retry-fixture.cjs')
 const { confirmations, confirmationLink } = require('./signing-helpers.cjs')
 const { search, filteredSearch } = require('./search-helpers.cjs')
@@ -14,7 +14,9 @@ module.exports = async helpers => {
   sessions.manager = manager
   report('Campaign participant filter over two actions')
   assert.equal(await filteredSearch(manager, fixtures), 12)
-  for (const test of cases(fixtures)) {
+  sessions.member = await login(helpers, 'member', fixtures)
+  const tests = await accessCases(fixtures, sessions.member, report)
+  for (const test of tests) {
     if (!test.rows.length) continue
     const { actor, type, subscriber } = test
     sessions[actor] ??= await login(helpers, actor, fixtures)
@@ -25,7 +27,7 @@ module.exports = async helpers => {
     assert.equal(result.count, expected.length)
     assert.deepEqual(result.names.sort(), expected.map(row => row.name).sort())
   }
-  report('All 16 authorized routes matched, including counted unverified opt-ins')
+  report(tests.filter(test => test.rows.length).length + ' authorized routes matched, including counted unverified opt-ins')
   const extra = Array.from({ length: 41 }, (_, index) => ({
     ...records[0], name: 'Batch' + index, email: 'batch' + index + '@example.test'
   }))
