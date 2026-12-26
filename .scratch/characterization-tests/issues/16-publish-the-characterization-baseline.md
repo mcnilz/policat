@@ -13,6 +13,8 @@
 
 ## Resolution
 
+After review, [repeat measurements with identical fixtures](../../../docs/matched-measurements.md) superseded the original timing comparison. The earlier report retains the functional coverage map and historical failures.
+
 See the [coverage and repeat measurements](../../../docs/characterization-baseline.md) for bf26aff. All twelve functional scenarios, two SQL diagnostics, the single JMeter check and independent Epic 1 smoke and browser checks passed. Both four-run measurement series completed after repeating two failed confirmation batches. The intentional failure exited 1. Cleanup preserved the 16 unrelated volumes. Reports contain aggregate observations only. Screenshots remain local.
 
 Strict participant downloads and campaign files remain unavailable. Intermittent HTTP 500 responses, duplicate pending rows and privacy findings remain open. No product fixes or policy changes are included.

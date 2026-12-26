@@ -55,7 +55,7 @@ Use the running application as the primary test boundary. Extend the existing Ch
 
 ### T1 · Signing, confirmation and maintenance
 
-- [ ] Run all six combinations below. Record the observed state after submission, after queue processing and after confirmation where offered. Compare each result with the source-derived starting hypotheses. Investigate discrepancies before changing expectations.
+- [x] Run all six combinations below. Record the observed state after submission, after queue processing and after confirmation where offered. Compare each result with the source-derived starting hypotheses. Investigate discrepancies before changing expectations.
 
 | Verification setting | Subscription choice | Initial count eligibility | Confirmation mail to check |
 | --- | --- | --- | --- |
@@ -66,27 +66,27 @@ Use the running application as the primary test boundary. Extend the existing Ch
 | No requirement | No | Counted | Observe actual delivery |
 | No requirement | Yes | Counted | Observe actual delivery |
 
-- [ ] Cover invalid submissions, a pending retry, a repeated counted signing, a later opt-in and replay of the original and latest message links. Compare row replacement or reuse, search visibility, count deltas, verification, subscription, messages and quotas.
-- [ ] Submit two requests for the same synthetic identity simultaneously and repeat with two concurrent confirmations. Capture both responses and the final durable effects. Identify duplicate or lost effects explicitly.
-- [ ] For retained targeted actions, cover no matching target, an additional wave and repeat participation. Reconcile contacts, scheduled work, deliveries and quota changes. Document any excluded action kind and why it cannot run locally.
-- [ ] Place pending fixtures immediately before, at and after the configured cutoffs with a controlled time reference. Check reminder eligibility by last update and deletion by creation time. Exercise the defaults of three and fourteen days, repeat runs, batch limits and already counted controls. Distinguish cleanup eligibility from link expiry.
-- [ ] Verify unsubscribe and deletion outcomes separately across participation, search, subscriber eligibility, pending mail and related records. Record any residual data without exposing its contents.
+- [x] Cover invalid submissions, a pending retry, a repeated counted signing, a later opt-in and replay of the original and latest message links. Compare row replacement or reuse, search visibility, count deltas, verification, subscription, messages and quotas.
+- [x] Submit two requests for the same synthetic identity simultaneously and repeat with two concurrent confirmations. Capture both responses and the final durable effects. Identify duplicate or lost effects explicitly.
+- [x] For retained targeted actions, cover no matching target, an additional wave and repeat participation. Reconcile contacts, scheduled work, deliveries and quota changes. Document any excluded action kind and why it cannot run locally.
+- [x] Place pending fixtures immediately before, at and after the configured cutoffs with a controlled time reference. Check reminder eligibility by last update and deletion by creation time. Exercise the defaults of three and fourteen days, repeat runs, batch limits and already counted controls. Distinguish cleanup eligibility from link expiry.
+- [x] Verify unsubscribe and deletion outcomes separately across participation, search, subscriber eligibility, pending mail and related records. Record any residual data without exposing its contents.
 
 ### T2 · Administration, ownership, search and downloads
 
-- [ ] Automate login, campaign and action creation, translation, publication and embedding on a separate local origin. Verify localized text, language, form, assets and counters in a fresh session. Capture reproducible local screenshots with fixed viewport and locale.
-- [ ] Check allowed and denied access for each actor across both campaigns, actions and widget owners. Check the user interface and direct requests for listing, search, export preparation and file retrieval. Report any disclosure or unauthorized side effect as a defect.
-- [ ] Compare filtered and paginated results with known synthetic identities. Include normalized terms, empty results and records affected by retries. Establish whether unverified opt-ins are visible and exportable for each owner.
-- [ ] Parse full and incremental participant and subscriber downloads. Compare row identities and multiplicities with the eligible fixture set. Check an empty second increment, newly eligible records and independent histories. Require disjoint increments for unchanged records and reconcile their union with a full export at the same cutoff.
-- [ ] Exercise an update that may trigger re-export where supported. Document its effect separately and check that unrelated records remain excluded.
+- [x] Automate login, campaign and action creation, translation, publication and embedding on a separate local origin. Verify localized text, language, form, assets and counters in a fresh session. Capture reproducible local screenshots with fixed viewport and locale.
+- [x] Check allowed and denied access for each actor across both campaigns, actions and widget owners. Check the user interface and direct requests for listing, search, export preparation and file retrieval. Report any disclosure or unauthorized side effect as a defect.
+- [x] Compare filtered and paginated results with known synthetic identities. Include normalized terms, empty results and records affected by retries. Establish whether unverified opt-ins are visible and exportable for each owner.
+- [x] Parse full and incremental participant and subscriber downloads. Compare row identities and multiplicities with the eligible fixture set. Check an empty second increment, newly eligible records and independent histories. Require disjoint increments for unchanged records and reconcile their union with a full export at the same cutoff.
+- [x] Exercise an update that may trigger re-export where supported. Document its effect separately and check that unrelated records remain excluded.
 
 ### T3 · Repeatable measurement baseline
 
-- [ ] Verify widget script retrieval, signing page, submission, worker delivery and confirmation against resulting database state before applying load. Prove ordinary responses omit stress-only confirmation data and stress entry points are inaccessible.
-- [ ] Define fixture distribution, request mix, resource limits, cache state, warm-up, concurrency, duration and repeat count. Hold other variables constant for each comparison. Include minimal, typical and extended forms, duplicates, verification and retained action kinds.
-- [ ] Compare cold and warm caches for signing alone and signing with concurrent filtered search and export. Verify that the competing work overlaps and produces correct results. Restore equivalent starting data between runs.
-- [ ] Report completed signings per second separately from requests per second, errors, p50, p95 and p99 latency by operation, queue lag and end-to-end confirmation time. Reconcile attempted, pending, counted and verified totals.
-- [ ] Record SQL reads, writes, transaction boundaries and SQL time per request, cache hits and invalidations, PHP peak memory, host CPU, RAM and disk I/O. Document collection methods, missing observations and measurement limitations. Keep historical estimates separate from measured results.
+- [x] Verify widget script retrieval, signing page, submission, worker delivery and confirmation against resulting database state before applying load. Prove ordinary responses omit stress-only confirmation data and stress entry points are inaccessible.
+- [x] Define fixture distribution, request mix, resource limits, cache state, warm-up, concurrency, duration and repeat count. Hold other variables constant for each comparison. Include minimal, typical and extended forms, duplicates, verification and retained action kinds.
+- [x] Compare cold and warm caches for signing alone and signing with concurrent filtered search and export. Verify that the competing work overlaps and produces correct results. Restore equivalent starting data between runs.
+- [x] Report completed signings per second separately from requests per second, errors, p50, p95 and p99 latency by operation, queue lag and end-to-end confirmation time. Reconcile attempted, pending, counted and verified totals.
+- [x] Record SQL reads, writes, transaction boundaries and SQL time per request, cache hits and invalidations, PHP peak memory, host CPU, RAM and disk I/O. Document collection methods, missing observations and measurement limitations. Keep historical estimates separate from measured results.
 
 ## Out of Scope
 
@@ -95,3 +95,9 @@ Product behavior changes, defect fixes, redesigned permissions or consent rules,
 ## Further Notes
 
 Epic 1 provides the first runnable reference. Keep its smoke test independently usable. Publish repeatable commands, scenario coverage, observed exceptions and a sanitized measurement summary before closing this epic. Mark unmet criteria explicitly. Review the ticket breakdown with the maintainer before publishing individual issues.
+
+## Resolution
+
+All 16 tickets have recorded evidence. See the [scenario map and observations](../../docs/characterization-baseline.md) and [final performance comparison](../../docs/matched-measurements.md). The functional suite, diagnostic exports, JMeter check and independent Epic 1 checks ran on the integrated baseline. After review, 13 affected scenarios passed again. The review separated open product decisions from checks, aligned both measurement fixtures and added failure reconciliation. Eight complete runs and one failed attempt exercised the revised protocol.
+
+The checkboxes record characterization coverage. Strict MySQL still blocks participant exports and campaign CSV preparation. Participant file reconciliation required a separate disposable diagnostic configuration. Duplicate submissions, retention after deletion and intermittent HTTP 500 responses remain product findings. Local billing stayed disabled. Cache version sampling is non-atomic and resource measurements cover the Docker VM. No application behavior changed.

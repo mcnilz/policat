@@ -1,5 +1,7 @@
 # Characterization baseline at bf26aff
 
+Use the [post-review comparison](matched-measurements.md) for performance. It supersedes the timing comparison below with identical starting fixtures, separate cache creation and invalidation counts, and a final database check after a failed batch. The current runner reports retained identity fields, earlier file access, delivery after deletion and the count after later opt-in as observations. Their product policies remain open.
+
 This is the repeat run for [Epic 2](../.scratch/characterization-tests/spec.md). A passing scenario can reproduce a defect. Compare the observed outcomes and the reported failures when evaluating a later revision.
 
 ## Reproduce

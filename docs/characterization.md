@@ -1,6 +1,6 @@
 # Functional characterization
 
-See the [complete suite and baseline](characterization-baseline.md) for scenario commands, observed defects and repeat measurements.
+See the [complete suite](characterization-baseline.md) for scenario commands and observed defects, and the [matched measurements](matched-measurements.md) for the current load comparison.
 
 Use the [local development prerequisites](local-development.md) with Compose 2.24.4 or newer for the override tags. From the repository root in PowerShell 7 run
 

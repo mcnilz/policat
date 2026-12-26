@@ -1,5 +1,7 @@
 # Isolated signing measurements
 
+The [current baseline](matched-measurements.md) includes the same two additional authenticated sessions and export fixtures as the mixed workload. They remain idle during solo batches. The runner now reports two extra cache counters after G/g/D/P/E/v for new tags and version advances. It also checks durable totals on batch failure. The original measurements below predate these changes.
+
 After the [single signing check](jmeter.md), use PowerShell 7 from the repository root. Run the four commands sequentially on an idle Docker host.
 
 ```powershell

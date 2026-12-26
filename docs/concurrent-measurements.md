@@ -1,5 +1,7 @@
 # Signing during filtered search and export
 
+The [current comparison](matched-measurements.md) initializes the export data and sessions in both series. The earlier measurements below initialized them only for mixed runs.
+
 Use PowerShell 7 from the repository root with the [local characterization setup](characterization.md). Run each scenario on an idle Docker host. Keep failed attempts separate and repeat the corresponding state.
 
 ```powershell

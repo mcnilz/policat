@@ -14,6 +14,8 @@
 
 ## Resolution
 
+The [post-review measurements](../../../docs/matched-measurements.md) distinguish tag creation from version advances. A failed warm confirmation batch left two pending and 17 verified including the setup control. The runner reported 17 attempts out of 18 planned and one error before cleanup.
+
 See [measurements and limitations](../../../docs/signing-measurements.md) for reproduction, per-operation results, cache preparation and SQL, memory and host observations. Instrumentation in 4bb0d57 ran on the isolated stack with concurrent unrelated Docker work as a possible source of noise.
 
 Two complete cold and two complete warm runs each reconciled 19 attempts, one expected duplicate rejection, 18 new verifications and 75 successful HTTP samples. Completed participation ranged from 1.38 to 2.67/s cold and 1.86 to 2.07/s warm. Warm script and page requests showed no measured SQL.
