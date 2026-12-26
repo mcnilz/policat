@@ -10,7 +10,7 @@ Martin confirmed there is no installed system to migrate and no mandatory legacy
 
 - [x] **[Epic 1 · Local Development](../.scratch/local-development/spec.md)** (L1, L2, L3, L4, L5, L6)
 - [x] **[Epic 2 · Characterization Tests](../.scratch/characterization-tests/spec.md)** (T1, T2, T3)
-- [ ] **Epic 3 · PHP Modernization** (R1)
+- [ ] **[Epic 3 · PHP Modernization](../.scratch/php-modernization/spec.md)** (R1)
 - [ ] **Epic 4 · Frontend Modernization** (A1)
 - [ ] **Epic 5 · Security and Privacy** (R2, R3, R4)
 - [ ] **Epic 6 · Database and Performance** (D1)
