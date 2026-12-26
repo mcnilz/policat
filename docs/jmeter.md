@@ -18,4 +18,4 @@ Call `submit(rows, threads, report)` and `confirm(rows, threads, report)` from [
 
 Each call starts a separate JVM and returns successful HTTP sample start times and durations in milliseconds by operation. A failed sample fails the check. Startup, assertion execution, worker invocation and mailbox polling add time outside the HTTP sample durations. This check establishes the workflow only. Use separate runs for performance measurements.
 
-Inputs stay in a private temporary directory inside the disposable container. Results contain only timestamps, elapsed times, operation labels, HTTP status and success. JMeter logging goes to the null device. The runner deletes the directory on exit and reports only fixed descriptions and counts. Keep raw inputs and results private.
+Inputs stay in a private temporary directory inside the disposable container. Results contain only timestamps, elapsed times, operation labels, HTTP status, success and a numeric row index for [measurement](signing-measurements.md). JMeter logging goes to the null device. The runner deletes the directory on exit and reports only fixed descriptions and counts. Keep raw inputs and results private.

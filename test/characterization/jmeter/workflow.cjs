@@ -10,40 +10,42 @@ async function batch(phase, input, threads, report) {
   assert(input.length && input.length <= 1000)
   const cwd = await fs.mkdtemp('/tmp/jmeter-')
   try {
-    await fs.writeFile(cwd + '/widgets.csv', input.join('\n') + '\n')
+    await fs.writeFile(cwd + '/widgets.csv', input.map((line, i) => line + ',' + i).join('\n') + '\n')
     await fs.writeFile(cwd + '/plan.jmx', plan(phase, threads))
     const omit = ['url', 'response_message', 'assertion_results_failure_message', 'thread_name',
       'data_type', 'bytes', 'sent_bytes', 'thread_counts', 'latency', 'idle_time', 'connect_time']
     report('Running JMeter ' + phase + ' batch.')
     await execFile('/opt/jmeter/bin/jmeter', ['-n', '-t', 'plan.jmx', '-j', '/dev/null', '-l', 'samples.csv',
-      ...omit.map(key => '-Jjmeter.save.saveservice.' + key + '=false')], { cwd, timeout: 120000 })
+      '-Jsample_variables=index', ...omit.map(key => '-Jjmeter.save.saveservice.' + key + '=false')], { cwd, timeout: 120000 })
     const [header, ...lines] = (await fs.readFile(cwd + '/samples.csv', 'utf8')).trim().split(/\r?\n/)
-    assert.equal(header, 'timeStamp,elapsed,label,responseCode,success')
+    assert.match(header, /^timeStamp,elapsed,label,responseCode,success,(?:"index"|index)$/)
     const samples = lines.map(line => {
-      const [start, elapsed, label, status, success] = line.split(',')
+      const [start, elapsed, label, status, success, index] = line.split(',')
       assert(['script', 'page', 'submit', 'confirm'].includes(label))
       if (success !== 'true') report('Failed JMeter operation: ' + label)
       assert.equal(success, 'true')
       assert.equal(status, '200')
-      return { start: Number(start), elapsed: Number(elapsed), label }
+      assert.match(index, /^(?:"\d+"|\d+)$/)
+      return { index: Number(index.replaceAll('"','')), start: Number(start), elapsed: Number(elapsed), label }
     })
     for (const label of phase === 'submit' ? ['script', 'page', 'submit'] : ['confirm']) {
       const count = samples.filter(sample => sample.label === label).length
       report('Successful JMeter ' + label + ' requests: ' + count)
       assert.equal(count, input.length)
+      assert.deepEqual(samples.filter(s => s.label === label).map(s => s.index).sort((a,b) => a-b), input.map((_,i) => i))
     }
     return samples
   } finally { await fs.rm(cwd, { recursive: true, force: true }) }
 }
 
 function submit(rows, threads, report) {
-  return batch('submit', rows.map(({ widget, email, fields = {} }) => {
+  return batch('submit', rows.map(({ widget, email, fields = {}, duplicate = false }) => {
     assert.match(String(widget), /^[1-9]\d*$/)
     assert.match(email, /^[a-z0-9._+-]+@example\.test$/)
     const form = new URLSearchParams()
     const values = { fullname: 'Test Supporter', country: 'DE', privacy: '1', ...fields, email }
-    for (const [field, value] of Object.entries(values)) form.set('petition_signing[' + field + ']', value)
-    return widget + ',' + form
+    for (const [field, value] of Object.entries(values)) if (value !== null) form.set('petition_signing[' + field + ']', value)
+    return widget + ',' + form + ',' + (duplicate ? 'duplicate' : 'valid')
   }), threads, report)
 }
 
@@ -61,7 +63,7 @@ async function confirmationPath(email) {
     if (!matches.length) { await delay(1000); continue }
     assert.equal(matches.length, 1)
     const message = await mailbox('message/' + encodeURIComponent(matches[0].ID))
-    return message.HTML.match(/href="http:\/\/127\.0\.0\.1(\/validate\/[a-zA-Z0-9_-]+)"/)[1]
+    return { delivered: Date.parse(matches[0].Created), path: message.HTML.match(/href="http:\/\/127\.0\.0\.1(\/validate\/[a-zA-Z0-9_-]+)"/)[1] }
   }
   throw Error('Missing confirmation')
 }
@@ -69,7 +71,8 @@ async function confirmationPath(email) {
 async function confirm(rows, threads, report) {
   const paths = []
   for (const { email } of rows) paths.push(await confirmationPath(email))
-  return batch('confirm', paths, threads, report)
+  const samples = await batch('confirm', paths.map(item => item.path), threads, report)
+  return samples.map(sample => ({ ...sample, delivered: paths[sample.index].delivered }))
 }
 
 module.exports = { submit, confirm }

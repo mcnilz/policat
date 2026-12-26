@@ -54,7 +54,12 @@ const submit = [
   request('submit', '${path}', `
     def response = new groovy.json.JsonSlurper().parseText(text)
     assert !(response.extra instanceof Map && response.extra.containsKey('code'))
-    assert response.isValid
+    if (vars.get('expected') == 'duplicate') {
+      assert response.isValid == false
+      assert response.errors.email.message.contains('already taken part')
+    } else {
+      assert response.isValid
+    }
   `)
 ]
 const confirm = [request('confirm', '${path}')]
@@ -74,7 +79,7 @@ module.exports = (phase, threads) => `<?xml version="1.0" encoding="UTF-8"?>
     <hashTree>
       <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" enabled="true" testname="Local widgets">
         <stringProp name="filename">widgets.csv</stringProp>
-        <stringProp name="variableNames">${phase === 'submit' ? 'widget,body' : 'path'}</stringProp>
+        <stringProp name="variableNames">${phase === 'submit' ? 'widget,body,expected,index' : 'path,index'}</stringProp>
         <stringProp name="delimiter">,</stringProp>
         <stringProp name="shareMode">shareMode.all</stringProp>
         <boolProp name="recycle">false</boolProp>

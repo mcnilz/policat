@@ -13,6 +13,10 @@ if ($Scenario -ceq 'exports-diagnostic') {
     $compose += '-f',"$checks/exports-diagnostic.yaml"
 }
 
+if ($Scenario -match '^jmeter-.*(cold|warm)$') {
+    $compose += '-f',"$checks/jmeter/compose.yaml"
+}
+
 function Invoke-DockerCheck {
     & docker @args 2>$null
     if ($LASTEXITCODE) { throw 'Docker operation failed.' }
