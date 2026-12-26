@@ -2,7 +2,7 @@
 
 See [local development](local-development.md) for executable checks and results after Phase 0.
 
-**Phase 0 complete for static discovery at `5c64998`, 26 December 2026.** Start with L1. [Architecture](architecture.md), [dependency checks](dependencies.md) and [signing and privacy](security.md) describe the evidence. The application has not been built, run, audited or benchmarked here.
+**Phase 0 completed static discovery at `5c64998` on 26 December 2026.** See [architecture](architecture.md), [dependency checks](dependencies.md) and [signing and privacy](security.md) for the initial assessment. Epics 1 and 2 established a runnable local stack, [characterization results](characterization-baseline.md) and [matched measurements](matched-measurements.md).
 
 Martin confirmed there is no installed system to migrate and no mandatory legacy integration. Prefer clean installation and pragmatic removal. Keep campaign creation, localized actions, embedding, signing, verification, ownership, search and export as the proposed first working path. Preserve the monolith and efficient implementation. Evaluate other features individually. No historical database replay, credential conversion, queue conversion or external client compatibility project is required.
 
@@ -17,6 +17,21 @@ Martin confirmed there is no installed system to migrate and no mandatory legacy
 - [ ] **Epic 7 · Operational Readiness** (O1)
 
 Link each epic title to its spec when published. Track partial progress in the [individual tickets](agents/issue-tracker.md). Check an epic in the same commit that closes its verified spec. Reopen the checkbox if an outcome becomes outstanding again.
+
+## Epic 2 findings to address
+
+The following work remains open. Epic 2 recorded the behavior, including failures that the characterization scenarios allow. Use the linked reproductions to verify each change and turn agreed outcomes into regression checks.
+
+| Epic and work package | Finding | Follow-up and verification |
+| --- | --- | --- |
+| 3 · PHP Modernization · R1 | [Participant exports and campaign CSV preparation](export-characterization.md) returned HTTP 500. | Investigate the Doctrine integer conversion and the missing action in campaign preparation separately. Verify authorized full and [incremental downloads](incremental-exports.md) on strict MySQL without the diagnostic override. Check file contents and denied access. Preserve export eligibility for counted, unverified opt-ins. |
+| 4 · Frontend Modernization · A1 | The [German widget](../.scratch/characterization-tests/issues/08-capture-localized-administration-and-widget-workflows.md#comments) showed English consent text when the organizer left the privacy link text blank. | Agree on the localized fallback. Check the English and German embeds with blank and custom text, including the consent label and link. |
+| 5 · Security and Privacy · R2 | [Simultaneous submissions](concurrency.md) for one identity created two pending records and two messages. | Exercise both distinct links as well as replay of one link. Prevent duplicate participation and duplicate side effects under overlap while preserving legitimate sequential retries. |
+| 5 · Security and Privacy · R2 | With mandatory verification, [later opt-in](retries.md) temporarily removed a verified participant from the count. | **Open product decision.** Decide whether participation should stay counted until the new opt-in is confirmed. Record the decision beside the finding before asserting a rule. Check verification, subscription and both counters independently. |
+| 5 · Security and Privacy · R4 and R3 | [Deletion](withdrawal.md) left an earlier CSV accessible and identity data in a ticket. A queued thank-you message was delivered afterwards. | R4 owns the retention and file-access decision. R3 owns queued mail handling and investigation of the missing owner notification. Agree what to retain, revoke or cancel, then verify repeated deletion against unsubscribe and an unaffected control. |
+| 6 · Database and Performance · D1 | Intermittent HTTP 500 responses occurred during [submission](signing-measurements.md) and [confirmation](matched-measurements.md) under load. | Diagnose before tuning. Repeat cold and warm runs with and without concurrent search and export. Keep failed attempts, reconcile durable counts and trace the failing request with redacted diagnostics. The cause is unknown. |
+
+**Epic 7 · Operational Readiness · O1** should rerun the agreed checks in CI and review unresolved failures and privacy risks before release. A successful rerun must not hide a failed attempt.
 
 ## Work packages
 
