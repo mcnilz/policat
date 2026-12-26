@@ -9,7 +9,7 @@ Martin confirmed there is no installed system to migrate and no mandatory legacy
 ## Epic checklist
 
 - [x] **[Epic 1 · Local Development](../.scratch/local-development/spec.md)** (L1, L2, L3, L4, L5, L6)
-- [ ] **Epic 2 · Characterization Tests** (T1, T2, T3)
+- [ ] **[Epic 2 · Characterization Tests](../.scratch/characterization-tests/spec.md)** (T1, T2, T3)
 - [ ] **Epic 3 · PHP Modernization** (R1)
 - [ ] **Epic 4 · Frontend Modernization** (A1)
 - [ ] **Epic 5 · Security and Privacy** (R2, R3, R4)
