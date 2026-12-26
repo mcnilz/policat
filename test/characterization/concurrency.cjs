@@ -1,0 +1,109 @@
+const assert = require('node:assert/strict')
+const { confirmations, confirmationLink } = require('./signing-helpers.cjs')
+const { search } = require('./search-helpers.cjs')
+
+async function pair(request, parallel, job, report) {
+  const results = parallel ? await Promise.all([request(), request()]) : [await request(), await request()]
+  report('Pair responses: ' + results.join(', '))
+  const intervals = await job('intervals')
+  assert.equal(intervals.length, 2)
+  const [[a, b], [c, d]] = intervals
+  const overlap = Math.min(b, d) - Math.max(a, c)
+  report('PHP overlap (negative means gap) ms=' + (overlap / 1e6).toFixed(3))
+  assert.equal(overlap > 0, parallel)
+  assert.deepEqual(results, ['200 accepted', '200 accepted'])
+}
+
+module.exports = async ({ browser, session, create, publicForm, serve, job, report, waitForCount }) => {
+  const embeds = new Map()
+  serve(path => embeds.get(path) || '')
+  const counters = []
+  for (const kind of ['confirm', 'submit']) for (let round = 0; round <= 3; round++) {
+    const name = kind + '-' + round
+    report(name + (round ? ' simultaneous' : ' sequential'))
+    const path = '/' + name
+    const admin = await session(browser)
+    const guest = await session(browser)
+    const { petition, embed } = await create(admin, name)
+    embeds.set(path, embed)
+    const frame = await publicForm(guest, 0, path)
+    const url = await frame.locator('body').evaluate(() => location.href)
+    assert(url.startsWith('http://127.0.0.1/sign/'))
+    const email = name + '@example.test'
+    const form = await frame.locator('[name="petition_signing[email]"]').first().evaluate(field =>
+      Object.fromEntries(new FormData(field.form)))
+    for (const [key, value] of Object.entries({
+      fullname: 'Test Supporter', email, country: 'DE', subscribe: '1', privacy: '1'
+    })) form['petition_signing[' + key + ']'] = value
+    const timed = { headers: { 'X-Timed-Pair': '1' }, maxRedirects: 0 }
+    async function submit(options = timed) {
+      const response = await guest.request.post(url, { form, ...options, maxRedirects: 0 })
+      const data = await response.json().catch(() => null)
+      return response.status() + (data?.isValid ? ' accepted' : ' rejected')
+    }
+    const widget = embed.match(/\/api\/js\/widget\/(\d+)/)[1]
+    const state = () => job('retry-state', { petition, widget, terms: ['test', 'supporter', email] })
+    const start = await state()
+    assert.deepEqual(start.rows, [])
+    assert.equal(start.queued, 0)
+    assert.equal((await confirmations(email)).length, 0)
+    const confirming = kind === 'confirm'
+    let initial
+    if (confirming) {
+      assert.equal(await submit({}), '200 accepted')
+      console.log('PROCESS_QUEUE')
+      initial = await state()
+      assert.equal(initial.rows.length, 1)
+      assert.equal(initial.rows[0].status, 1)
+      const messages = await confirmations(email)
+      assert.equal(messages.length, 1)
+      const link = await confirmationLink(messages[0])
+      await pair(async () => {
+        const response = await guest.request.get(link, timed)
+        return response.status() + ((await response.text()).includes('/api/js/widget_no_redirect/' + widget) ? ' accepted' : ' rejected')
+      }, round > 0, job, report)
+    } else {
+      await pair(submit, round > 0, job, report)
+    }
+    const before = await state()
+    console.log('PROCESS_QUEUE')
+    const final = await state()
+    const { rows, queued, orphans } = final
+    const delivered = (await confirmations(email)).length
+    const counted = rows.filter(row => row.status === 2).length
+    const pending = rows.filter(row => row.status === 1).length
+    const quota = start.remaining - final.remaining
+    const result = await search(admin, { type: 'action', id: petition }, { s: email })
+    report(name + ' rows=' + rows.length + ', pending=' + pending + ', counted=' + counted +
+      ', verified=' + rows.filter(row => row.verified).length + ', subscribed=' + rows.filter(row => row.subscribe).length +
+      ', search pending=' + result.pending + ', visible=' + result.count + ', orphan terms=' + orphans +
+      ', quota used=' + quota + ', queue=' + before.queued + ' -> ' + queued + ', delivered=' + delivered)
+    if (rows.length !== 1) report(name + (rows.length ? ' duplicate signing' : ' missing signing'))
+    if (initial) assert.equal(rows[0].id, initial.rows[0].id)
+    assert.deepEqual(rows, before.rows)
+    assert.equal(queued, 0)
+    assert.equal(delivered, confirming ? 1 : 2)
+    assert.equal(before.queued, confirming ? 0 : 2)
+    assert.equal(quota, 0)
+    assert.equal(orphans, 0)
+    assert.equal(result.pending, pending)
+    assert.equal(result.count, counted)
+    assert.equal(result.names.length, counted)
+    assert(rows.length >= 1 && rows.length <= 2)
+    if (confirming || !round) assert.equal(rows.length, 1)
+    for (const row of rows) {
+      assert.equal(row.status, confirming ? 2 : 1)
+      assert.equal(row.verified, Number(confirming))
+      assert.equal(row.subscribe, 1)
+      assert.equal(row.charged + row.quota, 0)
+      assert.equal(row.matched, 3)
+      assert.equal(row.terms, 3)
+    }
+    await admin.context().close()
+    counters.push(waitForCount(guest, counted, path).then(() => {
+      report(name + ' public count=' + counted)
+      return true
+    }, () => false))
+  }
+  assert((await Promise.all(counters)).every(Boolean))
+}
