@@ -77,6 +77,14 @@ try {
             }
         }
     if ($LASTEXITCODE -or !$passed) { throw 'Scenario failed.' }
+    if ($Scenario -eq 'localization') {
+        $screens = Join-Path $PSScriptRoot ".local/screenshots/$project"
+        $null = New-Item -ItemType Directory -Path $screens
+        foreach ($name in 'translations','widget-en','widget-de') {
+            Copy-Item -LiteralPath "$run/exchange/$name.png" -Destination $screens
+        }
+        "Local captures in .local/screenshots/$project"
+    }
     'Scenario passed.'
 } catch {
     [Console]::Error.WriteLine("Characterization failed during $stage.")
