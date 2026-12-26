@@ -8,7 +8,7 @@ $project = "policat-ct-$([guid]::NewGuid().ToString('N'))"
 $run = Join-Path $PSScriptRoot ".local/$project"
 $checks = "$PSScriptRoot/test/characterization"
 $compose = 'compose','-p',$project,'-f',"$PSScriptRoot/docker-compose.yml",'-f',"$checks/compose.yaml"
-if ($Scenario -ceq 'exports-diagnostic') {
+if ($Scenario -cin 'exports-diagnostic', 'increments-diagnostic') {
     'Diagnostic only: disposable MySQL without STRICT_TRANS_TABLES.'
     $compose += '-f',"$checks/exports-diagnostic.yaml"
 }
@@ -64,6 +64,9 @@ try {
             switch -Regex ($_) {
                 '^PROCESS_QUEUE$' {
                     Invoke-DockerCheck @compose exec -T php php symfony policat:send-emails --repeats=1 > $null
+                }
+                '^PROCESS_WAVES$' {
+                    Invoke-DockerCheck @compose exec -T php php symfony policat:geo-cron > $null
                 }
                 '^JOB$' {
                     if ($ForceFailure) { $stage = 'forced failure'; throw 'Forced failure.' }

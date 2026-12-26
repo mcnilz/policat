@@ -1,0 +1,97 @@
+const { retry } = require('./retry-fixture.cjs')
+const assert = require('node:assert/strict')
+const { confirmations, confirmationLink, checkParticipation } = require('./signing-helpers.cjs')
+
+module.exports = async helpers => {
+  const { browser, session, create, publicForm, serve, job, report, waitForCount } = helpers
+  const admin = await session(browser)
+  const guest = await session(browser)
+  const { petition, embed } = await create(admin, 'retry')
+  serve(embed)
+  const widget = embed.match(/\/api\/js\/widget\/(\d+)/)[1]
+  const email = 'retry@example.test'
+  let surname = 'supporter'
+  const state = () => job('retry-state', { petition, widget, terms: ['test', surname, email] })
+  const start = await state()
+  assert.equal(Number(start.validation_required), 1)
+  assert.deepEqual(start.rows, [])
+  let previous
+  async function observe(stage, identity, status, subscribe, queued, captured) {
+    const current = await state()
+    const messages = await confirmations(email)
+    const row = current.rows[0]
+    const change = !row ? 'empty' : !previous ? 'new' : previous === row.id ? 'same' : 'replaced'
+    const delta = start.remaining - current.remaining
+    report(stage + ': ' + change + ', rows=' + current.rows.length + ', status=' + (row?.status ?? '-') +
+      ', verified=' + (row?.verified ?? '-') + ', subscribed=' + (row?.subscribe ?? '-') + ', matching terms=' + (row?.matched ?? '-') +
+      ', orphan terms=' + current.orphans + ', quota used=' + delta +
+      ', queued=' + current.queued + ', captured=' + messages.length)
+    assert.equal(change, identity)
+    assert.equal(current.rows.length, status ? 1 : 0)
+    assert.equal(current.orphans, 0)
+    assert.equal(delta, 0)
+    assert.equal(current.queued, queued)
+    assert.equal(messages.length, captured)
+    const counted = Number(status === 'verified')
+    if (row) {
+      assert.equal(row.status, counted ? 2 : 1)
+      assert.equal(row.verified, counted)
+      assert.equal(row.subscribe, Number(subscribe))
+      assert.equal(row.matched, 3)
+      assert.equal(row.terms, 3)
+      assert.equal(row.charged, 0)
+      assert.equal(row.quota, 0)
+      previous = row.id
+    }
+    await checkParticipation(admin, petition, { pending: Number(status === 'pending'), counted, verified: counted, subscribe })
+    return messages
+  }
+
+  await observe('start', 'empty', null, false, 0, 0)
+  // These malformed local parts pass the widget's preliminary check but fail server validation.
+  for (const invalid of ['bad..local@example.test', '.leading@example.test']) {
+    const result = await retry(guest, await publicForm(guest, 0), invalid)
+    assert.equal(result.isValid, false)
+    assert.equal(result.errors.email.code, 'invalid')
+    await observe('invalid address rejected', 'empty', null, false, 0, 0)
+  }
+  await helpers.submit(guest, await publicForm(guest, 0), email, false)
+  await observe('original submission', 'new', 'pending', false, 1, 0)
+  console.log('PROCESS_QUEUE')
+  const [original] = await observe('original submission delivered', 'same', 'pending', false, 0, 1)
+  surname = 'revised'
+  assert((await retry(guest, await publicForm(guest, 0), email)).isValid)
+  await observe('retry', 'replaced', 'pending', false, 1, 1)
+  console.log('PROCESS_QUEUE')
+  const pair = await observe('retry delivered', 'same', 'pending', false, 0, 2)
+  const second = pair.find(message => message.ID !== original.ID)
+  async function visit(stage, message, accepted, status, subscribe, captured) {
+    const response = await guest.goto(await confirmationLink(message))
+    assert.equal(response.status(), 200)
+    if (accepted) await guest.locator('iframe').first().waitFor({ state: 'attached' })
+    else await guest.getByText(/couldn't find your data/).waitFor()
+    await observe(stage + (accepted ? ' accepted' : ' rejected'), 'same', status, subscribe, 0, captured)
+  }
+  await visit('original', original, false, 'pending', false, 2)
+  await visit('second', second, true, 'verified', false, 2)
+  await visit('second replay', second, true, 'verified', false, 2)
+  await visit('original replay', original, false, 'verified', false, 2)
+  await waitForCount(guest, 1)
+  report('Public count reached one. Repeating without opt-in.')
+  const duplicate = await retry(guest, await publicForm(guest, 1), email)
+  assert.equal(duplicate.isValid, false)
+  assert.match(duplicate.errors.email.message, /already taken part/)
+  await observe('duplicate rejected', 'same', 'verified', false, 0, 2)
+  assert((await retry(guest, await publicForm(guest, 1), email, true)).isValid)
+  await observe('later opt-in', 'replaced', 'pending', true, 1, 2)
+  console.log('PROCESS_QUEUE')
+  const all = await observe('opt-in delivered', 'same', 'pending', true, 0, 3)
+  const latest = all.find(message => !pair.some(old => old.ID === message.ID))
+  await waitForCount(guest, 0)
+  report('Public count returned to zero. Following latest link first.')
+  await visit('latest', latest, true, 'verified', true, 3)
+  await visit('second after opt-in', second, false, 'verified', true, 3)
+  await visit('latest replay', latest, true, 'verified', true, 3)
+  await waitForCount(guest, 1)
+  report('Public count returned to one.')
+}
