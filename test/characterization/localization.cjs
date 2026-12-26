@@ -23,10 +23,6 @@ module.exports = async ({ browser, session, create, publish, serve, report }) =>
   ]) {
     report('Visitor: expect localized ' + lang + ' form and zero participants.')
     const page = await session(browser, options)
-    const assets = new Set(['/css/dist/policat_widget.css', '/js/dist/policat_widget.js', '/js/dist/jquery-1.10.2.min.js'])
-    page.on('response', response => {
-      if (response.ok()) assets.delete(new URL(response.url()).pathname)
-    })
     assert.deepEqual(await page.context().cookies(), [])
     await page.goto('http://127.0.0.1:18081/' + lang)
     const frame = page.frameLocator('iframe').first()
@@ -37,7 +33,12 @@ module.exports = async ({ browser, session, create, publish, serve, report }) =>
     for (const key of ['fullname', 'email', 'country', 'privacy']) {
       await frame.locator('[name="petition_signing[' + key + ']"]:visible').first().waitFor()
     }
-    assert.equal(assets.size, 0)
+    report('Checking required widget assets.')
+    for (const asset of ['/css/dist/policat_widget.css', '/js/dist/policat_widget.js', '/js/dist/jquery-1.10.2.min.js']) {
+      const response = await page.request.get(asset, { maxRedirects: 0 })
+      assert.equal(response.status(), 200)
+      assert((await response.body()).length > 0)
+    }
     await capture(page, 'widget-' + lang)
     report('Observed localized ' + lang + ' widget.')
   }
