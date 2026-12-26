@@ -1,0 +1,8 @@
+*
+!package*.json
+!Gruntfile.js
+!docker/local/inputs.txt
+!web/css/**
+!web/js/**
+web/css/dist
+web/js/dist

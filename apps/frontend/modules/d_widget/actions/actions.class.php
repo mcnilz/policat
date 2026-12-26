@@ -90,6 +90,8 @@ class d_widgetActions extends policatActions {
         return $this->ajax()->alert('Translation not active', 'Error')->render();
 
       $widget->setPetitionText($pt);
+      // An empty override inherits the translation subject on strict MySQL.
+      $widget->setEmailValidationSubject('');
       $this->form = new EditWidgetForm($widget, [EditWidgetForm::USER => $this->getGuardUser()]);
       $this->lang = $pt->getId();
 

@@ -1,0 +1,17 @@
+*
+!docker/local/*.php
+!docker/local/trial.json
+!docker/local/composer.lock
+!apps/**
+!plugins/**
+!lib/**
+lib/vendor
+!config/*.dist
+!config/ProjectConfiguration.class.php
+!config/doctrine/schema.yml
+!web/frontend.php
+!web/widget.php
+!data/fixtures/001_roles.yml
+!data/fixtures/002_language.yml
+!data/fixtures/fixtures.yml
+!symfony

@@ -91,8 +91,11 @@ class PetitionTextTable extends Doctrine_Table {
 
   public function fetchTopLanguage() {
     $result = array('en'); // english is always top language
-    $data = (array) $this->getConnection()
-      ->query('SELECT language_id FROM PetitionText WHERE language_id != "en" GROUP BY language_id ORDER BY count(id) DESC LIMIT 10', array(), Doctrine_Core::HYDRATE_ARRAY);
+    // DQL adds the ungrouped primary key to the projection.
+    $data = $this->getConnection()->fetchAll(
+      'SELECT language_id FROM petition_text WHERE language_id != ? GROUP BY language_id ORDER BY COUNT(id) DESC LIMIT 10',
+      array('en')
+    );
 
     foreach ($data as $row) {
       if (is_array($row) && array_key_exists('language_id', $row)) {

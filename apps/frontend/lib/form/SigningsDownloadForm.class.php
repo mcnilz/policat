@@ -22,7 +22,9 @@ class SigningsDownloadForm extends policatFilterForm {
       ->createQuery('l')
       ->orderBy('l.order_number ASC');
     if (!$this->getOption(self::OPTION_FAST_VALIDATE, false)) {
-      $lang_query->whereIn('l.id', (array) $query->copy()->select('ps.language_id')->groupby('ps.language_id')->execute(array(), Doctrine_Core::HYDRATE_SINGLE_SCALAR));
+      $languages = $query->copy()->orderBy('ps.language_id')->select('DISTINCT ps.language_id')
+        ->execute(array(), Doctrine_Core::HYDRATE_SINGLE_SCALAR);
+      $lang_query->whereIn('l.id', (array) $languages);
     }
 
     $this->setWidget('l', new sfWidgetFormDoctrineChoice(

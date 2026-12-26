@@ -1,0 +1,88 @@
+# Local development
+
+Use Git, PowerShell 7 and Docker Desktop with Linux containers. Run from the repository root. Allow space for Docker images, build cache and MySQL. Check Docker's own disk allocation if MySQL reports errno 28 even with free space on Windows. Do not prune unrelated resources.
+
+```powershell
+./dev.ps1 assets
+./dev.ps1 start
+./dev.ps1 init  # once per empty database
+./dev.ps1 status
+./dev.ps1 smoke
+./dev.ps1 browser
+```
+
+Sign in at [PoliCAT](http://127.0.0.1:18080/login) with `admin@example.test`. Use `Get-Content -Raw .local/admin | Set-Clipboard` in a private session, paste the password and clear the clipboard. Avoid clipboard sync, history and terminal transcripts. The database, application seed and administrator password are separate random values. Never share .local or reuse credentials. The initializer refuses any existing tables, including a partial installation.
+
+The browser test builds Chromium in Docker and runs it in the gateway network namespace. It uses port 80 inside that namespace, so links from the automated test are intended for the test browser. A second loopback origin on port 18081 serves the exact generated script tag to a fresh session. The test creates a campaign, an English action and widget, explicitly enables required verification in Settings, checks the pending count and calls the mail worker. It reads only the matching Mailpit message and opens its validation link. Allow 90 seconds for the public count to change from zero to one. The outer widget cache lifetime is 60 seconds. Each run adds synthetic records. Do not clear caches during the check.
+
+## Manual browser check
+
+Open [New action](http://127.0.0.1:18080/action/new) after login. Enter an action and a new campaign name. Continue to translations, select English and active status, enter the action text, privacy text, confirmation and sharing subjects and bodies. Include `[Confirm](#VALIDATION-URL#)` in the confirmation body. Save and create a widget. Choose Save & view and note the numeric widget ID from the script URL. In action settings enable email verification required to count a signing and save.
+
+Open `http://127.0.0.1:18081/ID` in a private window, substituting the widget ID. This is a separate origin with no dashboard content. Use a unique address under example.test, accept the synthetic privacy terms and sign. Check Participants, run `./dev.ps1 mail`, open the corresponding message in [Mailpit](http://127.0.0.1:18025), follow Confirm and recheck Participants and the reloaded embed. The test browser has its own temporary page and mailbox links use that browser's loopback port.
+
+## Maintenance
+
+```powershell
+./dev.ps1 logs  # service names and health history only
+./dev.ps1 clear
+./dev.ps1 mail  # one bounded queue pass
+docker compose exec -T php composer validate --no-check-publish
+docker compose exec -T php composer check-platform-reqs
+docker compose build --no-cache php # includes an online Composer audit during build
+docker compose stop memcached
+./dev.ps1 status # expected failure naming memcached
+docker compose start memcached
+./dev.ps1 smoke
+./dev.ps1 stop
+./dev.ps1 start
+```
+
+Use `./dev.ps1 reset -ConfirmReset` only to discard the entire local database and mailbox and initialize an empty instance. This keeps local credentials and generated assets. Use one active checkout per machine. Rebuild PHP with start after source changes and rerun assets after JS or CSS changes. If a failed first start left a partial MySQL directory, fix the Docker disk allocation before resetting. Avoid raw logs and debug or stress controllers. Never expose this setup publicly.
+
+The first start creates random database credentials in ignored .local files. Keep them with the database volume. Stop removes containers and networks and keeps that volume. The mailbox is disposable. Only use synthetic data. Visit [readiness](http://127.0.0.1:18080/ready) and [Mailpit](http://127.0.0.1:18025). The probe exercises FastCGI, SELECT 1, Memcached and Mailpit readiness. Smoke adds a TEST-NET-1 route check and verifies SMTP capture by unique subject. It does not sign a petition.
+
+Docker Desktop did not publish ports on the internal network alone. Only Nginx joins the ingress bridge and removes its default route before listening. NET_ADMIN is confined to this container. Check with `docker compose exec nginx ip route` and `docker compose ps`. Do not attach application services to other networks. See [integration boundaries](local-integrations.md).
+
+## Database baseline
+
+Run `./docker/local/check-database.ps1` after start. This creates two disposable Compose projects, compares installations and destroys only those projects. It checks generated table, foreign key and explicit index names, roles, administrator state and languages. It excludes credentials and generated language object versions. It checks a counted signing inside and outside 24 hours plus a pending one, runs `policat:signings24`, requires both totals to be one, applies a disposable schema and data change to version 251 and compares the SHA-256 of full dumps after restoration. Dumps stay inside the disposable database containers.
+
+MySQL 8.4.13 used utf8mb4 and utf8mb4_0900_ai_ci as database defaults. Generated tables retain the schema's utf8 (utf8mb3) and utf8_general_ci. SQL mode was ONLY_FULL_GROUP_BY, STRICT_TRANS_TABLES, NO_ZERO_IN_DATE, NO_ZERO_DATE, ERROR_FOR_DIVISION_BY_ZERO and NO_ENGINE_SUBSTITUTION. Doctrine generated 65 tables and 114 foreign keys from tracked models, quoting member and groups. MySQL accepted the statistics task's unambiguous index prefixes for signing_petition_count_index2_idx and signing_widget_count_index3_idx. Version 250 is the fresh baseline. Do not replay old migrations or load historical user profiles.
+
+Strict SQL required a language-only projection for top languages, distinct language choices and removal of an unused activity sort from the widget user ID set. User records are loaded separately. New widgets inherit the translation subject through an empty override. No performance comparison is implied.
+
+## Asset baseline
+
+```powershell
+docker build -f docker/local/assets.Dockerfile --output type=local,dest=web .
+
+function Get-AssetManifest {
+    $dir = Join-Path .local ([guid]::NewGuid().ToString('N'))
+    docker build --no-cache -f docker/local/assets.Dockerfile --output "type=local,dest=$dir" .
+    if ($LASTEXITCODE) { throw 'Asset build failed' }
+    Get-ChildItem $dir -File -Recurse | ForEach-Object {
+        "$([IO.Path]::GetRelativePath((Resolve-Path $dir).Path, $_.FullName)) $((Get-FileHash $_.FullName).Hash)"
+    }
+}
+Compare-Object (Get-AssetManifest) (Get-AssetManifest) # expect no differences
+```
+
+Node 12.22.12 on Linux amd64 is build-only. npm ci consumes the v1 lock with lifecycle scripts disabled. Inside the image only, remove the Git and jQuery archive entries and fetch them with both napa inputs from codeload using SHA-256 checks in inputs.txt. Use the locked markItUp commit and original release tags. Pin the Node Sass 4.12.0 Linux ABI 72 binary by digest. Grunt runs offline. Keep notices and separate jQuery entry points. Two independent builds produced 92 matching SHA-256 hashes including maps. Checked frontend and pledge_contact view configuration and widget signSuccess and widgetOuterSuccess templates against generated files. Browser checks remain separate.
+
+## Runtime comparison
+
+Tested on Windows with Git 2.56.1, PowerShell 7.7.0, Docker Desktop CLI 4.103.0, Engine 29.10.2, Compose 5.8.1, Mailpit 1.27.11 and Chromium 159. The local image installs docker/local/trial.json with its adjacent composer.lock. The repository root lock remains the historical comparator. Composer validate warns about missing package metadata. PHP 8.5 still reports deprecations for Doctrine SQLite callbacks, implicit nullable parameters, casts and null offsets. Reproduce the original trial against d3fb3c0 with these Docker files.
+
+```powershell
+docker build --progress plain -f docker/local/historical.Dockerfile .
+docker build --target runtime -t policat-trial-base -f docker/local/Dockerfile .
+docker build --progress plain -t policat-trial -f docker/local/trial.Dockerfile .
+foreach ($entry in 'symfony','web/frontend.php','web/widget.php') {
+    docker run --rm --network none policat-trial php $entry
+}
+```
+
+Historical PHP 7.2.26 with Composer 2.11.4 stopped before install. Locked audit failed with 19 advisories across Dompdf, SVG library, CSS parser and SwiftMailer. Administration, widget and CLI all blocked at this gate. Do not run that stack.
+
+PHP 8.5.14 with Composer 2.11.4 resolved FriendsOfSymfony1 Symfony 1.5.27, Doctrine 1.4.7 and SwiftMailer 6.4.3 without the old alias. Dompdf 3.1.6, HTMLPurifier 4.19.1, Markdown 2.0.0 and InlineStyle 1.2.7 resolved without conflict. Omitted payment and profiler SDKs. Audit and platform checks passed. CLI includes mbstring, iconv, PDO MySQL and SQLite, curl, intl, Memcached, DOM, SimpleXML, XML, GD, OpenSSL, zip and zlib. Symfony printed CLI usage. At d3fb3c0 both frontend and widget separately failed parsing settings.yml before any database connection. Deprecated E_STRICT produced extra output in embedded PHP. Use E_ALL, update the culture path and test local settings, task discovery and caches with the new lock. Prefer this runtime. Full plugin compatibility, mail rendering, payment removal and regression coverage remain outside this trial.

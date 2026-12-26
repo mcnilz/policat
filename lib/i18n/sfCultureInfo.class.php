@@ -213,7 +213,7 @@ class sfCultureInfo
    */
   protected static function dataDir()
   {
-    return __DIR__.'/../vendor/lexpress/symfony1/lib/i18n/data/';
+    return sfConfig::get('sf_symfony_lib_dir').'/i18n/data/';
   }
 
   /**
@@ -323,7 +323,7 @@ class sfCultureInfo
 
         if ($extra && $culture === $file) {
           if ($intl_countries && function_exists('locale_get_display_region')) {
-            foreach ($data[Countries] as $iso => &$country) {
+            foreach ($data['Countries'] as $iso => &$country) {
               if (!is_numeric($iso)) {
                 $name = locale_get_display_region('-' . $iso, $extra);
                 if ($name !== $iso) {

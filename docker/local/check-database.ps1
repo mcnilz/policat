@@ -1,0 +1,73 @@
+#requires -Version 7.0
+$ErrorActionPreference = 'Stop'
+$root = Resolve-Path "$PSScriptRoot/../.."
+function Invoke-Disposable {
+    docker compose -f "$root/docker-compose.yml" -p $project @args
+    if ($LASTEXITCODE) { throw 'Disposable database check failed' }
+}
+function Invoke-Query([string]$sql) {
+    $sql | docker compose -f "$root/docker-compose.yml" -p $project exec -T mysql sh -ec 'MYSQL_PWD=$(cat /run/secrets/password) mysql -N -upolicat policat'
+    if ($LASTEXITCODE) { throw 'Database query failed' }
+}
+$previous = $null
+foreach ($run in 1,2) {
+    $project = "policat-db-$([guid]::NewGuid().ToString('N'))"
+    try {
+        Invoke-Disposable up -d --wait mysql memcached mail
+        # Compose normally names images per project. Reuse the installed development image.
+        Invoke-Disposable up -d --wait --no-build php
+        Invoke-Disposable exec -T php php symfony doctrine:build-sql > $null
+        [guid]::NewGuid().ToString('N') | docker compose -f "$root/docker-compose.yml" -p $project exec -T php php /probe/init.php
+        if ($LASTEXITCODE) { throw 'Fixture load failed' }
+        $ddl = (Invoke-Disposable exec -T php cat data/sql/schema.sql) -join "`n"
+        $tables = Invoke-Query 'SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE()'
+        $keys = Invoke-Query 'SELECT constraint_name FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE()'
+        $indexes = Invoke-Query 'SELECT DISTINCT CONCAT(table_name,".",index_name) FROM information_schema.statistics WHERE table_schema=DATABASE()'
+        $expectedTables = [regex]::Matches($ddl,'CREATE TABLE `?(\w+)').ForEach({ $_.Groups[1].Value })
+        $expectedKeys = [regex]::Matches($ddl,'CONSTRAINT `?(\w+)`? FOREIGN KEY').ForEach({ $_.Groups[1].Value })
+        if ($tables.Count -ne 65 -or (Compare-Object $tables $expectedTables)) { throw 'Table mismatch' }
+        if ($keys.Count -ne 114 -or (Compare-Object $keys $expectedKeys)) { throw 'Foreign key mismatch' }
+        foreach ($line in $ddl.Split("`n")) {
+            if ($line -match '^CREATE TABLE `?(\w+)') {
+                $table = $Matches[1]
+                foreach ($index in [regex]::Matches($line,'\bINDEX `?(\w+)')) {
+                    if ("$table.$($index.Groups[1].Value)" -notin $indexes) { throw "Missing index on $table" }
+                }
+            }
+        }
+        $summary = Invoke-Query @'
+SELECT VERSION(), @@sql_mode, @@character_set_database, @@collation_database;
+SELECT version FROM migration_version;
+SELECT table_name,table_collation FROM information_schema.tables WHERE table_schema=DATABASE() ORDER BY 1;
+SELECT table_name,column_name,referenced_table_name,referenced_column_name FROM information_schema.key_column_usage WHERE table_schema=DATABASE() AND referenced_table_name IS NOT NULL ORDER BY 1,2,3;
+SELECT table_name,index_name,seq_in_index,column_name FROM information_schema.statistics WHERE table_schema=DATABASE() ORDER BY 1,2,3;
+SELECT id,name,order_number,active FROM language ORDER BY id;
+SELECT name FROM sf_guard_permission ORDER BY name;
+SELECT id,is_active,is_super_admin FROM sf_guard_user;
+'@
+        if ($previous -and (Compare-Object $previous $summary -SyncWindow 0)) { throw 'Installations differ' }
+        $previous = $summary
+        if ((Invoke-Query 'SELECT version FROM migration_version') -ne '250') { throw 'Wrong version' }
+        Invoke-Query @'
+INSERT INTO campaign(name,created_at,updated_at) VALUES ('Test',NOW(),NOW());
+INSERT INTO petition(campaign_id,name,created_at,updated_at) VALUES (1,'Test',NOW(),NOW());
+INSERT INTO petition_text(language_id,petition_id,email_validation_subject,email_tellyour_subject,created_at,updated_at) VALUES ('en',1,'Test','Test',NOW(),NOW());
+INSERT INTO widget(campaign_id,petition_id,petition_text_id,email_validation_subject,stylings,created_at,updated_at) VALUES (1,1,1,'Test','',NOW(),NOW());
+INSERT INTO petition_signing(petition_id,widget_id,status,created_at,updated_at) VALUES (1,1,2,NOW(),NOW()),(1,1,2,NOW()-INTERVAL 25 HOUR,NOW()),(1,1,0,NOW(),NOW());
+'@
+        Invoke-Disposable exec -T php php symfony policat:signings24
+        $counts = Invoke-Query 'SELECT CONCAT(p.cron_signings24,",",w.cron_signings24) FROM petition p JOIN widget w ON w.petition_id=p.id'
+        if ($counts -ne '1,1') { throw 'Unexpected 24-hour totals' }
+        $dump = 'export MYSQL_PWD=$(cat /run/secrets/password); mysqldump --skip-comments --no-tablespaces --set-gtid-purged=OFF -upolicat policat'
+        Invoke-Disposable exec -T mysql sh -ec "$dump > /tmp/initial.sql"
+        Invoke-Query 'ALTER TABLE campaign ADD migration_probe INT DEFAULT 1; UPDATE migration_version SET version=251; UPDATE campaign SET name="Changed"'
+        if ((Invoke-Query 'SELECT migration_probe+version FROM campaign,migration_version') -ne '252') { throw 'Migration failed' }
+        Invoke-Disposable exec -T mysql sh -ec 'MYSQL_PWD=$(cat /run/secrets/password) mysql -upolicat policat < /tmp/initial.sql'
+        Invoke-Disposable exec -T mysql sh -ec "$dump > /tmp/restored.sql"
+        $hashes = Invoke-Disposable exec -T mysql sha256sum /tmp/initial.sql /tmp/restored.sql
+        if ($hashes[0].Split(' ')[0] -ne $hashes[1].Split(' ')[0]) { throw 'Restored dump differs' }
+        "Installation $run passed"
+    } finally {
+        Invoke-Disposable down -v
+    }
+}

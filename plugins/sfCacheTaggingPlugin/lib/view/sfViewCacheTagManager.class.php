@@ -48,7 +48,7 @@
      *
      * @var array
      */
-    protected $options = array();
+    public $options = array();
 
     /**
      * Partial tags passed to include_partial by option "sf_cache_tag"

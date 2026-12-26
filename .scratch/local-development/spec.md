@@ -42,18 +42,18 @@ Use two observable boundaries. Automate the core smoke tests and record reproduc
 
 ### Developer workflow through PowerShell and Docker Compose
 
-- [ ] From a clean checkout, start all required services without host PHP, Composer, Node.js, external networks or provider credentials. Verify readiness and useful diagnostics when a required service is unavailable.
-- [ ] Verify loopback bindings and blocked external delivery using controlled local substitutes. Check that logs and test reports omit credentials, signing codes and supporter details.
-- [ ] Initialize twice from separate empty volumes and compare schema and fixture outcomes, allowing generated credentials to differ. Verify statistics, a forward migration and restoration of the original synthetic records.
-- [ ] Produce matching runtime assets from two clean builds. Verify required assets load for each retained screen.
-- [ ] Run cache clearing and mail processing. Restart and verify saved work survives. Reset and repeat the workflow. Verify unrelated resources are untouched and the Git working tree remains clean.
+- [x] From a clean checkout, start all required services without host PHP, Composer, Node.js, external networks or provider credentials. Verify readiness and useful diagnostics when a required service is unavailable.
+- [x] Verify loopback bindings and blocked external delivery using controlled local substitutes. Check that logs and test reports omit credentials, signing codes and supporter details.
+- [x] Initialize twice from separate empty volumes and compare schema and fixture outcomes, allowing generated credentials to differ. Verify statistics, a forward migration and restoration of the original synthetic records.
+- [x] Produce matching runtime assets from two clean builds. Verify required assets load for each retained screen.
+- [x] Run cache clearing and mail processing. Restart and verify saved work survives. Reset and repeat the workflow. Verify unrelated resources are untouched and the Git working tree remains clean.
 
 ### Organizer and supporter workflow through a browser and local mailbox
 
-- [ ] Sign in as the synthetic administrator. Create a campaign, a localized petition requiring confirmation and a widget. Embed it on a separate local page and open it in a fresh browser session.
-- [ ] Record the initial participant count. Submit one synthetic signing and confirm it is pending and excluded from the count. Process the queue and find the corresponding confirmation message in the local mailbox.
-- [ ] Follow the real message link. Verify the signing is counted and verified in administration and the public count increases by one within the documented cache refresh interval.
-- [ ] Use ordinary application routes throughout. The historical JMeter scenario supplies the request sequence. The browser test must obtain its link from mail and must never rely on stress-mode response data.
+- [x] Sign in as the synthetic administrator. Create a campaign, a localized petition requiring confirmation and a widget. Embed it on a separate local page and open it in a fresh browser session.
+- [x] Record the initial participant count. Submit one synthetic signing and confirm it is pending and excluded from the count. Process the queue and find the corresponding confirmation message in the local mailbox.
+- [x] Follow the real message link. Verify the signing is counted and verified in administration and the public count increases by one within the documented cache refresh interval.
+- [x] Use ordinary application routes throughout. The historical JMeter scenario supplies the request sequence. The browser test must obtain its link from mail and must never rely on stress-mode response data.
 
 ## Out of Scope
 
@@ -62,3 +62,7 @@ Production deployment, historical data migration, compatibility with retired cli
 ## Further Notes
 
 Close this epic after verifying the checklist and recording the tested environment, integration decisions, runtime comparison, limitations and repeatable commands. The first successful workflow establishes a local characterization baseline. Production readiness requires a separate review.
+
+## Resolution
+
+Verified the twelve tickets on Windows and Docker Desktop. See [local development](../../docs/local-development.md) for reproduction, tested versions, runtime and database results, and [integration decisions](../../docs/local-integrations.md) for isolation and deferred removals. The fresh-clone run and repeat after reset both confirmed one participant through Mailpit without a forced cache clear. The clean working tree check compared status before and after the workflow with the proposed patch applied. Legacy PHP failed its audit. Production hardening, broad regression testing and performance characterization remain separate work.

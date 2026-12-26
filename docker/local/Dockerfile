@@ -1,0 +1,24 @@
+FROM composer:2 AS composer
+FROM mlocati/php-extension-installer:2 AS extensions
+FROM php:8.5-fpm-alpine AS runtime
+COPY --from=extensions /usr/bin/install-php-extensions /usr/local/bin/
+RUN install-php-extensions pdo_mysql intl memcached gd zip
+COPY --from=composer /usr/bin/composer /usr/local/bin/
+RUN echo 'access.log = /dev/null' >> /usr/local/etc/php-fpm.d/zz-docker.conf
+COPY docker/local/ready.php docker/local/smoke.php /probe/
+FROM runtime
+WORKDIR /app
+COPY docker/local/trial.json composer.json
+COPY docker/local/composer.lock .
+RUN composer install --no-interaction --no-plugins --no-scripts && composer check-platform-reqs && composer audit
+COPY apps apps
+COPY plugins plugins
+COPY lib lib
+COPY config config
+COPY symfony .
+COPY web/frontend.php web/widget.php web/
+COPY docker/local/configure.php docker/local/init.php /probe/
+COPY data/fixtures/001_roles.yml data/fixtures/002_language.yml data/fixtures/fixtures.yml data/fixtures/
+RUN mkdir -p cache log data/session && chown -R www-data:www-data cache log data config
+USER www-data
+CMD ["sh", "-ec", "php /probe/configure.php && exec php-fpm"]

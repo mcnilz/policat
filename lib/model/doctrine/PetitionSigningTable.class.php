@@ -482,8 +482,7 @@ class PetitionSigningTable extends Doctrine_Table {
                               petition_signing p
                           WHERE
                               p.status = '$status' AND p.widget_id = w.id
-                          LIMIT 1) AS t))
-              ORDER BY w.activity_at DESC";
+                          LIMIT 1) AS t))";
     $statement = $connection->execute($query);
     $statement->execute();
     return $statement->fetchAll(PDO::FETCH_COLUMN, 0);

@@ -1,12 +1,14 @@
 # Modernization plan
 
+See [local development](local-development.md) for executable checks and results after Phase 0.
+
 **Phase 0 complete for static discovery at `5c64998`, 26 December 2026.** Start with L1. [Architecture](architecture.md), [dependency checks](dependencies.md) and [signing and privacy](security.md) describe the evidence. The application has not been built, run, audited or benchmarked here.
 
 Martin confirmed there is no installed system to migrate and no mandatory legacy integration. Prefer clean installation and pragmatic removal. Keep campaign creation, localized actions, embedding, signing, verification, ownership, search and export as the proposed first working path. Preserve the monolith and efficient implementation. Evaluate other features individually. No historical database replay, credential conversion, queue conversion or external client compatibility project is required.
 
 ## Epic checklist
 
-- [ ] **[Epic 1 · Local Development](../.scratch/local-development/spec.md)** (L1, L2, L3, L4, L5, L6)
+- [x] **[Epic 1 · Local Development](../.scratch/local-development/spec.md)** (L1, L2, L3, L4, L5, L6)
 - [ ] **Epic 2 · Characterization Tests** (T1, T2, T3)
 - [ ] **Epic 3 · PHP Modernization** (R1)
 - [ ] **Epic 4 · Frontend Modernization** (A1)

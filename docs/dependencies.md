@@ -1,5 +1,7 @@
 # Dependency and local development assessment
 
+For the implemented Docker Desktop workflow and measured runtime results see [local development](local-development.md). The following assessment describes the historical checkout.
+
 Checked on 26 December 2026 against `5c64998`, the lockfiles, upstream package metadata and selected tagged sources. **PHP 8.5 is a viable target for a compatibility trial.** No dependency graph has been resolved or audited and no application boot has been demonstrated.
 
 ## Composer and PHP

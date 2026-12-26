@@ -1,0 +1,15 @@
+{
+    "require": {
+        "php": "8.5.*",
+        "friendsofsymfony1/symfony1": "^1.5.27",
+        "friendsofsymfony1/doctrine1": "^1.4.7",
+        "friendsofsymfony1/swiftmailer": "^6.4.3",
+        "dompdf/dompdf": "^3.1.6",
+        "ezyang/htmlpurifier": "^4.19",
+        "michelf/php-markdown": "^2.0",
+        "inlinestyle/inlinestyle": "^1.2"
+    },
+    "config": {
+        "vendor-dir": "lib/vendor"
+    }
+}

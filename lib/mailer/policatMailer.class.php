@@ -221,7 +221,7 @@ class policatMailer extends Swift_Mailer
    */
   public function compose($from = null, $to = null, $subject = null, $body = null)
   {
-    return Swift_Message::newInstance()
+    return (new Swift_Message())
       ->setFrom($from)
       ->setTo($to)
       ->setSubject($subject)

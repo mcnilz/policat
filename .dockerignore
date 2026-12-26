@@ -1,3 +1,7 @@
+.local/
+.secrets/
+secrets/
+.env*
 .orig
 .orig*
 .chg.*
