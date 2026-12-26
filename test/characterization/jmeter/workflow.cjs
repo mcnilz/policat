@@ -19,10 +19,12 @@ async function batch(phase, input, threads, report) {
       '-Jsample_variables=index', ...omit.map(key => '-Jjmeter.save.saveservice.' + key + '=false')], { cwd, timeout: 120000 })
     const [header, ...lines] = (await fs.readFile(cwd + '/samples.csv', 'utf8')).trim().split(/\r?\n/)
     assert.match(header, /^timeStamp,elapsed,label,responseCode,success,(?:"index"|index)$/)
+    const failures = lines.filter(line => !/^\d+,\d+,(script|page|submit|confirm),200,true,/.test(line))
+    if (failures.length) report('JMeter ' + phase + ' batch HTTP samples, errors: ' + lines.length + ', ' + failures.length)
     const samples = lines.map(line => {
       const [start, elapsed, label, status, success, index] = line.split(',')
       assert(['script', 'page', 'submit', 'confirm'].includes(label))
-      if (success !== 'true') report('Failed JMeter operation: ' + label)
+      if (success !== 'true') report('Failed JMeter operation: ' + label + (/^\d{3}$/.test(status) ? ' HTTP ' + status : ' transport error'))
       assert.equal(success, 'true')
       assert.equal(status, '200')
       assert.match(index, /^(?:"\d+"|\d+)$/)
