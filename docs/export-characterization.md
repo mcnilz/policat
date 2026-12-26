@@ -1,0 +1,25 @@
+# Full downloads
+
+Use the [functional test prerequisites](characterization.md) and run `./characterize.ps1 -Scenario exports` from the repository root. This is the strict MySQL baseline. Separately run `./characterize.ps1 -Scenario exports-diagnostic` to investigate participant files. Only this explicitly selected disposable stack uses the [diagnostic overlay](../test/characterization/exports-diagnostic.yaml) to omit STRICT_TRANS_TABLES. The fixture checks the session mode. Diagnostic results cannot establish availability on the baseline.
+
+## Expected sets
+
+The [six accounts and grants](access-characterization.md) stay the same. The fixture represents distinct people at the stages observed in [verification](verification.md). It seeds those states directly. Each cell below counts records **per widget**.
+
+| Action | Setting | Widgets | Pending without / with opt-in | Counted unverified without / with opt-in | Counted verified without / with opt-in | Participants | Subscribers |
+| --- | --- | ---: | --- | --- | --- | ---: | ---: |
+| Park | Optional | 3 | 0 / 0 | 1 / 1 | 1 / 1 | 4 | 2 |
+| Lake | Required | 1 | 1 / 1 | 0 / 0 | 1 / 1 | 2 | 1 |
+| Forest | Only if subscribing | 1 | 0 / 0 | 1 / 1 | 0 / 1 | 3 | 2 |
+
+North covers 14 participants and three campaign-owned subscribers. Park covers 12 participants and two campaign-owned subscribers. Each separate widget owner can obtain four participants and two subscribers. South and Forest each cover three participants and two subscribers. Counts overlap across scopes.
+
+## Observations
+
+The strict baseline returned HTTP 500 for nine participant creation requests and two campaign subscriber preparations. All five action and widget subscriber downloads matched. With the diagnostic overlay, seven participant downloads also matched, including the limited member's fallback when requesting subscriptions. All four campaign preparations then returned HTTP 500. See [issue 09](../.scratch/characterization-tests/issues/09-verify-campaign-and-widget-access-boundaries.md) for the integer conversion and missing action findings. A passing run allows these reported errors. No campaign CSV could be inspected.
+
+Each successful file matched the sorted multiset of synthetic names, widget assignments, counted status and verification flags. Participant files contained hashes without raw synthetic email addresses. Subscriber files included the matching addresses even for counted, unverified opt-ins, both for campaign-owned actions and independently owned widgets. The pending Lake opt-in was absent. The inclusion of unverified opt-ins is a privacy question for the maintainer. The observed selection in `PetitionSigningTable::andQuerySubscriber` does not establish consent policy.
+
+## Reuse
+
+Call `exportFixtures(helpers)` once from [export-helpers.cjs](../test/characterization/export-helpers.cjs), passing true as a second argument only for an explicitly configured diagnostic. Use [ownership.cjs](../test/characterization/ownership.cjs) for login and cases. Select an authorized case, then call `download(page, test)` or add `{ incremental: true }` for a nonempty action increment. The helper sends the ordinary single-page AJAX requests in the signed-in context. Check `file.error` before using `checkExport(file.body, fixtures, test.subscriber, eligible(fixtures, test))`. The latter returns parsed rows. Pass a narrower expected set for increments. Keep all bodies, rows and paths in memory. The parser assumes the synthetic single-line fields and semicolon delimiter. The workload covers one preparation page per file.

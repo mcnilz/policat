@@ -8,6 +8,10 @@ $project = "policat-ct-$([guid]::NewGuid().ToString('N'))"
 $run = Join-Path $PSScriptRoot ".local/$project"
 $checks = "$PSScriptRoot/test/characterization"
 $compose = 'compose','-p',$project,'-f',"$PSScriptRoot/docker-compose.yml",'-f',"$checks/compose.yaml"
+if ($Scenario -ceq 'exports-diagnostic') {
+    'Diagnostic only: disposable MySQL without STRICT_TRANS_TABLES.'
+    $compose += '-f',"$checks/exports-diagnostic.yaml"
+}
 
 function Invoke-DockerCheck {
     & docker @args 2>$null
