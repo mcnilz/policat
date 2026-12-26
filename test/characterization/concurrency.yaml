@@ -1,0 +1,3 @@
+services:
+  php:
+    command: ["sh", "-ec", "php /probe/configure.php && exec php-fpm -d auto_prepend_file=/checks/timing.php"]
