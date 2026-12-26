@@ -10,8 +10,8 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
 let stage = 'launch'
 let blocked = false
 
-async function session(browser) {
-  const context = await browser.newContext({ baseURL: app, serviceWorkers: 'block' })
+async function session(browser, options = {}) {
+  const context = await browser.newContext({ ...options, baseURL: app, serviceWorkers: 'block' })
   context.setDefaultTimeout(10000)
   await context.route('**/*', route => {
     if ([app, host].includes(new URL(route.request().url()).origin)) return route.continue()
@@ -42,10 +42,22 @@ async function create(page, id = Date.now(), verification = '1') {
   await click('Save & go to actions texts and translations')
   await page.waitForURL('**/translation/create/*')
   const petition = new URL(page.url()).pathname.split('/').pop()
+  const embed = await publish(page, 'en', 'Local petition', 'Protect our local park')
+  stage = 'verification setting'
+  await page.goto('/action/edit/' + petition)
+  await field('edit_petition[validation_required]').selectOption(verification, {force:true})
+  await click('Save')
+  await page.waitForURL('**/action/' + petition)
+  return { petition, embed }
+}
+
+async function publish(page, language, title, body) {
+  const field = name => page.locator('[name="' + name + '"]')
+  const click = text => page.getByText(text, {exact:true}).first().click()
   stage = 'translation'
-  await field('translation[language_id]').selectOption('en', {force:true})
+  await field('translation[language_id]').selectOption(language, {force:true})
   const fields = {
-    title: 'Local petition', body: 'Protect our local park',
+    title, body,
     email_validation_subject: 'Confirm local signing',
     email_validation_body: '[Confirm](#VALIDATION-URL#)',
     email_tellyour_subject: 'Share', email_tellyour_body: 'Share this petition',
@@ -59,12 +71,7 @@ async function create(page, id = Date.now(), verification = '1') {
   await click('Save & view')
   const embed = (await page.locator('#widget_view code').innerText()).trim()
   assert.match(embed, /\/api\/js\/widget\/\d+/)
-  stage = 'verification setting'
-  await page.goto('/action/edit/' + petition)
-  await field('edit_petition[validation_required]').selectOption(verification, {force:true})
-  await click('Save')
-  await page.waitForURL('**/action/' + petition)
-  return { petition, embed }
+  return embed
 }
 
 async function publicForm(page, count, path = '') {
@@ -172,7 +179,7 @@ async function run() {
     console.log('Verified in administration, public count 1')
   } finally { await browser.close() }
 }
-module.exports = { session, create, publicForm, checkAdmin, confirm, serve, submit, waitForCount, checkNetwork: () => assert(!blocked) }
+module.exports = { session, publish, create, publicForm, checkAdmin, confirm, serve, submit, waitForCount, checkNetwork: () => assert(!blocked) }
 
 if (require.main === module) run().catch(() => {
   console.error('Browser check failed during ' + stage)
