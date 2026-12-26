@@ -21,7 +21,7 @@ Both rejected and successful links return HTTP 200. A replaced row's link shows 
 
 ## Intent and open question
 
-Commit `2e3e885` (#142) explicitly permits later subscription in [email validation](../lib/validator/ValidatorUniqueEmail.class.php) and replaces the previous signing in the [form](../lib/form/doctrine/PetitionSigningForm.class.php). That explains the temporary loss of a confirmed participant. Whether an opt-in should revoke an existing verified participation until reconfirmation remains an open product decision. The checks capture current behavior. They do not establish a consent rule.
+Commit `2e3e885` (#142) explicitly permits later subscription in [email validation](../lib/validator/ValidatorUniqueEmail.class.php) and replaces the previous signing in the [form](../lib/form/doctrine/PetitionSigningForm.class.php). That explains the temporary loss of a confirmed participant. The maintainer left the temporary loss of participation on later opt-in open for a product decision. The observed count is a baseline only.
 
 ## Search fixture
 
