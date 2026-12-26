@@ -24,7 +24,7 @@ async function session(browser) {
   return context.newPage()
 }
 
-async function create(page, id = Date.now()) {
+async function create(page, id = Date.now(), verification = '1') {
   stage = 'login'
   await page.goto('/login')
   const login = page.locator('form[action="/guard/login"]')
@@ -61,14 +61,14 @@ async function create(page, id = Date.now()) {
   assert.match(embed, /\/api\/js\/widget\/\d+/)
   stage = 'verification setting'
   await page.goto('/action/edit/' + petition)
-  await field('edit_petition[validation_required]').selectOption('1', {force:true})
+  await field('edit_petition[validation_required]').selectOption(verification, {force:true})
   await click('Save')
   await page.waitForURL('**/action/' + petition)
   return { petition, embed }
 }
 
-async function publicForm(page, count) {
-  await page.goto(host)
+async function publicForm(page, count, path = '') {
+  await page.goto(host + path)
   const frame = page.frameLocator('iframe').first()
   await frame.getByText('Protect our local park').first().waitFor()
   await frame.getByText('Sign the petition', {exact:true}).first().waitFor()
@@ -106,16 +106,20 @@ async function confirm(page, email) {
 function serve(embed) {
   const server = http.createServer((req,res) => {
     res.setHeader('Content-Type','text/html')
-    res.end('<!doctype html><body>' + embed + '</body>')
+    const widget = typeof embed === 'function' ? embed(req.url) : embed
+    res.end('<!doctype html><body>' + widget + '</body>')
   })
   server.listen(18081,'127.0.0.1').unref()
 }
 
-async function submit(guest, frame, email) {
+async function submit(guest, frame, email, subscribe) {
   const field = key => frame.locator('[name="petition_signing[' + key + ']"]').first()
   await field('fullname').fill('Test Supporter')
   await field('email').fill(email)
   await field('country').selectOption('DE')
+  if (subscribe !== undefined) {
+    await frame.locator('input[type=checkbox][name="petition_signing[subscribe]"]').setChecked(subscribe)
+  }
   await frame.locator('input[type=checkbox][name="petition_signing[privacy]"]').check()
   await Promise.all([
     guest.waitForResponse(r => r.request().method() === 'POST' && r.url().includes('/sign/')),
@@ -123,10 +127,10 @@ async function submit(guest, frame, email) {
   ])
 }
 
-async function waitForCount(guest, count) {
+async function waitForCount(guest, count, path) {
   const limit = Date.now() + 90000
   while (true) {
-    try { await publicForm(guest,count); break }
+    try { await publicForm(guest,count,path); break }
     catch (error) { if (Date.now() > limit) throw error }
     await delay(3000)
   }
