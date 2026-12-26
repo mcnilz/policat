@@ -5,6 +5,8 @@ register_shutdown_function(function () use ($profiler) {
     $label = match (true) {
         str_starts_with($_SERVER['REQUEST_URI'], '/api/js/') => 'script',
         str_starts_with($_SERVER['REQUEST_URI'], '/validate/') => 'confirm',
+        str_starts_with($_SERVER['REQUEST_URI'], '/campaign/data/') => 'search',
+        str_starts_with($_SERVER['REQUEST_URI'], '/widget/data/') => 'export',
         str_starts_with($_SERVER['REQUEST_URI'], '/sign/') => $_SERVER['REQUEST_METHOD'] === 'POST' ? 'submit' : 'page',
         default => 'other',
     };
@@ -23,5 +25,7 @@ register_shutdown_function(function () use ($profiler) {
         $sqlMs += $e->getElapsedSecs() * 1000;
     }
     $row = compact('label','reads','writes','begin','commit','rollback','sqlMs','peak') + MeasurementLogger::$counts;
+    $row['start'] = $_SERVER['REQUEST_TIME_FLOAT'];
+    $row['end'] = microtime(true);
     file_put_contents('/tmp/load.jsonl', json_encode($row) . "\n", FILE_APPEND | LOCK_EX);
 });

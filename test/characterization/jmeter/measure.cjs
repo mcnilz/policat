@@ -54,9 +54,7 @@ module.exports = async (context, warm, competitor) => {
   const before = snapshot()
   const run = async (phase, operation) => {
     if (!compete) return operation()
-    const [samples, verify] = await Promise.all([operation(), compete(phase)])
-    await verify(samples)
-    return samples
+    return compete(phase, operation)
   }
   const sent = await run('submit', () => submit([...rows,{ ...duplicate, duplicate: true }], 2, report))
   await observe(3,0)
@@ -64,5 +62,16 @@ module.exports = async (context, warm, competitor) => {
   const confirmed = await run('confirm', () => confirm(rows, 2, report))
   const after = snapshot()
   await observe(0,3)
-  results(sent, confirmed, (await job('load-data')).events, before, after, report)
+  const { events: measured } = await job('load-data')
+  results(sent, confirmed, measured, before, after, report)
+  if (compete) {
+    const searches = measured.filter(e => e.label === 'search')
+    const exports = measured.filter(e => e.label === 'export')
+    for (const phase of ['submit', 'confirm']) {
+      const overlap = measured.filter(e => e.label === phase && searches.some(s => exports.some(x =>
+        Math.max(e.start, s.start, x.start) < Math.min(e.end, s.end, x.end))))
+      report(phase + ' requests overlapping both search and export ' + overlap.length)
+      assert(overlap.length)
+    }
+  }
 }
