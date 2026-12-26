@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const { promisify } = require('node:util')
 const execFile = promisify(require('node:child_process').execFile)
-const { setTimeout: delay } = require('node:timers/promises')
+const { confirmations, confirmationLink } = require('../signing-helpers.cjs')
 const plan = require('./plan.cjs')
 
 async function batch(phase, input, threads, report) {
@@ -15,12 +15,19 @@ async function batch(phase, input, threads, report) {
     const omit = ['url', 'response_message', 'assertion_results_failure_message', 'thread_name',
       'data_type', 'bytes', 'sent_bytes', 'thread_counts', 'latency', 'idle_time', 'connect_time']
     report('Running JMeter ' + phase + ' batch.')
+    let processFailed = false
     await execFile('/opt/jmeter/bin/jmeter', ['-n', '-t', 'plan.jmx', '-j', '/dev/null', '-l', 'samples.csv',
-      '-Jsample_variables=index', ...omit.map(key => '-Jjmeter.save.saveservice.' + key + '=false')], { cwd, timeout: 120000 })
-    const [header, ...lines] = (await fs.readFile(cwd + '/samples.csv', 'utf8')).trim().split(/\r?\n/)
+      '-Jsample_variables=index', ...omit.map(key => '-Jjmeter.save.saveservice.' + key + '=false')], { cwd, timeout: 120000 }).catch(() => { processFailed = true })
+    const csv = await fs.readFile(cwd + '/samples.csv', 'utf8').catch(() => '')
+    if (!csv.trim()) report('No readable samples for ' + phase + ', planned inputs ' + input.length)
+    const [header, ...lines] = csv.trim().split(/\r?\n/)
     assert.match(header, /^timeStamp,elapsed,label,responseCode,success,(?:"index"|index)$/)
     const failures = lines.filter(line => !/^\d+,\d+,(script|page|submit|confirm),200,true,/.test(line))
     if (failures.length) report('JMeter ' + phase + ' batch HTTP samples, errors: ' + lines.length + ', ' + failures.length)
+    const attempts = lines.filter(line => line.split(',')[2] === phase)
+    report(phase + ' planned, attempted, failed ' +
+      [input.length, attempts.length, failures.filter(line => line.split(',')[2] === phase).length])
+    assert(!processFailed)
     const samples = lines.map(line => {
       const [start, elapsed, label, status, success, index] = line.split(',')
       assert(['script', 'page', 'submit', 'confirm'].includes(label))
@@ -51,23 +58,11 @@ function submit(rows, threads, report) {
   }), threads, report)
 }
 
-async function mailbox(path) {
-  const response = await fetch('http://127.0.0.1:8025/api/v1/' + path,
-    { redirect: 'error', signal: AbortSignal.timeout(3000) })
-  assert(response.ok)
-  return response.json()
-}
-
 async function confirmationPath(email) {
-  for (let attempt = 0; attempt < 30; attempt++) {
-    const { messages } = await mailbox('search?query=to:' + encodeURIComponent(email))
-    const matches = messages.filter(m => m.To.some(t => t.Address === email) && m.Subject === 'Confirm local signing')
-    if (!matches.length) { await delay(1000); continue }
-    assert.equal(matches.length, 1)
-    const message = await mailbox('message/' + encodeURIComponent(matches[0].ID))
-    return { delivered: Date.parse(matches[0].Created), path: message.HTML.match(/href="http:\/\/127\.0\.0\.1(\/validate\/[a-zA-Z0-9_-]+)"/)[1] }
-  }
-  throw Error('Missing confirmation')
+  const messages = await confirmations(email, 1)
+  assert.equal(messages.length, 1)
+  const [message] = messages
+  return { delivered: Date.parse(message.Created), path: new URL(await confirmationLink(message)).pathname }
 }
 
 async function confirm(rows, threads, report) {

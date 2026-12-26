@@ -12,7 +12,7 @@ async function prime(widget) {
   assert.match(await local(path), /petition_signing\[email\]/)
 }
 
-module.exports = async (context, warm, competitor) => {
+module.exports = async (context, warm, mixed = false) => {
   const { browser, session, create, job, report } = context
   const cases = []
   for (const profile of ['minimal', 'typical', 'extended', 'email', 'list', 'pledge']) {
@@ -31,10 +31,14 @@ module.exports = async (context, warm, competitor) => {
   await submit([duplicate], 1, report)
   console.log('PROCESS_QUEUE')
   await confirm([duplicate], 1, report)
-  const compete = competitor && await competitor(context, cases)
-  const observe = async (pending, completed) => {
+  const compete = await require('./compete.cjs')(context)
+  const counts = async () => {
     const totals = await job('load-counts', { cases })
     report('Per widget pending, counted, verified ' + totals.join(' / '))
+    return totals
+  }
+  const observe = async (pending, completed) => {
+    const totals = await counts()
     totals.forEach((counts,i) => {
       const expected = completed + (i === 1 ? 1 : 0)
       assert.deepEqual(counts, [pending, expected, expected])
@@ -53,8 +57,19 @@ module.exports = async (context, warm, competitor) => {
   const { snapshot, results } = require('./results.cjs')
   const before = snapshot()
   const run = async (phase, operation) => {
-    if (!compete) return operation()
-    return compete(phase, operation)
+    try {
+      return await (mixed ? compete(phase, operation) : operation())
+    } catch (error) {
+      report('Failed ' + phase + ' batch. Reading durable effects before cleanup.')
+      try {
+        const totals = await counts()
+        report('Observed pending, counted, verified including setup ' +
+          [0,1,2].map(i => totals.reduce((sum, row) => sum + row[i], 0)))
+      } catch {
+        report('Database snapshot unavailable')
+      }
+      throw error
+    }
   }
   const sent = await run('submit', () => submit([...rows,{ ...duplicate, duplicate: true }], 2, report))
   await observe(3,0)
@@ -64,7 +79,7 @@ module.exports = async (context, warm, competitor) => {
   await observe(0,3)
   const { events: measured } = await job('load-data')
   results(sent, confirmed, measured, before, after, report)
-  if (compete) {
+  if (mixed) {
     const searches = measured.filter(e => e.label === 'search')
     const exports = measured.filter(e => e.label === 'export')
     for (const phase of ['submit', 'confirm']) {

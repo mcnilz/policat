@@ -36,7 +36,7 @@ function results(sent, confirmed, events, before, after, report) {
     if (!group.length) continue
     const total = key => sum(group.map(row => row[key]))
     const sql = ['reads','writes','begin','commit','rollback','sqlMs'].map(k => round(total(k)/group.length))
-    const cache = ['G','g','D','P','E','v'].map(total)
+    const cache = ['G','g','D','P','E','v','created','invalidated'].map(total)
     const peak = Math.max(...group.map(row => row.peak))
     report(label + ' n ' + group.length + ' SQL/request ' + sql + ' cache ' + cache + ' peak KiB ' + Math.ceil(peak/1024))
   }

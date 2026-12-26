@@ -28,7 +28,7 @@ module.exports = async context => {
       }
       context.report(phase + ' ' + label + ' matched ' + times.length + ' times, ms p50/95/99 ' + percentiles(times))
     }
-    const [samples] = await Promise.all([
+    const tasks = await Promise.allSettled([
       operation().finally(() => { active = false }),
       repeat('search', async () => assert.equal(await filteredSearch(manager, fixtures), 12)),
       repeat('export', async () => {
@@ -37,6 +37,8 @@ module.exports = async context => {
         checkExport(file.body, fixtures, true, expected)
       })
     ])
-    return samples
+    // Let the generator finish before inspecting durable effects of a failed run.
+    for (const task of tasks) if (task.status === 'rejected') throw task.reason
+    return tasks[0].value
   }
 }

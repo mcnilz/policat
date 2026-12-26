@@ -1,23 +1,40 @@
 const assert = require('node:assert/strict')
+const { setTimeout: delay } = require('node:timers/promises')
 const mailbox = 'http://127.0.0.1:8025/api/v1/'
 
 async function mail(path) {
-  const response = await fetch(mailbox + path, { redirect: 'error' })
+  const response = await fetch(mailbox + path, { redirect: 'error', signal: AbortSignal.timeout(3000) })
   assert(response.ok)
   return response.json()
 }
 
-async function confirmations(email) {
+async function recipients(email) {
   const { messages, count } = await mail('search?query=to:' + encodeURIComponent(email))
-  const matches = messages.filter(message =>
-    message.To.length === 1 && message.To[0].Address === email && message.Subject === 'Confirm local signing')
-  assert.equal(matches.length, count)
-  return matches
+  assert.equal(messages.length, count)
+  for (const message of messages) {
+    assert.equal(message.To.length, 1)
+    assert(message.To[0].Address === email)
+    assert(!message.Cc?.length && !message.Bcc?.length)
+  }
+  return messages
+}
+
+async function confirmations(email, minimum = 0) {
+  const deadline = Date.now() + 30000
+  do {
+    const messages = await recipients(email)
+    assert(messages.every(message => message.Subject === 'Confirm local signing'))
+    if (messages.length >= minimum) return messages
+    await delay(500)
+  } while (Date.now() < deadline)
+  throw Error('Missing confirmation')
 }
 
 async function confirmationLink(match) {
   const message = await mail('message/' + encodeURIComponent(match.ID))
-  return message.HTML.match(/href="(http:\/\/127\.0\.0\.1\/validate\/[^"]+)"/)[1]
+  const links = [...message.HTML.matchAll(/href="(http:\/\/127\.0\.0\.1\/validate\/[a-zA-Z0-9_-]+)"/g)]
+  assert.equal(links.length, 1)
+  return links[0][1]
 }
 
 async function checkParticipation(page, petition, { pending, counted, verified, subscribe }) {
@@ -37,4 +54,4 @@ async function checkParticipation(page, petition, { pending, counted, verified, 
   }
 }
 
-module.exports = { confirmations, confirmationLink, checkParticipation }
+module.exports = { mail, recipients, confirmations, confirmationLink, checkParticipation }
