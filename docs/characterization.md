@@ -1,5 +1,7 @@
 # Functional characterization
 
+See the [complete suite and baseline](characterization-baseline.md) for scenario commands, observed defects and repeat measurements.
+
 Use the [local development prerequisites](local-development.md) with Compose 2.24.4 or newer for the override tags. From the repository root in PowerShell 7 run
 
 ```powershell

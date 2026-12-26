@@ -6,7 +6,13 @@
 
 **Status:** ready-for-agent
 
-- [ ] Run the functional suite from a clean disposable environment and repeat the separately invoked measurement protocol. Confirm the original smoke test remains independently usable.
-- [ ] Map every epic acceptance criterion to a command, scenario and observed result. Record revision, environment, exclusions, failed checks and measurement gaps explicitly.
-- [ ] Publish sanitized coverage and measurement summaries with separate sections for confirmed requirements, observed behavior, suspected defects and unresolved decisions. Include safe reproduction steps and record maintainer decisions beside findings.
-- [ ] Verify that cleanup preserves unrelated resources and shared reports contain no secrets, supporter details or raw artifacts. Identify unmet criteria before recommending epic closure.
+- [x] Run the functional suite from a clean disposable environment and repeat the separately invoked measurement protocol. Confirm the original smoke test remains independently usable.
+- [x] Map every epic acceptance criterion to a command, scenario and observed result. Record revision, environment, exclusions, failed checks and measurement gaps explicitly.
+- [x] Publish sanitized coverage and measurement summaries with separate sections for confirmed requirements, observed behavior, suspected defects and unresolved decisions. Include safe reproduction steps and record maintainer decisions beside findings.
+- [x] Verify that cleanup preserves unrelated resources and shared reports contain no secrets, supporter details or raw artifacts. Identify unmet criteria before recommending epic closure.
+
+## Resolution
+
+See the [coverage and repeat measurements](../../../docs/characterization-baseline.md) for bf26aff. All twelve functional scenarios, two SQL diagnostics, the single JMeter check and independent Epic 1 smoke and browser checks passed. Both four-run measurement series completed after repeating two failed confirmation batches. The intentional failure exited 1. Cleanup preserved the 16 unrelated volumes. Reports contain aggregate observations only. Screenshots remain local.
+
+Strict participant downloads and campaign files remain unavailable. Intermittent HTTP 500 responses, duplicate pending rows and privacy findings remain open. No product fixes or policy changes are included.
