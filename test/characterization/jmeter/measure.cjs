@@ -1,0 +1,68 @@
+const assert = require('node:assert/strict')
+const { submit, confirm } = require('./workflow.cjs')
+
+async function prime(widget) {
+  const local = async path => {
+    const response = await fetch('http://127.0.0.1' + path, { redirect: 'error', signal: AbortSignal.timeout(10000) })
+    assert.equal(response.status, 200)
+    return response.text()
+  }
+  const script = await local('/api/js/widget/' + widget)
+  const path = script.replaceAll('\\/', '/').match(/"url"\s*:\s*"http:\/\/127\.0\.0\.1(\/sign\/\d+\/[0-9a-f]+)"/)[1]
+  assert.match(await local(path), /petition_signing\[email\]/)
+}
+
+module.exports = async (context, warm, competitor) => {
+  const { browser, session, create, job, report } = context
+  const cases = []
+  for (const profile of ['minimal', 'typical', 'extended', 'email', 'list', 'pledge']) {
+    report('Setting up ' + profile)
+    const page = await session(browser)
+    const { petition, embed } = await create(page, profile)
+    await page.context().close()
+    const widget = embed.match(/\/api\/js\/widget\/(\d+)/)[1]
+    const fields = await job('load-form', { profile, petition })
+    cases.push({ petition, widget, fields })
+  }
+  const rows = Array.from({ length: 18 }, (_, i) => ({
+    ...cases[i % cases.length], email: 'load' + i + '@example.test'
+  }))
+  const duplicate = { ...cases[1], email: 'existing@example.test' }
+  await submit([duplicate], 1, report)
+  console.log('PROCESS_QUEUE')
+  await confirm([duplicate], 1, report)
+  const compete = competitor && await competitor(context, cases)
+  const observe = async (pending, completed) => {
+    const totals = await job('load-counts', { cases })
+    report('Per widget pending, counted, verified ' + totals.join(' / '))
+    totals.forEach((counts,i) => {
+      const expected = completed + (i === 1 ? 1 : 0)
+      assert.deepEqual(counts, [pending, expected, expected])
+    })
+  }
+  await observe(0,0)
+  for (const item of cases) await prime(item.widget)
+  assert.equal((await job('load-data', { reset: true })).files, 0)
+  if (warm) {
+    for (let pass = 0; pass < 2; pass++) for (const item of cases) await prime(item.widget)
+  }
+  const { files, events } = await job('load-data')
+  const hits = events.reduce((n,e) => n + e.G, 0)
+  report('Starting cache files and warm-up hits ' + [files,hits])
+  assert.equal(files > 0 && hits > 0, warm)
+  const { snapshot, results } = require('./results.cjs')
+  const before = snapshot()
+  const run = async (phase, operation) => {
+    if (!compete) return operation()
+    const [samples, verify] = await Promise.all([operation(), compete(phase)])
+    await verify(samples)
+    return samples
+  }
+  const sent = await run('submit', () => submit([...rows,{ ...duplicate, duplicate: true }], 2, report))
+  await observe(3,0)
+  console.log('PROCESS_QUEUE')
+  const confirmed = await run('confirm', () => confirm(rows, 2, report))
+  const after = snapshot()
+  await observe(0,3)
+  results(sent, confirmed, (await job('load-data')).events, before, after, report)
+}
