@@ -221,9 +221,6 @@ bill_new: {               url: '/bill/new/:id',                     param: { mod
 bill_show: {              url: '/bill/show/:id',                    param: { module: bill,      action: show },                        requirements: { sf_method: [get, head], id: '\d+' } }
 bill_mail: {              url: '/bill/mail/:id',                    param: { module: bill,      action: mail },                        requirements: { sf_method: [get, head, post], id: '\d+' } }
 
-paypal_pay: {             url: '/paypal/pay/:id',                   param: { module: paypal,    action: pay },                         requirements: { sf_method: [get, head], id: '\d+' } }
-paypal_pay_return: {      url: '/paypal/pay/return/:id',            param: { module: paypal,    action: return },                      requirements: { sf_method: [get, head], id: '\d+' } }
-paypal_pay_cancel: {      url: '/paypal/pay/cancel/:id',            param: { module: paypal,    action: cancel },                      requirements: { sf_method: [get, head], id: '\d+' } }
 
 tax_list: {               url: '/admin/tax',                        param: { module: tax,       action: index},                        requirements: { sf_method: [get, head] } }
 tax_note_new: {           url: '/admin/tax/note/new',               param: { module: tax,       action: noteEdit, new: true },         requirements: { sf_method: [get, head, post] } }

@@ -2,7 +2,7 @@
 <?php include_partial('dashboard/admin_tabs', array('active' => 'order')) ?>
 <table class="table table-responsive-md table-bordered table-striped">
     <thead>
-        <tr><th class="span1">ID</th><th>Date</th><th>Campaign</th><th>User</th><th>Organisation</th><th>Net</th><th>Tax</th><th>Gross</th><th>Status</th><th>Paypal</th><th>Invoice</th><th class="span2"></th></tr>
+        <tr><th class="span1">ID</th><th>Date</th><th>Campaign</th><th>User</th><th>Organisation</th><th>Net</th><th>Tax</th><th>Gross</th><th>Status</th><th>Invoice</th><th class="span2"></th></tr>
     </thead>
     <tbody>
         <?php
@@ -28,7 +28,6 @@
               <td><?php echo $order->getTax() ?></td>
               <td><?php echo $quota && $tax ? format_currency($quota->getPriceBrutto($tax), StoreTable::value(StoreTable::BILLING_CURRENCY)) : null ?></td>
               <td><?php echo OrderTable::$STATUS_SHOW[$order->getStatus()] ?><br /><?php echo format_date($order->getPaidAt(), 'yyyy-MM-dd') ?></td>
-              <td><?php echo $order->getPaypalStatus() == OrderTable::PAYPAL_STATUS_PAYMENT_EXECUTED ? 'executed' : '' ?></td>
               <td>
                   <?php if ($order->getStatus() != OrderTable::STATUS_CANCELATION && $order->getBill()->isNew()): ?>
                     <a class="btn btn-sm btn-success ajax_link" data-submit='<?php echo json_encode(array('order_page' => $order_page)) ?>' href="<?php echo url_for('bill_new', array('id' => $order->getId())) ?>">create</a>

@@ -25,9 +25,6 @@ class OrderTable extends Doctrine_Table {
       self::STATUS_PAID => 'paid'
   );
 
-  const PAYPAL_STATUS_NONE = 1;
-  const PAYPAL_STATUS_PAYMENT_EXECUTED = 10;
-
   /**
    * Returns an instance of this class.
    *

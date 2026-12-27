@@ -7,8 +7,6 @@ Options +FollowSymLinks +ExecCGI
   # enable AUTH for API
   RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-  # no SSL/REDIRECT for fb_tab and fb_canvas
-  # RewriteRule ^fb_tab$|^fb_canvas$ $1?no_redirect=TGBTGBTGB
 
   # if running on policat.org
   # missing WWW
@@ -29,7 +27,7 @@ Options +FollowSymLinks +ExecCGI
   RewriteRule ^widget_page/([0-9]+)$ widget_page.html [L]
 
   # widget routes
-  RewriteRule (^(counterbar|validate|unsubscribe|delete|(api/js/widget)|(api/js/widget_no_redirect)|teaser_js2|teaser_js|widgetedit)/[0-9-]+$)|^ref_shown$|^feed$|^fb_canvas$|^fb_tab$|(^(sign(_hp)?/[0-9]+)/[0-9a-f]+$) widget.php [L]
+  RewriteRule (^(counterbar|validate|unsubscribe|delete|(api/js/widget)|(api/js/widget_no_redirect)|teaser_js2|teaser_js|widgetedit)/[0-9-]+$)|^ref_shown$|^feed$|(^(sign(_hp)?/[0-9]+)/[0-9a-f]+$) widget.php [L]
   RewriteRule ^text/\d+-[0-9a-f]+$ widget.php? [L]
   RewriteRule ^api(/v2)?$|^counterbar$ widget.php? [L]
   RewriteRule ^api/jsonp?$|^counterbar/colors$ widget.php [L]
@@ -81,7 +79,6 @@ Options +FollowSymLinks +ExecCGI
   RewriteRule ^order/list$ frontend.php [QSA,L]
 
   RewriteRule ^bill/((new)|(show)|(mail))/\d+$ frontend.php [QSA,L]
-  RewriteRule ^paypal/((pay)|(pay/return)|(pay/cancel))/\d+$ frontend.php [QSA,L]
 
   RewriteRule ^ticket/((action)|(todo/\d+))$ frontend.php [QSA,L]
 

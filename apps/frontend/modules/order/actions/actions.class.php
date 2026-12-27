@@ -124,7 +124,6 @@ class orderActions extends policatActions {
     $this->order = $order;
     $this->campaign = $quota->getCampaign();
     $this->markup = $markup;
-    $this->paypal = $order->getStatus() == OrderTable::STATUS_ORDER && StoreTable::value(StoreTable::BILLING_PAYPAL_MODE);
     $this->csrf_token = UtilCSRF::gen('new_user_bill', $order->getId());
   }
 

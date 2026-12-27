@@ -87,47 +87,10 @@
             <?php endforeach ?>
         </dl>
     </div>
-    <div class="col-md-6">
-        <?php if ($order->getPaypalPaymentId() || $order->getPaypalSaleId()): ?>
-        <legend>Paypal</legend>
-        <dl class="row">
-            <?php if ($order->getPaypalPaymentId()): ?>
-            <dt class="col-md-3">Payment ID</dt>
-            <dd class="col-md-9"><?php echo $order->getPaypalPaymentId() ?></dd>
-            <?php endif ?>
-            <?php if ($order->getPaypalSaleId()): ?>
-            <dt class="col-md-3">Sale ID</dt>
-            <dd class="col-md-9"><?php echo $order->getPaypalSaleId() ?></dd>
-            <?php endif ?>
-            <?php if ($order->getPaypalStatus() == OrderTable::PAYPAL_STATUS_PAYMENT_EXECUTED): ?>
-            <dt class="col-md-3">Status</dt>
-            <dd class="col-md-9">payment executed</dd>
-            <?php endif ?>
-        </dl>
-        <?php endif ?>
-    </div>
     <div class="col-md-12">
         <div class="form-horizontal">
             <div class="form-actions">
-                <?php if ($paypal): ?>
-                <div class="text-next-to-btn">
-                    <a class="btn btn-large btn-primary ajax_link"
-                        href="<?php echo url_for('paypal_pay', array('id' => $order->getId())) ?>">
-                        <strong>Pay now</strong> &nbsp;
-                        <img alt="mastercard" src="/images_static/pay-mastercard.png" height="31" width="50" />
-                        <img alt="maestro" src="/images_static/pay-maestro.png" height="31" width="50" />
-                        <img alt="visa" src="/images_static/pay-visa.png" height="31" width="50" />
-                        <img alt="paypal" src="/images_static/pay-paypal.png" height="31" width="50" />
-                        <img alt="direct debit" src="/images_static/pay-direct-debit.png" height="31" width="50" />
-                    </a>
-                    <div>
-                        <strong>to activate the package immediately.</strong><br />
-                        You may also transfer the amount to the account stated in the invoice.<br />
-                        Your package will then be activated a few days after receipt.
-                    </div>
-                </div>
-                <?php endif ?>
-                <a class="btn <?php if (!$paypal): ?> btn-primary<?php else: ?> btn-secondary<?php endif ?>"
+                <a class="btn btn-primary"
                     href="<?php echo url_for('quota_list', array('id' => $campaign->getId())) ?>">Back to campaign</a>
                 <a class="btn btn-secondary ajax_link post"
                     data-submit='<?php echo json_encode(array('csrf_token' => $csrf_token)) ?>'
