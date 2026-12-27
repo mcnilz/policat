@@ -29,7 +29,6 @@ module.exports = async ({ browser, session, create, publish, serve, job, report 
   await admin.goto('/action/translation/' + petition)
   assert.equal(await admin.getByRole('cell', { name: /^active$/i }).count(), 2)
   await capture(admin, 'translations')
-  report('Chromium ' + browser.version() + ' on ' + new Date().toISOString().slice(0, 10))
   const pledge = await session(browser, options)
   assert.equal((await pledge.goto('/pledge/' + petition + '/test')).status(), 200)
   await capture(pledge, 'pledge')

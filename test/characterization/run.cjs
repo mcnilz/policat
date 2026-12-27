@@ -1,6 +1,6 @@
 const fs = require('node:fs')
 const { setTimeout: delay } = require('node:timers/promises')
-const { chromium } = require('playwright-core')
+const playwright = require('playwright-core')
 const helpers = require('../browser.cjs')
 
 async function job(name, params = {}) {
@@ -18,7 +18,11 @@ async function job(name, params = {}) {
 
 async function run() {
   const scenario = require('./' + process.argv[2] + '.cjs')
-  const browser = await chromium.launch({ executablePath: '/usr/bin/chromium' })
+  const engine = process.argv[3] || 'local'
+  const browser = engine === 'local'
+    ? await playwright.chromium.launch({ executablePath: '/usr/bin/chromium' })
+    : await playwright[engine].launch()
+  console.log('REPORT ' + browser.browserType().name() + ' ' + browser.version() + ' on ' + new Date().toISOString().slice(0, 10))
   try {
     await scenario({ ...helpers, browser, job, report: message => console.log('REPORT ' + message) })
     helpers.checkNetwork()

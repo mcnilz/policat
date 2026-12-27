@@ -1,6 +1,7 @@
 #requires -Version 7.0
 param(
     [ValidatePattern('^[a-z][a-z0-9-]*$')][string]$Scenario = 'signing',
+    [ValidateSet('local', 'chromium', 'firefox', 'webkit')][string]$Engine = 'local',
     [switch]$ForceFailure
 )
 $ErrorActionPreference = 'Stop'
@@ -45,7 +46,8 @@ try {
             Copy-Item -Destination "$run/assets/$directory" -Recurse
     }
     $stage = 'browser build'
-    Invoke-DockerCheck build -f "$PSScriptRoot/docker/local/browser.Dockerfile" -t "$project-browser" "$PSScriptRoot/docker/local" > $null
+    $image = if ($Engine -eq 'local') { 'browser' } else { 'engines' }
+    Invoke-DockerCheck build -f "$PSScriptRoot/docker/local/$image.Dockerfile" -t "$project-browser" "$PSScriptRoot/docker/local" > $null
     if ($Scenario -match '^jmeter(-|$)') {
         $stage = 'JMeter build'
         Invoke-DockerCheck build -f "$checks/jmeter/Dockerfile" --build-arg "BROWSER=$project-browser" -t "$project-browser" "$checks/jmeter" > $null
@@ -63,7 +65,7 @@ try {
     docker run --rm --name "$project-browser" --network "container:$gateway" `
         -v "${run}/admin:/run/admin:ro" -v "${run}/exchange:/exchange" `
         -v "${checks}:/test/checks:ro" -v "$PSScriptRoot/docker/local/browser.cjs:/test/browser.cjs:ro" `
-        "$project-browser" node checks/run.cjs $Scenario 2>$null | ForEach-Object {
+        "$project-browser" node checks/run.cjs $Scenario $Engine 2>$null | ForEach-Object {
             switch -Regex ($_) {
                 '^PROCESS_QUEUE$' {
                     Invoke-DockerCheck @compose exec -T php php symfony policat:send-emails --repeats=1 > $null

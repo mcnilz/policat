@@ -5,7 +5,7 @@
     "build": "node docker/local/assets.mjs"
   },
   "devDependencies": {
-    "bootstrap": "4.3.1",
+    "bootstrap": "4.6.2",
     "clean-css": "5.3.3",
     "jquery": "3.7.1",
     "jquery-widget": "npm:jquery@4.1.0",

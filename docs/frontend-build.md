@@ -102,3 +102,9 @@ The colors scenario saved and reopened the action swatch. Changing the action al
 Both active view configurations loaded Tether before Popper. There were no Tether calls. Bootstrap 4 dropdowns, tooltips and popovers require Popper. Remove Tether alone. Localization passed with identical captures. 7 direct + 19 transitive plus the standalone compiler.
 
 Retain Popper 1.16.1 for Bootstrap 4 positioning. The MIT package is deprecated but has no transitive dependencies. The locked version change preserved counts and the Chromium localization journey. npm audit reported no known findings.
+
+Upgrade the Bootstrap 4 Sass and scripts together to 4.6.2. This retains the current jQuery 3 plugin contracts, collapse and modal attributes and custom secondary color. The 4.x branch remains unsupported and requires follow-up. No package count change, npm audit clean. The local Chromium localization PNGs still match the baseline. Playwright Chromium 161.0.8219.4 passed login dialog focus, Escape, keyboard reopening and pointer dismissal at 1280 and 390px.
+
+### Playwright comparison
+
+Use ./characterize.ps1 -Scenario localization -Engine chromium, firefox or webkit. The optional image is pinned to the Playwright 1.66.1 distribution. The default local engine remains available for baseline comparisons and is required by the Alpine JMeter image. Test tools are separate from the application lock. On 2026-12-27 Firefox 162.0.1 and WebKit 27.2 passed localization after the Popper upgrade. Repeat on the combined revision. The intended coverage is desktop Chrome, Edge, Firefox and Safari plus Chrome Android and Safari iOS. Use Playwright engines and narrow viewports without a device emulator. These are engine checks, not measurements on branded mobile browsers.
