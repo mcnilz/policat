@@ -651,6 +651,9 @@ class d_actionActions extends policatActions {
 
     $route_params = $this->getRoute()->getParameters();
     $this->subscriptions = isset($route_params['type']) && $route_params['type'] === 'email';
+    if ($this->subscriptions && !$this->getGuardUser()->isDataOwnerOfCampaign($petition->getCampaign())) {
+      return $this->noAccess();
+    }
 
     $this->petition = $petition;
 

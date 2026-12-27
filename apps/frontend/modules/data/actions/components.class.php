@@ -34,11 +34,6 @@ class dataComponents extends policatComponents {
     $download_route_id = null;
 
     if (isset($this->campaign)) {
-      // check the rights for subscriptions
-      if ($this->subscriptions && !$this->getGuardUser()->isDataOwnerOfCampaign($this->campaign)) {
-        $this->subscriptions = false;
-      }
-
       $query = PetitionSigningTable::getInstance()->query(array(
           PetitionSigningTable::CAMPAIGN => $this->campaign,
           PetitionSigningTable::ORDER => PetitionSigningTable::ORDER_DESC,
@@ -60,11 +55,6 @@ class dataComponents extends policatComponents {
       $download_route = 'data_campaign_download';
       $download_route_id = $this->campaign->getId();
     } elseif (isset($this->petition)) {
-      // check the rights for subscriptions
-      if ($this->subscriptions && !$this->getGuardUser()->isDataOwnerOfCampaign($this->petition->getCampaign())) {
-        $this->subscriptions = false;
-      }
-
       $query = PetitionSigningTable::getInstance()->query(array(
           PetitionSigningTable::PETITION => $this->petition,
           PetitionSigningTable::ORDER => PetitionSigningTable::ORDER_DESC,

@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const { accessCases, ownership, login, actors } = require('./ownership.cjs')
+const { cases, ownership, login, actors } = require('./ownership.cjs')
 
 const headers = { 'X-Requested-With': 'XMLHttpRequest' }
 
@@ -80,7 +80,7 @@ async function download(page, test, { incremental = false, denied = false, befor
   const created = await page.request.post('/' + type + '/data/download/' + id, { headers, params })
   const body = await created.text()
   if (denied) {
-    assert.equal(created.status(), 200)
+    assert.equal(created.status(), 403)
     assert.match(body, /Access denied/)
     assert.doesNotMatch(body, /prepare-download|Fixture|@example.test/)
     return
@@ -115,7 +115,7 @@ async function fullExports(helpers, diagnostic) {
   const pages = {}
   for (const actor of actors) pages[actor] = await login(helpers, actor, fixtures)
   const before = await job('access-state')
-  const tests = await accessCases(fixtures, pages.member, report)
+  const tests = [...cases(fixtures)]
   for (const test of tests.filter(test => !test.rows.length)) {
     await download(pages[test.actor], test, { denied: true })
   }
@@ -160,7 +160,7 @@ async function checkDeniedFiles(job, pages, files) {
     for (const other of actors.filter(other => other !== actor)) {
       for (const target of [url, path].filter(Boolean)) {
         const denied = await pages[other].request.post(target, { headers })
-        assert.equal(denied.status(), 200)
+        assert.equal(denied.status(), 403)
         assert.deepEqual(await denied.json(), { status: 'fail' })
       }
     }

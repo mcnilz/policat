@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const { actors, ownership, login, accessCases } = require('./ownership.cjs')
+const { actors, ownership, login, cases } = require('./ownership.cjs')
 const { download, checkDeniedFiles, checkExport } = require('./export-helpers.cjs')
 
 const headers = { 'X-Requested-With': 'XMLHttpRequest' }
@@ -19,6 +19,7 @@ async function probe(page, test, widgets) {
   const html = await result.text()
   checkRows(html, widgets, rows)
   if (rows.length) {
+    if (test.actor === 'member') assert.equal(await page.locator('a[href*="/data_email/"]').count(), 0)
     assert.equal(await page.locator('#data tr[id]').count(), rows.length)
     assert.equal(await page.locator('input[name=s]').inputValue(), String(Number(test.subscriber)))
   } else {
@@ -31,12 +32,13 @@ async function probe(page, test, widgets) {
   const params = { s: Number(requested), '_[s]': term }
   const pager = '/' + type + '/data/' + id + '/1'
   const response = await page.request.get(pager, { headers, params })
-  assert.equal(response.status(), 200)
+  assert.equal(response.status(), rows.length ? 200 : 403)
   const body = await response.text()
   checkRows(body, widgets, rows.slice(0, 1))
   if (!rows.length) {
     assert.match(body, /Access denied/)
     await download(page, test, { denied: true })
+    if (type === 'action') await download(page, test, { denied: true, incremental: true })
     return
   }
 
@@ -56,7 +58,7 @@ module.exports = async helpers => {
   const sessions = {}
   for (const actor of actors) sessions[actor] = await login(helpers, actor, fixtures)
   const before = await job('access-state')
-  const tests = await accessCases(fixtures, sessions.member, report)
+  const tests = [...cases(fixtures)]
   for (const test of tests) {
     try {
       await probe(sessions[test.actor], test, fixtures.widgets)
@@ -81,6 +83,17 @@ module.exports = async helpers => {
     }
   }
   await checkDeniedFiles(job, sessions, files)
+  await job('transfer-ownership', fixtures.ids)
+  const transferred = await job('access-state')
+  for (const { actor, subscriber, url, path } of files) {
+    if (actor !== 'first' && !(actor === 'manager' && subscriber)) continue
+    for (const link of [url, path]) {
+      const result = await sessions[actor].request.post(link, { headers })
+      assert.equal(result.status(), 403)
+      assert.deepEqual(await result.json(), { status: 'fail' })
+    }
+  }
+  assert.deepEqual(await job('access-state'), transferred)
   report(files.length + ' files matched their scope and denied processing and retrieval by all other accounts')
 }
 
@@ -114,5 +127,5 @@ async function checkDownload(page, test, fixtures, report) {
   const chunks = []
   for await (const chunk of await download.createReadStream()) chunks.push(chunk)
   assert.deepEqual(Buffer.concat(chunks), await file.body())
-  return { actor, url, path }
+  return { actor, subscriber, url, path }
 }

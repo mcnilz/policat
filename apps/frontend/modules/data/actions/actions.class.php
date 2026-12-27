@@ -11,6 +11,11 @@
 
 class dataActions extends policatActions {
 
+  private function denyDataAccess($message = 'Access denied.') {
+    $this->getResponse()->setStatusCode(403);
+    return $this->noAccess($message, 'Access denied', true);
+  }
+
   private function rightPetition($petition) {
     if (!$petition) {
       return false;
@@ -38,7 +43,7 @@ class dataActions extends policatActions {
     if ($right) {
       return $petition;
     } else {
-      return $right === false ? $this->notFound() : $this->noAccess('Access denied.', 'Access denied', true);
+      return $right === false ? $this->notFound() : $this->denyDataAccess();
     }
   }
 
@@ -66,7 +71,7 @@ class dataActions extends policatActions {
     if ($right) {
       return $campaign;
     } else {
-      return $right === false ? $this->notFound() : $this->noAccess('Access denied.', 'Access denied', true);
+      return $right === false ? $this->notFound() : $this->denyDataAccess();
     }
   }
 
@@ -101,7 +106,7 @@ class dataActions extends policatActions {
     if ($right) {
       return $widget;
     } else {
-      return $right === false ? $this->notFound() : $this->noAccess('You are not Data-owner of this widget.', 'Access denied', true);
+      return $right === false ? $this->notFound() : $this->denyDataAccess('You are not Data-owner of this widget.');
     }
   }
 
@@ -119,12 +124,20 @@ class dataActions extends policatActions {
           return $petition;
         }
 
+        if ($subscriptions && !$this->getGuardUser()->isDataOwnerOfCampaign($petition->getCampaign())) {
+          return $this->denyDataAccess();
+        }
+
         return $this->ajax()->replaceWithComponent('#data', 'data', 'list', array('petition' => $petition, 'page' => $page, 'subscriptions' => $subscriptions, 'no_filter' => true))->render();
 
       case 'campaign':
         $campaign = $this->getCampaign($request->getParameter('id'));
         if (!$campaign instanceof Campaign) {
           return $campaign;
+        }
+
+        if ($subscriptions && !$this->getGuardUser()->isDataOwnerOfCampaign($campaign)) {
+          return $this->denyDataAccess();
         }
 
         return $this->ajax()->replaceWithComponent('#data', 'data', 'list', array('campaign' => $campaign, 'page' => $page, 'subscriptions' => $subscriptions, 'no_filter' => true))->render();
@@ -216,7 +229,7 @@ class dataActions extends policatActions {
     return $download;
   }
 
-  private function buildQuery($type, $id, &$subscriptions, $form_data, &$form = null, &$object = null) {
+  private function buildQuery($type, $id, $subscriptions, $form_data, &$form = null, &$object = null) {
     switch ($type) {
       case 'petition':
         $petition = $this->getPetition($id);
@@ -226,7 +239,7 @@ class dataActions extends policatActions {
 
         // check the rights for subscriptions
         if ($subscriptions && !$this->getGuardUser()->isDataOwnerOfCampaign($petition->getCampaign())) {
-          $subscriptions = false;
+          return $this->denyDataAccess();
         }
 
         $base_query_options = array(
@@ -256,7 +269,7 @@ class dataActions extends policatActions {
 
         // check the rights for subscriptions
         if ($subscriptions && !$this->getGuardUser()->isDataOwnerOfCampaign($campaign)) {
-          $subscriptions = false;
+          return $this->denyDataAccess();
         }
 
         $base_query_options = array(
@@ -344,13 +357,8 @@ class dataActions extends policatActions {
       ->fetchOne();
 
     /* @var $download Download */
-    if (!$download) {
-      $this->notFound('Not found.', true);
-    }
-
-    if ($download->getSubscriber() && !$this->getGuardUser()->isDataOwnerOfCampaign($petition->getCampaign())) {
-      $this->forward403();
-      return;
+    if (!$this->canAccessDownload($download) || !$download->getIncremental()) {
+      return $this->denyDataAccess();
     }
 
     $ready = false;
@@ -385,10 +393,33 @@ class dataActions extends policatActions {
     return $this->ajax()->render();
   }
 
+  private function canAccessDownload($download) {
+    if (!$download || $download->getUserId() != $this->getGuardUser()->getId()
+        || $download->getType() !== $this->getRoute()->getParameters()['type']) {
+      return false;
+    }
+
+    switch ($download->getType()) {
+      case 'widget':
+        return $this->rightWidget($download->getWidget());
+      case 'petition':
+        $petition = $download->getPetition();
+        return $this->rightPetition($petition)
+          && (!$download->getSubscriber() || $this->getGuardUser()->isDataOwnerOfCampaign($petition->getCampaign()));
+      case 'campaign':
+        $campaign = $download->getCampaign();
+        return $this->rightCampaign($campaign)
+          && (!$download->getSubscriber() || $this->getGuardUser()->isDataOwnerOfCampaign($campaign));
+      default:
+        return false;
+    }
+  }
+
   public function executePrepare(sfWebRequest $request) {
     $download = DownloadTable::getInstance()->find((int) $request->getParameter('id'));
     /* @var $download Download */
-    if (!$download || $download->getUserId() != $this->getGuardUser()->getId()) {
+    if (!$this->canAccessDownload($download)) {
+      $this->getResponse()->setStatusCode(403);
       return $this->renderJson(array('status' => 'fail'));
     }
 

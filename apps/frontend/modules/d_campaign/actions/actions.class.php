@@ -402,6 +402,9 @@ class d_campaignActions extends policatActions {
 
     $route_params = $this->getRoute()->getParameters();
     $this->subscriptions = isset($route_params['type']) && $route_params['type'] === 'email';
+    if ($this->subscriptions && !$this->getGuardUser()->isDataOwnerOfCampaign($this->campaign)) {
+      return $this->noAccess();
+    }
 
     $this->includeSelectFilter();
   }

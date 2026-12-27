@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const { exportFixtures, eligible } = require('./export-helpers.cjs')
-const { login, accessCases } = require('./ownership.cjs')
+const { login, cases } = require('./ownership.cjs')
 const { retry } = require('./retry-fixture.cjs')
 const { confirmations, confirmationLink } = require('./signing-helpers.cjs')
 const { search, filteredSearch } = require('./search-helpers.cjs')
@@ -15,7 +15,7 @@ module.exports = async helpers => {
   report('Campaign participant filter over two actions')
   assert.equal(await filteredSearch(manager, fixtures), 12)
   sessions.member = await login(helpers, 'member', fixtures)
-  const tests = await accessCases(fixtures, sessions.member, report)
+  const tests = [...cases(fixtures)]
   for (const test of tests) {
     if (!test.rows.length) continue
     const { actor, type, subscriber } = test
