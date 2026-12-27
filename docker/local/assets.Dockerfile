@@ -9,9 +9,10 @@ RUN sed -i 's/\r$//' inputs.txt && while read -r hash dest path; do \
       curl -fsSL "https://codeload.github.com/$path" -o archive && echo "$hash  archive" | sha256sum -c - && \
       mkdir -p "node_modules/$dest" && tar xzf archive --strip-components=1 -C "node_modules/$dest" || exit 1; \
     done < inputs.txt
-ENV SASS_BINARY_PATH=/app/binding.node
-RUN curl -fsSL https://github.com/sass/node-sass/releases/download/v4.12.0/linux-x64-72_binding.node -o binding.node \
- && echo '1a9f12a925a6d14d9d49d67f3e2f8c3500c0b45fb3fdc1bbc1b5bb0b5eaa4bf9  binding.node' | sha256sum -c -
+RUN curl -fsSL https://github.com/sass/dart-sass/releases/download/1.93.3/dart-sass-1.93.3-linux-x64.tar.gz -o sass.tar.gz \
+ && echo '61c1a37544c2886c346c70ddb77ded645e92e3d67e0bf4878b9ae3c27c82a84f  sass.tar.gz' | sha256sum -c - \
+ && tar xzf sass.tar.gz -C /opt
+ENV PATH="/opt/dart-sass:${PATH}"
 COPY Gruntfile.js .
 COPY web/css web/css
 COPY web/js web/js

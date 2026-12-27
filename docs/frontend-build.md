@@ -30,3 +30,9 @@ The [archive manifest](../docker/local/inputs.txt) pins codeload bytes before ex
 ### Browser control
 
 Run [localization](localization.md) with Chromium 159.0.8154.58, en-US, 1280 × 960. The translations page showed two active translations. The anonymous pledge test route returned 200 (preview only). Both fresh separate-origin embeds showed localized body, country, button and zero count. German blank consent displayed English. Keep the four local captures for comparisons. This single desktop engine does not establish mobile or cross-browser support.
+
+## 02 · Standalone Dart Sass
+
+Use [Dart Sass 1.93.3](https://github.com/sass/dart-sass/releases/tag/1.93.3) for Linux x64. Check the release asset digest against GitHub release metadata before updating the Dockerfile. MIT, with the bundled runtime and notices retained in the extracted build tool. One verified archive replaces one native binding. No npm compiler tree or lifecycle execution. The sass npm package had 39.3M weekly downloads on the baseline date, an adoption proxy for the compiler, not this binary. The project has published 2.x. This transitional 1.x pin supports the old Bootstrap source. Review import and arithmetic deprecations before upgrading. The npm audit excludes the standalone distribution.
+
+18 direct + 470 transitive, four existing browser archives plus the compiler. Audit reported 19 moderate, 26 high and 12 critical. Two clean builds matched all 92 files. Only Bootstrap expanded and minified CSS and their maps changed from baseline. Expanded length went from 175049 to 179999 characters and minified from 141513 to 146680. Grid widths such as 8.333333% now have ten decimal places. All 14 URL references in each output matched prior values. Relative source lists changed from 88 and 79 entries to 77 each with the new compiler. All four PNGs matched byte for byte in the same Chromium journey, including the pledge preview. No browser library changed.

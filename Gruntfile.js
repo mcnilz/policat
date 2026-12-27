@@ -216,7 +216,7 @@ module.exports = function(grunt) {
 		},
 		exec: {
 			"sass-bootstrap": {
-				command: "node_modules/.bin/node-sass --output-style expanded --source-map true --precision 6 web/css/bootstrap.sass web/css/dist/bootstrap4.css"
+				command: "sass --load-path=. --style=expanded --source-map web/css/bootstrap.sass web/css/dist/bootstrap4.css"
 			}
 		}
 	});
