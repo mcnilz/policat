@@ -159,8 +159,8 @@ target_truncate: {        url: '/target/truncate/:id',              param: { mod
 
 target_choices_petition: { url: '/target/choices/petition/:id',     param: { module: target,     action: choicesForPetition },         requirements: { sf_method: [post], id: '\d+' } }
 
-ticket_action: {          url: '/ticket/action',                    param: { module: ticket,     action: action },                     requirements: { sf_metgod: [post] } }
-ticket_todo: {            url: '/ticket/todo/:page',                param: { module: ticket,     action: todo },                       requirements: { sf_metgod: [get, head], page: '\d+' } }
+ticket_action: {          url: '/ticket/action',                    param: { module: ticket,     action: action },                     requirements: { sf_method: [post] } }
+ticket_todo: {            url: '/ticket/todo/:page',                param: { module: ticket,     action: todo },                       requirements: { sf_method: [get, head], page: '\d+' } }
 
 data_delete: {            url: '/data/delete/:id',                  param: { module: data,       action: delete },                     requirements: { sf_method: [get, head, post], id: '\d+' } }
 admin: {                  url: '/admin',                            param: { module: dashboard,  action: admin },                      requirements: { sf_method: [get, head] } }

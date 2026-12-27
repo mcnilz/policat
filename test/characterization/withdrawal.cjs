@@ -125,21 +125,22 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
     const bodies = await Promise.all(responses.map(response => response.text()))
     assert.equal(bodies.filter(body => success.test(body)).length, 1)
     assert.equal(bodies.filter(body => body.includes("couldn't find your data")).length, 1)
-    await visitor.goto(link)
+    for (const response of responses) assert.equal(response.status(), 200)
+  }
+  async function replay(link) {
+    assert.equal((await visitor.goto(link)).status(), 200)
+    assert.match(await visitor.innerText('body'), /couldn't find your data/)
     assert.equal(await visitor.locator('form').count(), 0)
   }
-  for (const attempt of [1, 2]) {
-    if (attempt === 1) await race(unsubscribe, /successfully unsubscribed/)
-    else await visitor.goto(unsubscribe)
-    await publicForm(visitor, 3)
-    await observe('Unsubscribe ' + attempt, people, [control, erase], 2)
-  }
-  for (const attempt of [1, 2]) {
-    if (attempt === 1) await race(deletion, /data has been deleted/)
-    else await visitor.goto(deletion)
-    await observe('Delete ' + attempt, [leave, control], [control])
-  }
-  assert.equal((await state()).queued, 3)
+  await race(unsubscribe, /successfully unsubscribed/)
+  await observe('Unsubscribe', people, [control, erase], 2)
+  await replay(unsubscribe)
+  await publicForm(visitor, 3)
+  await observe('Unsubscribe replay', people, [control, erase], 2)
+  await race(deletion, /data has been deleted/)
+  await observe('Delete', [leave, control], [control], 3)
+  await replay(deletion)
+  await observe('Delete replay', [leave, control], [control], 3)
   assert.equal((await admin.goto('/dashboard')).status(), 200)
   const task = admin.locator('#todo .card').filter({ hasText: erase.email })
   assert.equal(await task.count(), 1)
@@ -186,8 +187,20 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
   assert.equal(unrelated.status(), 200)
   assert(!(await unrelated.text()).includes(erase.email))
   const form = await task.locator('form').evaluate(node => Object.fromEntries(new FormData(node)))
-  await outsider.request.post('/ticket/action', { form: { ...form, method: 'decline' } })
-  assert.equal((await state()).tickets.length, 1)
+  const denied = await outsider.request.post('/ticket/action', {
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    form: { id: form.id, method: 'decline' }
+  })
+  assert.equal(denied.status(), 403)
+  assert.match(await denied.text(), /Access denied/)
+  for (const csrf_token of ['', 'invalid']) {
+    const forged = await admin.request.post('/ticket/action', {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      form: { id: form.id, method: 'decline', csrf_token }
+    })
+    assert.match(await forged.text(), /CSRF/)
+    assert.equal((await state()).tickets.length, 1)
+  }
   await Promise.all([
     admin.waitForResponse(r => r.url().endsWith('/ticket/action')),
     task.getByText('Close', { exact: true }).click()

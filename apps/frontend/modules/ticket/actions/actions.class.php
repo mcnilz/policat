@@ -30,8 +30,9 @@ class ticketActions extends policatActions {
       $ticket = TicketTable::getInstance()->findOneById($id);
       /* @var $ticket Ticket */
 
-      if (!$ticket) {
-        return $this->ajax()->alert('Ticket not found', 'Error', '#todo', 'append')->render();
+      if (!$ticket || !$this->hasTicketRight($ticket)) {
+        $this->getResponse()->setStatusCode(403);
+        return $this->noAccess();
       }
 
       if ($request->getPostParameter('csrf_token') !== UtilCSRF::gen('tickets_' . $ticket->getId())) {
@@ -40,10 +41,6 @@ class ticketActions extends policatActions {
 
       if (in_array($ticket->getStatus(), array(TicketTable::STATUS_APPROVED, TicketTable::STATUS_DENIED))) {
         return $this->ajax()->alert('Ticket not open', 'Error', '#todo', 'append')->render();
-      }
-
-      if (!$this->hasTicketRight($ticket)) {
-        return $this->ajax()->alert('You have no rights to handle this ticket.', 'Error', '#todo', 'append')->render();
       }
 
       if ($method === 'approve') {

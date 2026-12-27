@@ -26,3 +26,13 @@ The scenario requires optional confirmation mail in both no-requirement cases. I
 Use `create(admin, id, mode)` with string modes `'1'` (required), `'2'` (only subscribers) or `'0'` (optional). Pass a boolean fourth argument to `submit` for the subscription checkbox. Use `job('signing-state', { petition, widget, terms })` for a read-only snapshot of that widget and the **global** spool depth. Keep jobs sequential. The optional expected normalized terms stay local. The probe returns keyword counts and match counts. Never report row IDs.
 
 [Signing helpers](../test/characterization/signing-helpers.cjs) check one participant in administration and read the matching Mailpit messages for the standard fixture. Use `confirmationLink(match)` only with a message from `confirmations(email)`. Keep messages and links in memory.
+
+## Deliberate confirmation checks
+
+Run the following scenarios with the same isolated runner.
+
+- `link-lifetimes` checks the three administration fields, defaults, overrides, validation and request binding.
+- `open-form` uses an already open form after changing the closing date, required address fields and privacy wording. It requires the current fields and consent while accepting a wording-only change.
+- `fixed-delivery` opens one link in two browsers. A form proof from the other browser must fail. Concurrent approvals and a replay produce one verified participation and one message in the fixed recipient's mailbox. Billing is disabled, so the quota must stay unchanged.
+- `expiring-links` ages a synthetic request and simulates earlier dispatch for the two withdrawal purposes. It checks all three approvals after their deadlines without running maintenance. The runner scans local service logs for the complete credential pattern without printing matching records.
+- `withdrawal` temporarily prevents verification with a constraint in the disposable database. A failed transition must roll back the queued thank-you message and leave the signing eligible for a subsequent successful submission.

@@ -12,16 +12,16 @@ GET and HEAD are previews. A POST requires a form proof bound to the link and a 
 
 ### Local measurements
 
-One initial cold attempt failed during container startup before requests. The subsequent [matched workloads](matched-measurements.md) all passed with 19 submissions including the existing duplicate control, 18 previews and 18 protected confirmations per run. Each finished with 19 counted and verified records including setup. The p95 and p99 samples coincide in these small batches. Timings below cover the two POSTs separately. Preview GETs used two reads each with no writes. They are outside the timed confirmation POSTs. The earliest runs preceded restoration of the standard confirmation page layout, so these are development measurements, not release thresholds.
+One initial cold attempt failed during container startup before requests. The subsequent [matched workloads](matched-measurements.md) all passed with 19 submissions including the existing duplicate control, 18 previews and 18 protected confirmations per run. Each finished with 19 counted and verified records including setup. The p95 and p99 samples coincide in these small batches. Timings below cover the two POSTs separately. Preview GETs used two reads each with no writes. They are outside the timed confirmation POSTs. The table reports the rerun after fixing request deadlines and restoring the standard confirmation page layout. The earlier series also passed.
 
 | Workload | Submit p50/p99 ms | Confirm p50/p99 ms | Submit reads/writes/ms SQL | Confirm reads/writes/ms SQL | CPU % | Used MiB | Disk in/out KiB |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Solo cold | 88/126 | 18/48 | 8.89/7.74/12.56 | 5.17/1.50/5.47 | 13.35 | 2607 | 0/25296 |
-| Solo warm | 89/115 | 16/45 | 8.89/7.74/14.90 | 5.17/1.50/4.95 | 12.88 | 2602 | 0/23952 |
-| Mixed cold | 130/158 | 27/73 | 8.79/7.74/18.78 | 6.67/1.50/8.22 | 23.08 | 2714 | 4/53656 |
-| Mixed warm | 130/166 | 27/66 | 8.79/7.74/25.87 | 6.28/1.50/5.91 | 25.14 | 2680 | 0/50892 |
+| Solo cold | 91/118 | 18/55 | 9.74/7.74/15.46 | 6.72/1.50/5.18 | 13.31 | 2614 | 0/25012 |
+| Solo warm | 98/127 | 19/63 | 9.84/7.74/15.70 | 6.72/1.50/5.57 | 13.42 | 2603 | 0/25856 |
+| Mixed cold | 132/161 | 21/62 | 9.74/7.74/16.96 | 6.72/1.50/7.24 | 22.55 | 2679 | 0/50648 |
+| Mixed warm | 125/160 | 30/67 | 9.84/7.74/18.83 | 5.94/1.50/6.21 | 23.29 | 2682 | 0/53912 |
 
-Every confirmation committed one transaction. No measured rollback, cache tag version advance or HTTP error occurred. Peak PHP usage was at most 3626 KiB on submission and 2364 KiB on confirmation. Mixed cold and warm runs had 18 and 12 confirmation POSTs overlapping both search and export respectively. Search averaged 35 reads and exports seven reads and one write per request. Earlier measurements timed a mutating GET, so confirmation latencies cover different work.
+Every confirmation committed one transaction. No measured rollback, cache tag version advance or HTTP error occurred. Peak PHP usage was at most 3629 KiB on submission and 2364 KiB on confirmation. Mixed cold and warm runs had 18 and 14 confirmation POSTs overlapping both search and export respectively. Search averaged 35 reads and exports seven reads and one write per request. Earlier measurements timed a mutating GET, so confirmation latencies cover different work.
 
 ## Historical signing path
 

@@ -1,0 +1,45 @@
+const assert = require('node:assert/strict')
+const { confirmations, confirmationLink, recipients } = require('./signing-helpers.cjs')
+
+module.exports = async ({ browser, session, create, job, report }) => {
+  const { petition, embed } = await create(await session(browser), 'fixed')
+  const widget = embed.match(/\/api\/js\/widget\/(\d+)/)[1]
+  const fields = await job('load-form', { profile: 'email', petition })
+  const guest = await session(browser)
+  const api = guest.request
+  const script = await api.get('/api/js/widget/' + widget)
+  const path = (await script.text()).replaceAll('\\/', '/').match(/"url"\s*:\s*"([^"]+)"/)[1]
+  assert(path.startsWith('http://127.0.0.1/sign/' + widget + '/'))
+  const email = 'supporter@example.test'
+  const values = { fullname: 'Test Supporter', country: 'DE', privacy: '1', ...fields, email }
+  const form = Object.fromEntries(Object.entries(values).map(([key, value]) => ['petition_signing[' + key + ']', value]))
+  const state = () => job('signing-state', { petition, widget })
+  const start = await state()
+  const submission = await api.post(path, { form })
+  assert((await submission.json()).isValid)
+  console.log('PROCESS_QUEUE')
+  assert.equal((await state()).queued, 0)
+  const [message] = await confirmations(email, 1)
+  const link = await confirmationLink(message)
+  const other = await session(browser)
+  await Promise.all([guest.goto(link), other.goto(link)])
+  const approval = page => page.locator('input[name=approval]').inputValue()
+  const approve = async page => page.request.post(link, { form: { approval: await approval(page) } })
+  const wrongBrowser = await api.post(link, { form: { approval: await approval(other) } })
+  assert.equal(wrongBrowser.status(), 403)
+  const responses = await Promise.all([approve(guest), approve(other)])
+  const results = await Promise.all(responses.map(r => r.text()))
+  assert.equal(results.filter(body => body.includes('/api/js/widget_no_redirect/')).length, 1)
+  const confirmed = await state()
+  assert.equal(confirmed.queued, 1)
+  assert.equal(confirmed.remaining, start.remaining)
+  assert.equal(confirmed.rows.length, 1)
+  assert.equal(confirmed.rows[0].verified, 1)
+  assert.equal(confirmed.rows[0].status, 2)
+  await approve(guest)
+  assert.deepEqual(await state(), confirmed)
+  console.log('PROCESS_QUEUE')
+  assert.equal((await state()).queued, 0)
+  assert.equal((await recipients('recipient@example.test')).length, 1)
+  report('Two browsers and replay produced one fixed target message with billing disabled')
+}
