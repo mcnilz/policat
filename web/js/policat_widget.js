@@ -128,7 +128,7 @@ $(document).ready(function($) {
 			old_height = height;
 		}
 
-		down_button.click(function() {
+		down_button.on('click', function() {
 			scrollTop($('#sign'), true);
 			return false;
 		});
@@ -185,7 +185,7 @@ $(document).ready(function($) {
 		}
 		function show_privacy_policy() {
 			if ($('#external-privacy-policy-url').length) {
-				$('#external-privacy-policy-url').click();
+				$('#external-privacy-policy-url').trigger('click');
 				return;
 			}
 
@@ -248,9 +248,9 @@ $(document).ready(function($) {
 			}
 		}
 
-		$('div.privacy-no-check label span.label-link').click(show_privacy_policy);
+		$('div.privacy-no-check label span.label-link').on('click', show_privacy_policy);
 		$('div.privacy:not(.privacy-no-check) label').attr('for', 'useless');
-		$('div.privacy:not(.privacy-no-check) label span.label-link').click(show_privacy_policy);
+		$('div.privacy:not(.privacy-no-check) label span.label-link').on('click', show_privacy_policy);
 
 		fontResize(font_size_auto_elements);
 
@@ -455,11 +455,11 @@ $(document).ready(function($) {
 					div_s.append(select);
 					if (isCountry) {
 						select.addClass('country');
-						$('#petition_signing_country').change(function() {
+						$('#petition_signing_country').on('change', function() {
 							if (!select.val()) {
 								select.val($(this).val());
 								if (select.val())
-									select.change();
+									select.trigger('change');
 							}
 						});
 					}
@@ -492,7 +492,7 @@ $(document).ready(function($) {
 							insert_sort(select, selector['choices'], null, isCountry);
 						}
 						if (!is_contact) {
-							select.change(function() {
+							select.on('change', function() {
 								var ts_2 = $('#petition_signing_ts_2_copy');
 								var s_val = select.val();
 								if (s_val) {
@@ -517,7 +517,7 @@ $(document).ready(function($) {
 												insert_sort(ts_2, data.choices, 'x', ts_2.hasClass('country'));
 											}
 											ts_2.attr('disabled', null);
-											ts_2.change(); // trigger load of contacts
+											ts_2.trigger('change'); // trigger load of contacts
 											resize();
 										}
 									});
@@ -541,15 +541,15 @@ $(document).ready(function($) {
 									search_val = '';
 								select.val(search_val);
 								if (s_old !== select.val()) {
-									select.change();
+									select.trigger('change');
 								}
 								if (select.val()) {
 									select.parent().addClass('form-indicator-positive');
 								}
 							};
-							search.click(search_h).keyup(search_h);
+							search.on('click', search_h).on('keyup', search_h);
 							search.on('blur', function () {
-								select.blur();
+								select.trigger('blur');
 							});
 						}
 
@@ -586,7 +586,7 @@ $(document).ready(function($) {
 							type_select.on('keyup change', function () {
 								select.val(type_select.val());
 								if (select.val()) {
-									select.change();
+									select.trigger('change');
 								}
 
 								return false;
@@ -622,7 +622,7 @@ $(document).ready(function($) {
 						}
 
 						if (pledge_ul.length) {
-							select.change(function() {
+							select.on('change', function() {
 								scroll_pledges.removeClass('error');
 								var ts_1 = $('#petition_signing_ts_1_copy');
 								var s_val = select.val();
@@ -745,11 +745,11 @@ $(document).ready(function($) {
 		});
 
 		// Embed this
-		$('form#embed2 textarea, form#embed2 input[type=text]').focus(function() {
+		$('form#embed2 textarea, form#embed2 input[type=text]').on('focus', function() {
 			$(this).select();
 		});
 
-		$('#widget_petition_text_id_copy').change(function() {
+		$('#widget_petition_text_id_copy').on('change', function() {
 			$.getJSON('/text/' + $(this).val(), null, function(data, textStatus) {
 				for (var key in data) {
 					$('#embed2 #widget_' + key + '_copy, #embed2 #widget_' + key).val(data[key]);
@@ -778,7 +778,7 @@ $(document).ready(function($) {
 			var input = $(field);
 			var parent =input.parent();
 			var valid = true;
-			var val = $.trim(input.val());
+			var val = (input.val() ?? '').trim();
 			if (val === '' && !input.hasClass('not_required')) {
 				valid = false;
 			}
@@ -832,7 +832,7 @@ $(document).ready(function($) {
 		$('#widget-right form').each(function() {
 			var form = $(this);
 			var isClick = false;
-			$('.submit', form).click(function() { // FORM ONCLICK
+			$('.submit', form).on('click', function() { // FORM ONCLICK
 				if (isClick)
 					return false;
 				isClick = true;
@@ -841,7 +841,7 @@ $(document).ready(function($) {
 				$('.form-error').removeClass('form-error');
 
 				if (formId === 'sign') {
-					$('#tabs .left').click();
+					$('#tabs .left').trigger('click');
 					show_sign();
 				}
 
@@ -880,7 +880,7 @@ $(document).ready(function($) {
 				// field validation input
 				$('input[type=text],input[type=hidden]:not([id=petition_signing_id]):not([id=widget_id]):not([id=widget_ref]):not([id=widget_edit_code])', form).each(function() {
 					var input = $(this);
-					var val = $.trim(input.val());
+					var val = (input.val() ?? '').trim();
 					if (val === '' && !input.hasClass('not_required')) {
 						if (input.attr('type') === 'text') {
 							input.parent().addClass('form-error');
@@ -910,7 +910,7 @@ $(document).ready(function($) {
 				// field validation email
 				$('#petition_signing_email, #widget_email', form).each(function() {
 					var field = $(this);
-					var val = $.trim(field.val());
+					var val = (field.val() ?? '').trim();
 					field.val(val);
 					var mail = val.match(/^([^@\s]+)@((?:[-a-z0-9]+\.)+[a-z]{2,})$/i);
 					if (!mail) {
@@ -1023,13 +1023,13 @@ $(document).ready(function($) {
 
 		// TABS
 		if (tabs.length) {
-			$('.to-left-tab', tabs).click(function() {
+			$('.to-left-tab', tabs).on('click', function() {
 				tabs.removeClass('right').addClass('left');
 				resize();
 				scrollTop(tabs, false);
 			});
 
-			$('.to-right-tab', tabs).click(function() {
+			$('.to-right-tab', tabs).on('click', function() {
 				tabs.removeClass('left').addClass('right');
 				resize();
 				scrollTop(tabs, false);
@@ -1037,15 +1037,15 @@ $(document).ready(function($) {
 		}
 
 		// FOOTER
-		$('#a-embed-this').click(function() {
+		$('#a-embed-this').on('click', function() {
 			show_embed_this();
 		});
 
-		$('#a-donate').click(function() {
+		$('#a-donate').on('click', function() {
 			show_donate();
 		});
 
-		$('a.newwin, .widget-left a:not(.back):not(.nonewwin)').click(function() {
+		$('a.newwin, .widget-left a:not(.back):not(.nonewwin)').on('click', function() {
 			var href = $(this).attr('href');
 			if (href)
 				window.open(href, '_blank');
@@ -1053,7 +1053,7 @@ $(document).ready(function($) {
 		});
 
 		// BACK
-		$('a.back').click(function() {
+		$('a.back').on('click', function() {
 			if (hasSign) {
 				show_thankyou();
 				show_left('action');
@@ -1064,7 +1064,7 @@ $(document).ready(function($) {
 			return false;
 		});
 
-		$('a.reload-iframe').click(function() {
+		$('a.reload-iframe').on('click', function() {
 			window.location.reload();
 		});
 
@@ -1082,7 +1082,7 @@ $(document).ready(function($) {
 			pledge_ul.on('touchend', 'a.pledge_item', function(e) {
 				// https://stackoverflow.com/questions/10614481/
 				e.preventDefault();
-				$(this).click();
+				$(this).trigger('click');
 			});
 			pledge_ul.on('click', 'a.pledge_item', function() {
 				var a = $(this);
@@ -1110,10 +1110,10 @@ $(document).ready(function($) {
 		}
 
 		resize();
-		$(window).load(function() {
+		$(window).on('load', function() {
 			resize();
 		});
-		$(window).resize(resize);
+		$(window).on('resize', resize);
 
 		$('img:not(.no_load)', widget).each(function() {
 			var src = $(this).attr('src');

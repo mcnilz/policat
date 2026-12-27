@@ -52,3 +52,9 @@ Use the [local build procedure](local-development.md#asset-baseline). For update
 Count v3 packages by nonempty installation path, subtracting declared direct entries as before. The 79 entries comprise 11 direct and 68 transitive, plus four browser archives and the compiler. Two archive dependencies previously represented in the v1 lock remain external. All browser versions stayed fixed. All registry entries have integrity values. Audit returned six moderate, two high and one critical finding across jquery, select2, showdown, cross-spawn, execa, mem, os-locale, yargs and yargs-parser. These remain release risks.
 
 The negative control stopped at the first archive. Two clean builds matched all 92 files including maps. An intermediate CleanCSS configuration rewrote sprite URLs to node_modules and failed the browser network guard. Keep rebase disabled, supply the Sass map explicitly and resolve map sources relative to dist. The corrected build preserved sprite paths and matched the four baseline screenshots.
+
+## 05 · Signing frame
+
+The signing template preloads and loads jquery-widget.min.js in the frame only. The outer host still uses project JavaScript. Drop the jQuery 1.10.2 archive. Pin the MIT registry release 4.1.0 (November 2026, adoption in 01) under a separate name while the dashboard depends on Bootstrap 4 and its older plugins. No transitive dependencies. Replacing the complete event, form and AJAX surface with native APIs here would combine the runtime change with a widget rewrite.
+
+12 direct + 68 transitive, three browser archives and one compiler. Registry integrity replaces one archive hash. Audit remains six moderate, two high and one critical. The two runtimes remain independent. The four captures were byte-identical. The localized journey checks both widths in Chromium. The signing journey checks empty submission feedback after the CSS transition, host isolation and an open form across a campaign rename.

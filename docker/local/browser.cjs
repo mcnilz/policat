@@ -150,7 +150,7 @@ async function run() {
     stage = 'shared dashboard and pledge assets'
     for (const asset of ['js/jquery-3.1.min.js','js/tether.min.js','js/popper.min.js',
       'js/bootstrap4.min.js','js/frontend.js','css/bootstrap4.min.css','css/bootstrap-custom.css',
-      'css/frontend4.css','css/frontend_print.css','js/jquery-1.10.2.min.js','js/policat_widget.js',
+      'css/frontend4.css','css/frontend_print.css','js/jquery-widget.min.js','js/policat_widget.js',
       'css/policat_widget.css']) {
       const response = await admin.request.get('/' + asset.replace('/', '/dist/'))
       assert.equal(response.status(), 200)

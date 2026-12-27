@@ -14,9 +14,25 @@ module.exports = async ({ browser, session, create, publicForm, checkAdmin, conf
   await observe([0,0,0])
   serve(embed)
   const guest = await session(browser)
+  const errors = []
+  guest.on('pageerror', error => errors.push(error.name))
   report('Actor: supporter. Action: submit. Expect one pending and zero public participants.')
   const email = 'supporter@example.test'
-  await submit(guest, await publicForm(guest, 0), email)
+  const frame = await publicForm(guest, 0)
+  report('Loaded public form.')
+  assert.equal(await guest.evaluate(() => typeof window.jQuery), 'undefined')
+  const input = frame.locator('[name="petition_signing[email]"]').first()
+  const border = () => input.evaluate(field => getComputedStyle(field).borderColor)
+  const before = await border()
+  await frame.getByText('Sign', { exact: true }).first().click()
+  await input.evaluate(async field => {
+    await Promise.all(field.getAnimations().map(animation => animation.finished))
+  })
+  assert.notEqual(await border(), before)
+  await observe([0,0,0])
+  assert.equal(await job('rename-campaign', { widget }), true)
+  report('Empty submission rejected. Signing the open form after a campaign rename.')
+  await submit(guest, frame, email)
   await checkAdmin(admin, petition, false)
   await publicForm(guest, 0)
   await observe([1,0,0])
@@ -26,5 +42,6 @@ module.exports = async ({ browser, session, create, publicForm, checkAdmin, conf
   await checkAdmin(admin, petition, true)
   await observe([0,1,1])
   await waitForCount(guest, 1)
+  assert.deepEqual(errors, [])
   report('Observed: Mailpit confirmation, verified in administration, public count one.')
 }

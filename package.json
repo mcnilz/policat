@@ -15,7 +15,8 @@
     "tether": "1.4.7",
     "clean-css": "5.3.3",
     "less": "4.9.1",
-    "uglify-js": "3.19.3"
+    "uglify-js": "3.19.3",
+    "jquery-widget": "npm:jquery@4.1.0"
   },
   "dependencies": {}
 }

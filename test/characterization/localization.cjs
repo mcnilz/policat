@@ -53,12 +53,21 @@ module.exports = async ({ browser, session, create, publish, serve, job, report 
       report('German embed with blank consent link text has English fallback: ' + (englishConsent > 0))
     }
     report('Checking required widget assets.')
-    for (const asset of ['/css/dist/policat_widget.css', '/js/dist/policat_widget.js', '/js/dist/jquery-1.10.2.min.js']) {
+    for (const asset of ['/css/dist/policat_widget.css', '/js/dist/policat_widget.js', '/js/dist/jquery-widget.min.js']) {
       const response = await page.request.get(asset, { maxRedirects: 0 })
       assert.equal(response.status(), 200)
       assert((await response.body()).length > 0)
     }
     await capture(page, 'widget-' + lang)
+    const sign = frame.getByText(button, { exact: true }).first()
+    const iframe = page.locator('iframe').first()
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 960 })
+      await page.waitForFunction(([element, expected]) => element.offsetWidth <= expected,
+        [await iframe.elementHandle(), width])
+      await sign.scrollIntoViewIfNeeded()
+      assert(await sign.isVisible())
+    }
     report('Observed localized ' + lang + ' widget.')
   }
 

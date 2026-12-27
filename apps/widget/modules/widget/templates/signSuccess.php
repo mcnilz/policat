@@ -13,7 +13,7 @@
         <?php include_metas() ?>
         <?php if (!UtilTheme::removeClassicCss($widget, $petition)): ?><link rel="preload" as="style" href="/css/dist/policat_widget.css?<?php echo filemtime(sfConfig::get('sf_web_dir') . '/css/dist/policat_widget.css') ?>" /><?php endif ?>
         <?php if ($font_css_file): ?><link href="<?php echo $font_css_file ?>" rel="reload" as="style" /><?php endif ?>
-        <link rel="preload" href="/js/dist/jquery-1.10.2.min.js" as="script">
+        <link rel="preload" href="/js/dist/jquery-widget.min.js" as="script">
         <link rel="preload" href="/js/dist/policat_widget.js?<?php echo filemtime(sfConfig::get('sf_web_dir') . '/js/dist/policat_widget.js') ?>" as="script">
         <meta http-equiv="X-UA-Compatible" content="IE=edge" />
         <meta name="language" content="<?php echo $lang ?>" />
@@ -417,7 +417,7 @@ if (is_array($target_selectors)) {
         </div>
         <div id="policat-widget-loading" class="policat-widget-loading"></div>
         <div id="labels-inside"></div>
-        <script type="text/javascript" src="/js/dist/jquery-1.10.2.min.js"></script>
+        <script type="text/javascript" src="/js/dist/jquery-widget.min.js"></script>
         <script type="text/javascript" src="/js/dist/policat_widget.js?<?php echo filemtime(sfConfig::get('sf_web_dir') . '/js/dist/policat_widget.js') ?>"></script>
     </body>
 </html>

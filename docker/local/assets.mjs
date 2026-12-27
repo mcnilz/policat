@@ -69,7 +69,7 @@ minify('chosen.min', 'node_modules/chosen-js/chosen.css')
 minify('jquery.highlighttextarea', 'node_modules/jquery-highlightTextarea/jquery.highlighttextarea.css')
 
 for (const [source, target] of Object.entries({
-  'jquery-1.10/jquery.min.js': 'jquery-1.10.2.min.js',
+  'jquery-widget/dist/jquery.min.js': 'jquery-widget.min.js',
   'jquery/dist/jquery.min.js': 'jquery-3.1.min.js',
   'bootstrap/dist/js/bootstrap.min.js': 'bootstrap4.min.js',
   'popper.js/dist/umd/popper.min.js': 'popper.min.js',
