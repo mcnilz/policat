@@ -25,7 +25,7 @@ Unsubscribe returned success twice. Only the subscription flag changed among the
 
 Delete server-side export files after 24 hours. Unsubscribe or deletion must immediately invalidate affected exports, even within that window. Deny further access through existing links and allow fresh exports under current permissions. Preserve incremental download history separately. Whether a production cleanup job existed is unknown.
 
-Epic 5 should verify revoked and unaffected downloads, repeated requests, the 24-hour boundary and incremental exports. The original run did not cover file expiry, ticket closure, external copies or backups.
+Epic 6 should verify revoked and unaffected downloads, repeated requests, the 24-hour boundary and incremental exports. The original run did not cover file expiry, ticket closure, external copies or backups.
 
 ## Deletion ticket follow-up
 
@@ -33,7 +33,7 @@ Commit `60f870f` (#161) introduced a task for the data owner. The maintainer con
 
 Keep only the supporter's email address as an identifier in the ticket. Omit the name. Preserve the [close handler](../apps/frontend/modules/ticket/actions/actions.class.php#L216) that deletes the ticket. Send the owner a generic notice linking to the authenticated dashboard. Include no personal data in the subject, body or link. The [current notification code](../lib/model/doctrine/Ticket.class.php#L36) includes the ticket text. Delivery was not observed in the test.
 
-In Epic 5, verify the ticket contents, removal on closure and delivery of a notice without personal data.
+In Epic 6, verify the ticket contents, removal on closure and delivery of a notice without personal data.
 
 The [optional duplicate check](../lib/model/doctrine/TicketTable.class.php#L223) prevents creation of a matching open ticket before notification. It defaults to off and the [deletion path](../apps/widget/modules/widget/actions/actions.class.php#L582) does not enable it. [Pledge digests](../lib/task/geoCronTask.class.php#L126) group target emails separately. Neither mechanism explains a missing notice after a ticket was created. Trace the queued message through transport acceptance before attributing the failure to suppression.
 

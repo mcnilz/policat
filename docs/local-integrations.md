@@ -30,7 +30,7 @@ Collaboration between organizations is a core PoliCAT use case. Retain and moder
 
 The maintainer used profiling under real production traffic. Remove the historical XHProf request hooks and helper along with the XHGui profiling infrastructure. Keep profiling optional and support production diagnostics without a cloud service.
 
-In Epic 6, evaluate PHP-SPX for local development and Reli for production diagnostics. Verify compatibility with the PHP 8.5 container, required privileges, data captured and overhead under comparable workloads before choosing a tool.
+In Epic 7, evaluate PHP-SPX for local development and Reli for production diagnostics. Verify compatibility with the PHP 8.5 container, required privileges, data captured and overhead under comparable workloads before choosing a tool.
 
 ## Support and contact
 

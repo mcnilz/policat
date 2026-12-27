@@ -1,6 +1,8 @@
 # PoliCAT – Modernization Briefing
 
 > **Historical input.** Martin clarified on 26 December 2026 that there is no installation to migrate and no required legacy integration or client. Prioritize a clean installation and remove obsolete dependencies pragmatically. Production used Varnish and Memcached. The [current plan](docs/modernization-plan.md) supersedes conflicting assumptions below.
+>
+> The original phase numbers below are historical. The [current epic checklist](docs/modernization-plan.md#epic-checklist) inserts Legacy Removal & Simplification as Epic 4. Original phases 4–7 now correspond to Epics 5–8.
 
 ## 1. Project background
 

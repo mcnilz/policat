@@ -19,7 +19,7 @@ All unlisted resources are denied. Campaign administration alone does not grant 
 
 The maintainer agreed to remove the participant fallback in `dataComponents::executeList` and `dataActions::buildQuery`. Its historical rationale is unknown. Hide subscriber controls from users without subscriber rights. Return HTTP 403 for direct subscriber list and export requests without those rights. Do not return participant rows, create a download or generate a substitute file. Keep explicit participant requests available within the user's existing permissions.
 
-The [access fixture](../test/characterization/ownership.cjs#L57) currently accepts either denial or fallback. In Epic 5, require denial and verify that download records, incremental marks and files remain unchanged. Check authorized participant access separately.
+The [access fixture](../test/characterization/ownership.cjs#L57) currently accepts either denial or fallback. In Epic 6, require denial and verify that download records, incremental marks and files remain unchanged. Check authorized participant access separately.
 
 ## Reuse
 

@@ -21,4 +21,4 @@ The fixture moves only the scheduled signing's update time back three minutes to
 
 The maintainer confirmed that an email-to-list or pledge submission should trigger a new wave confirmation only when it adds at least one new recipient. Silently ignore a selection consisting entirely of previously contacted recipients. For a mixed selection, send one confirmation to the supporter and deliver only to the new recipients after confirmation. Keep one counted participation across waves.
 
-The [historical scenario](../.scratch/characterization-tests/issues/05-characterize-targeted-actions-and-waves.md) tolerated extra supporter confirmations. In Epic 5, require their absence for repeated selections and test a mixed selection for both action types.
+The [historical scenario](../.scratch/characterization-tests/issues/05-characterize-targeted-actions-and-waves.md) tolerated extra supporter confirmations. In Epic 6, require their absence for repeated selections and test a mixed selection for both action types.
