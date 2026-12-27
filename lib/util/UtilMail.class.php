@@ -65,8 +65,8 @@ class UtilMail {
     return in_array($fullemail, self::$verified_cache) || in_array($domain, self::$verified_cache);
   }
 
-  public static function send($trackCampaign, $trackId, $from, $to, $subject, $body, $contentType = null, $subst = null, $subst_escape = null, $replyTo = null, $attachments = array(), $markdown = false) {
-    $message = new Swift_Message();
+  public static function send($trackCampaign, $trackId, $from, $to, $subject, $body, $contentType = null, $subst = null, $subst_escape = null, $replyTo = null, $attachments = array(), $markdown = false, ?ParticipationMessage $message = null) {
+    $message ??= new Swift_Message();
     if ($from == null) {
       $message->setFrom(self::getDefaultFrom());
     } else {

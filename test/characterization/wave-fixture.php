@@ -17,4 +17,8 @@ $db->prepare("UPDATE petition SET kind=?, mailing_list_id=?, email_targets='[]',
     ->execute([$kind === 'list' ? Petition::KIND_EMAIL_TO_LIST : Petition::KIND_PLEDGE, $list, $petition]);
 $db->prepare("UPDATE petition_text SET email_subject='Local request', email_body='Please help'
     WHERE petition_id=?")->execute([$petition]);
+if (!empty($params['deletion'])) {
+    $db->prepare("UPDATE petition_text SET email_validation_body='[Confirm](#VALIDATION-URL#) [Delete](#DISCONFIRMATION-URL#)'
+        WHERE petition_id=?")->execute([$petition]);
+}
 return $contacts;

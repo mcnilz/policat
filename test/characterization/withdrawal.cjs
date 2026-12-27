@@ -137,15 +137,17 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
   await replay(unsubscribe)
   await publicForm(visitor, 3)
   await observe('Unsubscribe replay', people, [control, erase], 2)
+  assert.equal(await job('delay-mail'), 2)
   await race(deletion, /data has been deleted/)
-  await observe('Delete', [leave, control], [control], 3)
+  await observe('Delete', [leave, control], [control], 2)
   await replay(deletion)
-  await observe('Delete replay', [leave, control], [control], 3)
+  await observe('Delete replay', [leave, control], [control], 2)
   assert.equal((await admin.goto('/dashboard')).status(), 200)
   const task = admin.locator('#todo .card').filter({ hasText: erase.email })
   assert.equal(await task.count(), 1)
   assert(!(await task.innerText()).includes(erase.name))
   assert.match(await task.innerText(), /mailing lists/)
+  assert.equal(await job('delay-mail', { release: true }), 1)
   console.log('PROCESS_QUEUE')
   assert.equal((await state()).queued, 0)
   let supporterMessages = 0
@@ -153,7 +155,10 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
     const captured = await messages(person.email)
     supporterMessages += captured.length
     const thanks = captured.filter(message => message.Subject === 'Local thanks').length
-    if (person === erase) report('Deleted supporter messages=' + captured.length + ', thank-you messages=' + thanks)
+    if (person === erase) {
+      assert.equal(captured.length, 1)
+      assert.equal(thanks, 0)
+    }
     else {
       assert.equal(captured.length, 2)
       assert.equal(thanks, 1)
@@ -228,8 +233,14 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
   const cancel = choice.HTML.match(/href="(http:\/\/127\.0\.0\.1\/unsubscribe\/[^"]+)"/)[1]
   const approve = choice.HTML.match(/href="(http:\/\/127\.0\.0\.1\/validate\/[^"]+)"/)[1]
   await replay(unsubscribe)
+  assert((await retry(visitor, await publicForm(visitor, 2), leave.email, true)).isValid)
+  assert.equal(await job('delay-mail'), 1)
   await race(cancel, /successfully unsubscribed/)
   await replay(approve)
+  assert.equal(await job('delay-mail', { release: true }), 0)
+  console.log('PROCESS_QUEUE')
+  await state()
+  assert.equal((await messages(leave.email)).length, 3)
   assert.equal((await search(admin, scope, { s: leave.email })).pending, 0)
   assert.deepEqual(await state(), initial)
   report('Withdrawal cancelled the outstanding choice without changing participation')

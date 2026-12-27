@@ -127,9 +127,9 @@ class geoCronTask extends sfBaseTask {
             try {
               /* Email to target  */
               if ($is_pledge) {
-                UtilMail::send('Email-To-List-' . $petition->getCampaignId(), 'Contact-' . $contact['id'], $wave->getEmailContact($petition->getFromEmail(), true), array($contact['email'] => $contact['firstname'] . ' ' . $contact['lastname']), $subject, $body, null, null, $subst, $wave->getEmailContact(), array(), true); /* email problem */
+                UtilMail::send('Email-To-List-' . $petition->getCampaignId(), 'Contact-' . $contact['id'], $wave->getEmailContact($petition->getFromEmail(), true), array($contact['email'] => $contact['firstname'] . ' ' . $contact['lastname']), $subject, $body, null, null, $subst, $wave->getEmailContact(), array(), true, message: new ParticipationMessage([$petition_signing->getId()], 'target'));
               } else {
-                UtilMail::send('Email-To-List-' . $petition->getCampaignId(), 'Contact-' . $contact['id'], $wave->getEmailContact($petition->getFromEmail(), true), array($contact['email'] => $contact['firstname'] . ' ' . $contact['lastname']), $subject, $body, null, $subst, null, $wave->getEmailContact()); /* email problem */
+                UtilMail::send('Email-To-List-' . $petition->getCampaignId(), 'Contact-' . $contact['id'], $wave->getEmailContact($petition->getFromEmail(), true), array($contact['email'] => $contact['firstname'] . ' ' . $contact['lastname']), $subject, $body, null, $subst, null, $wave->getEmailContact(), message: new ParticipationMessage([$petition_signing->getId()], 'target'));
               }
             } catch (Swift_RfcComplianceException $e) {
               // ignore invalid emails

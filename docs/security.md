@@ -62,7 +62,9 @@ Keep the database queue and cron worker. After the initial attempt, retry tempor
 
 Run `php symfony policat:send-emails --status` to see aggregate outcomes without dispatch. Ready and temporary rows have a due time. Polling before that time consumes no attempt. Permanent and exhausted rows have no deadline. The worker stores uncertain before calling send. This includes in-flight mail, partial acceptance and interrupted sends. Check whether a worker is still running and reconcile with the local transport before any manual recovery. A process exit before claiming leaves work available. After a claim the queue cannot prove non-acceptance from a missing response. Accepted rows are removed. A definite SMTP 4xx or connection refusal can be retried, a 5xx rejection ends delivery. See the [mail recovery scenario](../test/characterization/mail-recovery.cjs). Treat retained message contents as private.
 
-[Cancellation on withdrawal](withdrawal.md#mail-cancellation-decision) requires a separate check before dispatch.
+[Cancellation on withdrawal](withdrawal.md#mail-cancellation-decision) uses the queue participation index and a final check before dispatch. Deletion cancels associated unsent messages and rebuilding a digest excludes the deleted participant. Unsubscribing cancels only outstanding newsletter requests. In-flight and uncertain messages require review.
+
+The optional authenticated bounce webhook records a keyed digest of the normalized, permanently rejected address. The spool filters every recipient before sending, including after a retry delay. A verified signing survives even when deletion of unverified signings is enabled. Suppression is installation-wide. Rotating the installation signing secret also changes the lookup keys. The local gateway blocks incoming API traffic outside disposable webhook scenarios.
 
 ## Required safeguards before exposure
 

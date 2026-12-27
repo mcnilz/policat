@@ -34,8 +34,8 @@ foreach ($run in 1,2) {
         $indexes = Invoke-Query 'SELECT DISTINCT CONCAT(table_name,".",index_name) FROM information_schema.statistics WHERE table_schema=DATABASE()'
         $expectedTables = [regex]::Matches($ddl,'CREATE TABLE `?(\w+)').ForEach({ $_.Groups[1].Value })
         $expectedKeys = [regex]::Matches($ddl,'CONSTRAINT `?(\w+)`? FOREIGN KEY').ForEach({ $_.Groups[1].Value })
-        if ($tables.Count -ne 64 -or (Compare-Object $tables $expectedTables)) { throw 'Table mismatch' }
-        if ($keys.Count -ne 112 -or (Compare-Object $keys $expectedKeys)) { throw 'Foreign key mismatch' }
+        if ($tables.Count -ne 66 -or (Compare-Object $tables $expectedTables)) { throw 'Table mismatch' }
+        if ($keys.Count -ne 113 -or (Compare-Object $keys $expectedKeys)) { throw 'Foreign key mismatch' }
         foreach ($line in $ddl.Split("`n")) {
             if ($line -match '^CREATE TABLE `?(\w+)') {
                 $table = $Matches[1]
@@ -71,7 +71,7 @@ SELECT p.name FROM sf_guard_user u JOIN sf_guard_user_permission up ON up.user_i
 '@
         if (($permissions -join ',') -cne "admin`tadmin,admin,system,user") { throw 'Missing seed permissions' }
         Invoke-Query 'SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE(); SELECT COUNT(DISTINCT table_name,index_name) FROM information_schema.statistics WHERE table_schema=DATABASE(); SELECT COUNT(*) FROM language; SELECT COUNT(*) FROM sf_guard_permission;'
-        if ((Invoke-Query 'SELECT GROUP_CONCAT(version) FROM migration_version') -ne '2') { throw 'Wrong version' }
+        if ((Invoke-Query 'SELECT GROUP_CONCAT(version) FROM migration_version') -ne '3') { throw 'Wrong version' }
         $demo = Invoke-Query @'
 SELECT GROUP_CONCAT(CONCAT(p.kind,'-',t.language_id) ORDER BY p.kind,t.language_id)
 FROM petition p JOIN petition_text t ON t.petition_id=p.id
@@ -116,11 +116,11 @@ UPDATE petition_signing SET created_at=NOW()-INTERVAL 25 HOUR WHERE status=2 AND
         if (($counts -join '|') -ne '2,1|2,1') { throw 'Unexpected 24-hour totals' }
         $dump = 'export MYSQL_PWD=$(cat /run/secrets/password); mysqldump --skip-comments --no-tablespaces --set-gtid-purged=OFF -upolicat policat'
         Invoke-Disposable exec -T mysql sh -ec "$dump > /tmp/initial.sql"
-        Invoke-Disposable cp "$PSScriptRoot/1800000000_version3.php" php:/app/lib/migration/doctrine/
+        Invoke-Disposable cp "$PSScriptRoot/1800000000_version4.php" php:/app/lib/migration/doctrine/
         foreach ($attempt in 1,2) {
             Invoke-Disposable exec -T php php symfony doctrine:migrate --application=frontend --env=prod
             $state = Invoke-Query "SELECT CONCAT_WS(',',version,migration_probe,name) FROM campaign,migration_version WHERE name='Changed'"
-            if ($state.Count -ne 1 -or $state -cne '3,42,Changed') { throw "Migration attempt $attempt failed" }
+            if ($state.Count -ne 1 -or $state -cne '4,42,Changed') { throw "Migration attempt $attempt failed" }
             Invoke-Disposable exec -T mysql sh -ec "$dump > /tmp/after-$attempt.sql"
         }
         Assert-SameDump /tmp/after-1.sql /tmp/after-2.sql 'Second migration changed the database'

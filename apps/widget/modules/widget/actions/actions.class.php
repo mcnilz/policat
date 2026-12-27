@@ -439,7 +439,8 @@ class widgetActions extends policatActions
 
           /* Email to target */
           UtilMail::send('Target-' . $petition->getCampaignId(), 'Targets-' . $petition->getId(), $petition_signing->getEmailContact($petition->getFromEmail(), true), $email_targets, $subject, /* email problem */
-            $body, null, $petition_signing->getSubst($this->lang), null, $petition_signing->getEmailContact());
+            $body, null, $petition_signing->getSubst($this->lang), null, $petition_signing->getEmailContact(),
+            message: new ParticipationMessage([$petition_signing->getId()], 'target'));
 
           $quota_emails = count($email_targets);
         }

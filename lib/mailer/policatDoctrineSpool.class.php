@@ -75,7 +75,11 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
     }
 
     $object->{$this->column} = serialize($message);
-    $object->save();
+    if ($message instanceof ParticipationMessage) {
+      $message->enqueue($object);
+    } else {
+      $object->save();
+    }
 
     $object->free(true);
   }
@@ -104,6 +108,11 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
       $attempt = $row->getAttempts() + 1;
       $message = unserialize($row->{$this->column});
       SupporterLink::dispatch($message, time(), $lifetimes);
+      if (($message instanceof ParticipationMessage && !$message->eligible($pdo))
+          || !MailSuppression::filterRecipients($message)) {
+        $pdo->prepare('DELETE FROM mail_message WHERE id = ? AND due_at IS NOT NULL')->execute([$id]);
+        continue;
+      }
       $this->responses->reset();
       try {
         if (!$transport->isStarted()) {

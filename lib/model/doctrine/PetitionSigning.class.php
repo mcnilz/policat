@@ -70,7 +70,13 @@ class PetitionSigning extends BasePetitionSigning {
     return $fields['unsubscribe_id'] ?? $this->getDeleteCode();
   }
 
+  public function preDelete($event) {
+    MailParticipation::cancel($this->getId());
+    parent::preDelete($event);
+  }
+
   public function withdrawSubscription() {
+    MailParticipation::cancel($this->getId(), true);
     if ($this->getSubscriptionRequestedAt()) {
       $this->setValidationData(null);
       $this->setSubscriptionRequestedAt(null);

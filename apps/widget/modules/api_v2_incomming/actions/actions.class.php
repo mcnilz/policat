@@ -143,11 +143,6 @@ class api_v2_incommingActions extends policatActions {
   }
 
   private function persist($config, $id, $email, $campaign, $blocked, $hard_bounce, $error_related_to, $error, $time) {
-    if ($config['log_file']) {
-      $dir = sfConfig::get('sf_log_dir');
-      file_put_contents($dir . '/' . $config['log_file'], date('Y-m-d H:i:s', $time) . " $email, id: $id, camapign: $campaign, blocked: $blocked, hard: $hard_bounce, related: $error_related_to, error: $error\n", FILE_APPEND);
-    }
-
     $campaign_prefix = $config['campaign_prefix'];
     if ($campaign_prefix) {
       if (!$campaign || strpos($campaign, $campaign_prefix . '-') !== 0) {
@@ -157,32 +152,11 @@ class api_v2_incommingActions extends policatActions {
       $campaign = substr($campaign, strlen($campaign_prefix) + 1);
     }
 
+    $hard_bounce = filter_var($hard_bounce, FILTER_VALIDATE_BOOLEAN);
     $this->parse($id, $idKey, $idNumber);
     switch ($idKey) {
       case 'Signing':
-        $table = PetitionSigningTable::getInstance();
-        $signing = $table->findOneById($idNumber);
-        $con = $table->getConnection();
-        /* @var $signing PetitionSigning */
-        if ($signing && $signing->getId()) {
-          if (!$this->equalEmail($signing->getEmail(), $email)) {
-            break;
-          }
-
-          if ($hard_bounce && ($signing->getVerified() != PetitionSigning::VERIFIED_YES) && StoreTable::value(StoreTable::EMAIL_DELETE_HARD_BOUCNE_IMMEDIATELY)) {
-            $signing->delete();
-            $con->exec('update petition set deleted_hard_bounces = deleted_hard_bounces + 1 where id = ?', array($signing->getPetitionId()));
-          } else {
-            $signing->setBounce(1);
-            $signing->setBounceAt(gmdate('Y-m-d H:i:s', $time));
-            $signing->setBounceBlocked($blocked ? 1 : 0);
-            $signing->setBounceHard($hard_bounce ? 1 : 0);
-            $signing->setBounceRelatedTo($error_related_to);
-            $signing->setBounceError($error);
-            $signing->save();
-          }
-        }
-
+        $this->recordSigningBounce($idNumber, $email, $blocked, $hard_bounce, $error_related_to, $error, $time);
         break;
 
       case 'Contact':
@@ -193,6 +167,9 @@ class api_v2_incommingActions extends policatActions {
             break;
           }
 
+          if ($hard_bounce) {
+            MailSuppression::record($email);
+          }
           $contact->setBounce(1);
           $contact->setBounceAt(gmdate('Y-m-d H:i:s', $time));
           $contact->setBounceBlocked($blocked ? 1 : 0);
@@ -227,6 +204,39 @@ class api_v2_incommingActions extends policatActions {
     return true;
   }
 
+  private function recordSigningBounce($id, $email, $blocked, $hard, $related, $error, $time) {
+    $table = PetitionSigningTable::getInstance();
+    $con = $table->getConnection();
+    $con->beginTransaction();
+    try {
+      $con->execute('SELECT id FROM petition_signing WHERE id = ? FOR UPDATE', [$id])->closeCursor();
+      $signing = $table->find($id);
+      if ($signing && $this->equalEmail($signing->getEmail(), $email)) {
+        if ($hard) {
+          MailSuppression::record($email);
+        }
+        $setting = StoreTable::getInstance()->findByKey(StoreTable::EMAIL_DELETE_HARD_BOUCNE_IMMEDIATELY);
+        if ($hard && $signing->getVerified() != PetitionSigning::VERIFIED_YES && $setting && $setting->getValue()) {
+          $petition = $signing->getPetitionId();
+          $signing->delete();
+          $con->exec('UPDATE petition SET deleted_hard_bounces = deleted_hard_bounces + 1 WHERE id = ?', [$petition]);
+        } elseif (!$signing->getBounceHard()) {
+          $signing->setBounce(1);
+          $signing->setBounceAt(gmdate('Y-m-d H:i:s', $time));
+          $signing->setBounceBlocked($blocked ? 1 : 0);
+          $signing->setBounceHard($hard ? 1 : 0);
+          $signing->setBounceRelatedTo($related);
+          $signing->setBounceError($error);
+          $signing->save();
+        }
+      }
+      $con->commit();
+    } catch (Throwable $e) {
+      $con->rollback();
+      throw $e;
+    }
+  }
+
   private function parse($subject, &$key, &$number) {
     if (preg_match('/^([a-zA-Z-]+)-(\d+)$/', (string) $subject, $matches)) {
       $key = $matches[1];
@@ -246,7 +256,7 @@ class api_v2_incommingActions extends policatActions {
     $auth_user = array_key_exists('PHP_AUTH_USER', $_SERVER) ? $_SERVER['PHP_AUTH_USER'] : null;
     $auth_password = array_key_exists('PHP_AUTH_PW', $_SERVER) ? $_SERVER['PHP_AUTH_PW'] : null;
 
-    if ($auth_user !== 'token' || !hash_equals($token, $auth_password)) {
+    if ($auth_user !== 'token' || !is_string($auth_password) || !hash_equals($token, $auth_password)) {
       $this->forward403();
     }
   }
@@ -268,7 +278,7 @@ class api_v2_incommingActions extends policatActions {
 
     $bounce = $api['bounce'];
 
-    foreach (array('match', 'token', 'grouping', 'log_file', 'email', 'id', 'campaign', 'campaign_prefix', 'blocked', 'hard_bounce', 'error_related_to', 'error') as $field) {
+    foreach (array('match', 'token', 'grouping', 'email', 'id', 'campaign', 'campaign_prefix', 'blocked', 'hard_bounce', 'error_related_to', 'error') as $field) {
       if (!array_key_exists($field, $bounce)) {
         $bounce[$field] = null;
       }
@@ -285,7 +295,7 @@ class api_v2_incommingActions extends policatActions {
 
     $block = $api['blocked'];
 
-    foreach (array('match', 'token', 'grouping', 'log_file', 'email', 'id', 'campaign', 'campaign_prefix', 'error_related_to', 'error') as $field) {
+    foreach (array('match', 'token', 'grouping', 'email', 'id', 'campaign', 'campaign_prefix', 'error_related_to', 'error') as $field) {
       if (!array_key_exists($field, $block)) {
         $block[$field] = null;
       }
@@ -295,7 +305,7 @@ class api_v2_incommingActions extends policatActions {
   }
 
   private function equalEmail($a, $b) {
-    return strcasecmp(trim($a), trim($b)) === 0;
+    return is_string($b) && trim($b) !== '' && strcasecmp(trim($a), trim($b)) === 0;
   }
 
   /**

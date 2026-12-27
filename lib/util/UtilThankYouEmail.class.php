@@ -55,7 +55,7 @@ class UtilThankYouEmail {
 
     UtilMail::send($campaign->getId(), 'Signing-' . $signing->getId(), $from, $to, $subject, $body, null, $widget->getSubst(), $subst_escape, null, array(), array(
         'petition' => $petition
-    ));
+    ), new ParticipationMessage([$signing->getId()], 'thanks'));
 
     QuotaTable::getInstance()->useQuota($campaign->getQuotaId(), 1);
     $signing->setQuotaThankYouId($campaign->getQuotaId());

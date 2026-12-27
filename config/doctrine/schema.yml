@@ -85,6 +85,24 @@ MailMessage:
   indexes:
     mail_due: { fields: [due_at, id] }
 
+MailParticipation:
+  options:
+    symfony: { form: false, filter: false }
+  columns:
+    mail_message_id: { type: integer(8), primary: true }
+    signing_id: { type: integer(8), primary: true }
+    purpose: { type: string(16), notnull: true }
+  relations:
+    MailMessage: { local: mail_message_id, onDelete: CASCADE }
+  indexes:
+    participation_mail: { fields: [signing_id, mail_message_id] }
+
+MailSuppression:
+  options:
+    symfony: { form: false, filter: false }
+  columns:
+    address_key: { type: string(64), primary: true }
+
 QueryCache:
   options:
     symfony:

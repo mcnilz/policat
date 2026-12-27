@@ -132,7 +132,7 @@ class sendDigestEmailTask extends sfBaseTask {
           $one_entry = reset($digest_entries);
           
           try {
-            UtilMail::send($one_entry['track_campaign'], 'Contact-' . $contact['id'], $petition->getFrom(), array($contact['email'] => $contact['firstname'] . ' ' . $contact['lastname']), $subject, $body, null, null, $subst, null, array(), true); /* email problem */
+            UtilMail::send($one_entry['track_campaign'], 'Contact-' . $contact['id'], $petition->getFrom(), array($contact['email'] => $contact['firstname'] . ' ' . $contact['lastname']), $subject, $body, null, null, $subst, null, array(), true, new ParticipationMessage($signing_ids, 'digest', $digest_ids));
           } catch (Swift_RfcComplianceException $e) {
             // ignore invalid emails
           }

@@ -37,7 +37,7 @@ Link each epic title to its spec when published. Track partial progress in the [
 
 ## Epic 4 installation baseline
 
-The [clean installation](local-development.md#database-baseline) now starts at version 2 with indexed newsletter request times and mail delivery state. [Ticket 11](../.scratch/legacy-removal/issues/11-consolidate-migrations.md#resolution) records the verified migration, restoration and functional results. [Epic 5](frontend-build.md#operator-checks) added configurable sharing and optional support while preserving internal contact.
+The [clean installation](local-development.md#database-baseline) now starts at version 3 with indexed newsletter request times, mail delivery state, participation links and mail suppression. [Ticket 11](../.scratch/legacy-removal/issues/11-consolidate-migrations.md#resolution) records the verified migration, restoration and functional results. [Epic 5](frontend-build.md#operator-checks) added configurable sharing and optional support while preserving internal contact.
 
 ## Epic 2 findings to address
 

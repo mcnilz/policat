@@ -73,9 +73,11 @@ class UtilEmailValidation {
       $subst_base, $widget->getDataOwnerSubst("\n", $petition), MediaFileTable::getInstance()->substInternalToExternal($petition), $signing->getSubst()
     );
 
+    $newsletterOnly = !$waveCode && $signing->getStatus() == PetitionSigning::STATUS_COUNTED
+      && $signing->getSubscriptionRequestedAt();
     UtilMail::send($petition->getCampaignId(), 'Signing-' . $signing->getId(), $from, $to, $subject, $body, null,  $widget->getSubst(), $subst_escape, null, array(), array(
         'petition' => $petition
-    ));
+    ), new ParticipationMessage([$signing->getId()], $newsletterOnly ? 'newsletter' : 'confirmation'));
   }
 
 }

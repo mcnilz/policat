@@ -37,6 +37,12 @@ try {
     "Scenario $Scenario at $revision"
     "Expected starting state: fresh schema and synthetic administrator."
     $null = New-Item -ItemType Directory -Path "$run/exchange"
+    if ($Scenario -in 'bounces','bounce-disabled') {
+        $gatewayConfig = Get-Content -Raw "$PSScriptRoot/docker/local/nginx.conf"
+        $hook = Get-Content -Raw "$checks/bounce-location.conf"
+        $gatewayConfig.Replace('    location = /ready {', $hook + [Environment]::NewLine + "    location = /ready {") | Set-Content "$run/registration.conf"
+        $compose += '-f',"$checks/protection.yaml"
+    }
     if ($Scenario -ceq 'protection') {
         # Only the disposable gateway with no published ports accepts registration.
         $gatewayConfig = Get-Content -Raw "$PSScriptRoot/docker/local/nginx.conf"
@@ -65,6 +71,9 @@ try {
     $started = $true
     Invoke-DockerCheck @compose up -d --wait --build > $null
     $stage = 'initialization'
+    if ($Scenario -eq 'bounces') {
+        Invoke-DockerCheck @compose exec -T php php /checks/bounce-setup.php
+    }
     if ($Scenario -eq 'mail-recovery') {
         Invoke-DockerCheck @compose exec -T php php /checks/queue-smtp.php
     }
