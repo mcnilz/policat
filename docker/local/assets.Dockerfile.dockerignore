@@ -1,7 +1,6 @@
 *
 !package*.json
 !docker/local/assets.mjs
-!docker/local/inputs.txt
 !web/css/**
 !web/js/**
 web/css/dist

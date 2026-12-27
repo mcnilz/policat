@@ -171,76 +171,85 @@ var tryEdits = function (prefix) {
 		};
 	}
 
-	function markdownTitle(markItUp, char) {
-		var heading = '';
-		var n = $.trim(markItUp.selection || markItUp.placeHolder).length;
-		for (var i = 0; i < n; i++) {
-			heading += char;
-		}
-		return '\n' + heading;
-	}
-
-	var defaultSet = [
-		{name: 'First Level Heading', key: '1', placeHolder: 'Your title here...', closeWith: function (markItUp) {
-				return markdownTitle(markItUp, '=')
-			}},
-		{name: 'Second Level Heading', key: '2', placeHolder: 'Your title here...', closeWith: function (markItUp) {
-				return markdownTitle(markItUp, '-')
-			}},
-		{name: 'Heading 3', key: '3', openWith: '### ', placeHolder: 'Your title here...'},
-		{name: 'Heading 4', key: '4', openWith: '#### ', placeHolder: 'Your title here...'},
-		{name: 'Heading 5', key: '5', openWith: '##### ', placeHolder: 'Your title here...'},
-		{name: 'Heading 6', key: '6', openWith: '###### ', placeHolder: 'Your title here...'},
-		{separator: '---------------'},
-		{name: 'Bold', key: 'B', openWith: '**', closeWith: '**'},
-		{name: 'Italic', key: 'I', openWith: '_', closeWith: '_'},
-		{separator: '---------------'},
-		{name: 'Bulleted List', openWith: '- '},
-		{name: 'Numeric List', openWith: function (markItUp) {
-				return markItUp.line + '. ';
-			}},
-		{separator: '---------------'},
-		{name: 'Picture', key: 'P', replaceWith: '![[![Alternative text]!]]([![Url:!:http://]!] "[![Title]!]")'},
-		{name: 'Link', key: 'L', openWith: '[', closeWith: ']([![Url:!:http://]!] "[![Title]!]")', placeHolder: 'Your text to link here...'},
-//		{separator: '---------------'},
-		{name: 'Quotes', openWith: '> '},
-//		{name: 'Code Block / Code', openWith: '(!(\t|!|`)!)', closeWith: '(!(`)!)'},
-		{separator: '---------------'},
-		{name: 'Preview', call: 'preview', className: "preview"}
-	];
-
 	$(prefix + 'textarea.markdown').each(function () {
-		var textarea = $(this);
-		var extraSets = [textarea.data('markup-set-1'), textarea.data('markup-set-2'), textarea.data('markup-set-3')];
-		var markupSet = defaultSet.slice();
-		var template = null;
-		var extraSet;
+		const field = this;
+		if (field.dataset.toolbar) return;
+		field.dataset.toolbar = 'ready';
+		const toolbar = document.createElement('div');
+		toolbar.className = 'd-flex flex-wrap mb-1';
+		field.before(toolbar);
 
-		for (var i = 0; i < extraSets.length; i++) {
-			extraSet = extraSets[i];
-			if (extraSet) {
-				while (extraSet.length) {
-					markupSet.push(extraSet.shift());
-				}
+		function apply(format) {
+			const start = field.selectionStart;
+			const selection = field.value.slice(start, field.selectionEnd);
+			const replacement = format(selection);
+			if (replacement == null) return;
+			field.setRangeText(replacement, start, field.selectionEnd, 'end');
+			field.focus();
+			field.dispatchEvent(new Event('input', { bubbles: true }));
+		}
+		function button(name, label, action) {
+			const control = document.createElement('button');
+			control.className = 'btn btn-sm btn-light';
+			control.type = 'button';
+			control.title = name;
+			control.textContent = label;
+			control.addEventListener('click', action);
+			toolbar.append(control);
+			return control;
+		}
+		for (let level = 1; level <= 6; level++) {
+			button('Heading ' + level, 'H' + level, () => apply(text => '#'.repeat(level) + ' ' + (text || 'Heading')));
+		}
+		button('Bold', 'Bold', () => apply(text => '**' + text + '**'));
+		button('Italic', 'Italic', () => apply(text => '_' + text + '_'));
+		for (const [name, marker] of [['Bulleted List', '- '], ['Numeric List', ''], ['Quotes', '> ']]) {
+			button(name, name, () => apply(text => text.split('\n').map((line, i) => (marker || (i + 1) + '. ') + line).join('\n')));
+		}
+		for (const name of ['Link', 'Picture']) {
+			button(name, name, () => apply(text => {
+				const url = window.prompt('URL', 'https://');
+				if (!url) return;
+				const title = window.prompt('Title', '');
+				if (title === null) return;
+				return (name === 'Picture' ? '!' : '') + '[' + (text || title || name) + '](' + url + (title ? ' "' + title + '"' : '') + ')';
+			}));
+		}
+		for (const set of [1, 2, 3]) {
+			for (const group of JSON.parse(field.dataset['markupSet-' + set] || '[]')) {
+				if (!group.dropMenu?.length) continue;
+				const menu = document.createElement('select');
+				menu.className = 'plain-select';
+				menu.setAttribute('aria-label', group.name);
+				menu.add(new Option(group.name, ''));
+				group.dropMenu.forEach((item, index) => menu.add(new Option(item.name, index)));
+				menu.addEventListener('change', () => {
+					const item = group.dropMenu[menu.value];
+					if (item) apply(text => item.openWith + (text || item.placeHolder || '') + item.closeWith);
+					menu.selectedIndex = 0;
+				});
+				toolbar.append(menu);
 			}
 		}
 
-		if (textarea.is('.email-template')) {
-			template = 'email';
+		const preview = document.createElement('iframe');
+		preview.title = 'Markdown preview';
+		preview.className = 'w-100';
+		preview.setAttribute('sandbox', 'allow-same-origin');
+		preview.hidden = true;
+		const parse = previewParser(field.classList.contains('email-template') ? 'email' : null);
+		function update() {
+			if (!preview.hidden) preview.srcdoc = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' 'self'; img-src 'self'">` + parse(field.value);
 		}
-
-		try {
-			textarea.markItUp({
-				previewParser: previewParser(template),
-				previewAutoRefresh: true,
-				onShiftEnter: {keepDefault: false, openWith: '\n\n'},
-				markupSet: markupSet,
-				resizeHandle: !textarea.is('.highlight'),
-				previewTemplatePath: '/js/preview.html'
-			});
-		} catch (e) {
-		}
+		const toggle = button('Preview', 'Preview', () => {
+			if (!preview.isConnected) field.after(preview);
+			preview.hidden = !preview.hidden;
+			toggle.setAttribute('aria-expanded', String(!preview.hidden));
+			update();
+		});
+		field.addEventListener('input', update);
 	});
+
 	$(prefix + 'textarea.highlight').each(function () { highlightKeywords(this); });
 
 	$(prefix + 'input.pledge-columns').each(function () { editPledgeColumns(this); });
@@ -260,7 +269,6 @@ var tryEdits = function (prefix) {
 
 	$(prefix + '.add_tooltip').tooltip();
 
-	$('.markItUpButton').unbind('focusin.markItUp');
 };
 
 var load_href = window.location.href;

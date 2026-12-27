@@ -82,3 +82,7 @@ The only sortable caller provides an authorized list of target column labels in 
 First replace elastic with CSS field-sizing on the existing expanding controls. Keep the minimum size and native resize controls. The Chromium localization check grew and shrank a translated editor and checked the caret after inserting a newline and typing. No npm change (10 direct + 68 transitive), two editor archives plus the compiler. Engines without field-sizing retain manual resizing.
 
 Then remove highlightTextarea. Use the existing help text as the allowlist. Mirror text and marks without parsing HTML, follow the native field scroll and recompute geometry on resize. The template retained accents, literal tags and an unknown placeholder while only the recognized keyword was marked. No npm changes, only markItUp and the compiler are still acquired outside npm.
+
+## 10 · Markdown
+
+Replace markItUp first with a local toolbar using textarea selection ranges, native buttons and menus populated from the existing link, block and media metadata. Preview uses a lazy sandboxed frame with scripting disabled. Eager opaque frames produced browser SecurityErrors. The lazy same-origin sandbox passed selection formatting, numbered lists, reopening and preview in localization. No browser archives remain. Counts stay at 10 direct + 68 transitive plus the standalone compiler.

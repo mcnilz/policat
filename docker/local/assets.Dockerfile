@@ -2,11 +2,6 @@ FROM node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd107
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --ignore-scripts
-COPY docker/local/inputs.txt ./
-RUN sed -i 's/\r$//' inputs.txt && while read -r hash dest path; do \
-      curl -fsSL "https://codeload.github.com/$path" -o archive && echo "$hash  archive" | sha256sum -c - && \
-      mkdir -p "node_modules/$dest" && tar xzf archive --strip-components=1 -C "node_modules/$dest" || exit 1; \
-    done < inputs.txt
 RUN curl -fsSL https://github.com/sass/dart-sass/releases/download/1.93.3/dart-sass-1.93.3-linux-x64.tar.gz -o sass.tar.gz \
  && echo '61c1a37544c2886c346c70ddb77ded645e92e3d67e0bf4878b9ae3c27c82a84f  sass.tar.gz' | sha256sum -c - \
  && tar xzf sass.tar.gz -C /opt

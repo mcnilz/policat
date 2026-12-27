@@ -71,10 +71,3 @@ for (const [source, target] of Object.entries({
   'tether/dist/js/tether.min.js': 'tether.min.js',
   'showdown/dist/showdown.min.js': 'showdown.js'
 })) copyFileSync('node_modules/' + source, js + target)
-
-const editor = 'node_modules/markItUp!/markitup/'
-for (const path of globSync('**/*.{js,html,css,png}', { cwd: editor })) {
-  const target = (/\.(css|png)$/.test(path) ? css : js) + 'markitup/' + path
-  mkdirSync(dirname(target), { recursive: true })
-  copyFileSync(editor + path, target)
-}

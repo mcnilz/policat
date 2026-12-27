@@ -220,10 +220,7 @@ class policatActions extends sfActions {
   public function includeMarkdown() {
     $response = $this->getResponse();
     if ($response instanceof sfWebResponse) {
-      $response->addStylesheet('dist/markitup/skins/markitup/style.css', 'last');
-      $response->addStylesheet('markdown/style.css', 'last');
       $response->addJavascript('dist/showdown.js', 'last');
-      $response->addJavascript('dist/markitup/jquery.markitup.js', 'last');
     }
   }
 
