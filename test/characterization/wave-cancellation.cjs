@@ -27,6 +27,7 @@ module.exports = async ({ browser, session, create, job, report }) => {
     }
     if (['queued','delayed','claimed','control'].includes(stage)) {
       console.log('PROCESS_WAVES')
+      // The claimed row survives without its payload when the control is queued.
       assert.equal((await read()).queued, stage === 'control' ? 2 : 1)
       if (stage === 'claimed') assert.equal(await job('delay-mail', { claim: true }), 1)
       if (stage === 'delayed') assert.equal(await job('delay-mail'), 1)

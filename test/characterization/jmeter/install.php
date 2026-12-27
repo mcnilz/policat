@@ -17,13 +17,19 @@ $hook = <<<'PHP'
             $kind = get_class($error) . ' ' . (int)$error->getCode();
             file_put_contents('/tmp/load-failures', "$kind $source\n", FILE_APPEND | LOCK_EX);
         });
-        $this->getEventDispatcher()->connect('doctrine.configure_connection', function ($event) {
-            require '/checks/jmeter/request.php';
-        });
+        if (!is_file('/tmp/errors-only')) {
+            $this->getEventDispatcher()->connect('doctrine.configure_connection', function ($event) {
+                require '/checks/jmeter/request.php';
+            });
+        }
     }
 PHP;
 file_put_contents('config/temp', str_replace($anchor, $anchor . $hook, $source));
 rename('config/temp', $path);
+if (in_array('--errors-only', $argv, true)) {
+    touch('/tmp/errors-only');
+    return;
+}
 $path = 'config/factories.yml';
 file_put_contents($path, str_replace(
     ['sfNoCacheTagLogger', 'class: sfTaggingCache'],

@@ -34,5 +34,11 @@ module.exports = async ({ job, report }) => {
   assert.deepEqual(await run('recover'), final)
   assert.equal(await count(), 4)
   assert.equal(await job('mail-recovery', { mode: 'status' }), true)
+  await require('./ownership.cjs').ownership({ job })
+  const withdrawn = [...final, [1, 'uncertain', null]]
+  assert.deepEqual(await run('withdraw'), withdrawn)
+  assert.deepEqual(await run('recover'), withdrawn)
+  assert.equal(await count(), 4)
+  report('Late SMTP refusal after deletion did not schedule or deliver another attempt')
   report('Permanent failure, backoff, exhaustion, early polling and successful recovery verified')
 }

@@ -90,6 +90,9 @@ try {
     if ($Scenario -eq 'bounces') {
         Invoke-DockerCheck @compose exec -T php php /checks/bounce-setup.php
     }
+    if ($Scenario -eq 'maintenance') {
+        Invoke-DockerCheck @compose exec -T php php /checks/jmeter/install.php --errors-only
+    }
     if ($Scenario -eq 'mail-recovery') {
         Invoke-DockerCheck @compose exec -T php php /checks/queue-smtp.php
     }
@@ -150,7 +153,7 @@ try {
     }
     'Scenario passed.'
 } catch {
-    if ($Scenario -like 'jmeter-*' -and $stage -eq 'browser') {
+    if (($Scenario -like 'jmeter-*' -or $Scenario -eq 'maintenance') -and $stage -eq 'browser') {
         docker @compose exec -T php cat /tmp/load-failures 2>$null |
             Where-Object { $_ -match '^[A-Za-z_]+ -?[0-9]+ [A-Za-z_.]+:[0-9]+$' } |
             Select-Object -First 5

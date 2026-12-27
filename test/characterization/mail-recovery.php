@@ -6,6 +6,12 @@ if (in_array($mode, ['refusal', 'before', 'control', 'uncertain', 'temporary', '
         ->setTo('queue@example.test')->setBody('Synthetic queue check');
     $spool->queueMessage($message);
 }
+if ($mode === 'withdraw') {
+    $signing = PetitionSigningTable::getInstance()->findOneByEmail('fern@example.test');
+    $message = (new ParticipationMessage([$signing->getId()], 'target'))->setFrom('sender@example.test')
+        ->setTo('queue@example.test')->setBody('Synthetic queue check');
+    (new policatDoctrineSpool('MailMessage', 'messagePlain', 'getSpooledMessages'))->queueMessage($message);
+}
 if (in_array($mode, ['recover', 'retry'], true)) {
     $db->exec("UPDATE mail_message SET due_at = 0 WHERE outcome = 'temporary'");
 }
@@ -16,7 +22,7 @@ if ($mode === 'status') {
         && str_contains($report, 'uncertain: 1') && str_contains($report, 'permanent: 1')
         && str_contains($report, 'exhausted: 1');
 }
-$reject = in_array($mode, ['temporary', 'permanent', 'retry'], true);
+$reject = in_array($mode, ['temporary', 'permanent', 'retry', 'withdraw'], true);
 if ($reject) {
     $fixture = stream_socket_server('tcp://127.0.0.1:1026');
 }
@@ -45,6 +51,13 @@ if ($reject) {
             $verb = strtoupper(substr($line, 0, 4));
             if ($verb === 'RCPT') {
                 $envelopes++;
+                if ($mode === 'withdraw') {
+                    // Hold the 451 until deletion has committed during the active send.
+                    $signing->delete();
+                    $redacted = $db->query("SELECT COUNT(*) FROM mail_message WHERE outcome='uncertain'
+                        AND message='' AND due_at IS NULL")->fetchColumn();
+                    if ((int)$redacted !== 1) throw new RuntimeException('Unexpected retained payload');
+                }
             }
             $response = match ($verb) {
                 'RCPT' => $mode === 'permanent' ? '550 rejected' : '451 temporary',

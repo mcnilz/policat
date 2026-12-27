@@ -97,7 +97,12 @@ module.exports = async ({ browser, session, create, serve, publicForm, job, repo
     const choices = ages => job('choice-clock', { petition: action.petition, now, ages })
     async function send(fields) {
       const form = Object.fromEntries(Object.entries(fields).map(([k, v]) => ['petition_signing[' + k + ']', v]))
-      assert((await (await guest.request.post(url, { form })).json()).isValid)
+      const response = await guest.request.post(url, { form })
+      if (response.status() !== 200) report('Choice submission HTTP ' + response.status())
+      assert.equal(response.status(), 200)
+      const result = await response.json()
+      if (!result.isValid) report('Choice submission failed in mode ' + mode)
+      assert(result.isValid)
     }
     for (const [index, label] of labels.entries()) {
       const fields = { email: address(label), fullname: 'Test Supporter', country: 'DE', privacy: '1' }
