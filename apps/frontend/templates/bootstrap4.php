@@ -23,6 +23,7 @@
     <div class="container<?php if (get_slot('fluid', false)): ?>-fluid<?php endif ?>">
         <?php echo $sf_content ?>
     </div>
+    <?php include_partial('d_home/support') ?>
     <?php include_component('d_home', 'footerB4') ?>
     <?php include_component('account', 'ajaxSignin', array('a' => $sf_user->isAuthenticated() ? 1 : 0)) ?>
     <?php include_javascripts() ?>

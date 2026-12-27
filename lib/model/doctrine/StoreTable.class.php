@@ -47,6 +47,7 @@ class StoreTable extends Doctrine_Table {
   const TERMS_TITLE = 'terms_title';
   const TERMS_CONTENT = 'terms_content';
   const TERMS_FOOTER = 'terms_footer';
+  const SUPPORT_URL = 'support_url';
   const CONTACT_TITLE = 'contact_title';
   const CONTACT_CONTENT = 'contact_content';
   const CONTACT_FOOTER = 'contact_footer';
@@ -199,6 +200,16 @@ class StoreTable extends Doctrine_Table {
                   'validator' => array('sfValidatorBoolean')
               ),
           )
+      ),
+      'support' => array(
+          'name' => 'Support',
+          'fields' => array(
+              self::SUPPORT_URL => array(
+                  'widget' => array('sfWidgetFormInputText', array('label' => 'Support URL')),
+                  'validator' => array('ValidatorSupportUrl', array('required' => false)),
+                  'help' => 'Optional HTTP or HTTPS link in the footer. Leave empty to hide it.',
+              ),
+          ),
       ),
       'contact' => array(
           'name' => 'Contact',

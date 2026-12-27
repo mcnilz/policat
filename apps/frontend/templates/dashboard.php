@@ -25,6 +25,7 @@
       <nav class="navbar col-md-9"><?php include_component('d_home', 'menu', array('a' => $sf_user->isAuthenticated() ? 1 : 0, 'b' => $sf_user->hasCredential('homepage') ? 1 : 0)) ?></nav>
     </header>
     <?php echo $sf_content ?>
+    <?php include_partial('d_home/support') ?>
     <?php include_component('d_home', 'footer') ?>
     <?php // include_component('account', 'ajaxSignin', array('a' => $sf_user->isAuthenticated() ? 1 : 0)) ?>
     <div id="waiting"><b></b><i></i><div class="progress active"><div class="progress-bar progress-bar-striped" style="width: 100%;"></div></div></div>
