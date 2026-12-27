@@ -1,10 +1,10 @@
 <?php
-if (isset($params['code'])) {
-    $db->prepare('UPDATE petition_signing SET ref_hash = ?, mailexport_pending = ? WHERE email = ?')
-        ->execute([password_hash($params['code'], PASSWORD_DEFAULT), PetitionSigning::MAILEXPORT_PENDING_DONE, $params['email']]);
-    $select = $db->prepare('SELECT id FROM petition_signing WHERE email = ?');
-    $select->execute([$params['email']]);
-    return $select->fetchColumn();
+if (isset($params['email'])) {
+    $signing = PetitionSigningTable::getInstance()->findOneByEmail($params['email']);
+    $signing->setMailexportPending(PetitionSigning::MAILEXPORT_PENDING_DONE);
+    $code = $signing->addRefCode();
+    $signing->save();
+    return ['id' => $signing->getId(), 'code' => $code];
 }
 $select = $db->prepare('SELECT ref_shown, mailexport_pending FROM petition_signing WHERE id = ?');
 $select->execute([$params['id']]);

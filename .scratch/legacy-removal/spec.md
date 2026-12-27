@@ -14,15 +14,15 @@ Use a focused change for each removal. Trace callers, data, configuration, route
 
 ## Tickets
 
-- [ ] [01 · Remove Facebook page tabs](issues/01-remove-facebook-tabs.md) (L7)
-- [ ] [02 · Remove Tawk.to](issues/02-remove-tawk.md) (L7)
-- [ ] [03 · Retire XHProf and XHGui](issues/03-remove-profiling-hooks.md) (L7)
-- [ ] [04 · Remove the Rapidmail adapter](issues/04-remove-rapidmail.md) (L7)
-- [ ] [05 · Remove PayPal checkout](issues/05-remove-paypal-checkout.md) (L7)
-- [ ] [06 · Remove PayPal donation forms](issues/06-remove-paypal-donations.md) (L7)
-- [ ] [07 · Remove OpenECI](issues/07-remove-openeci.md) (L7)
-- [ ] [08 · Clean up unused routes, settings and assets](issues/08-clean-up-references.md) (L7)
-- [ ] [09 · Remove unused dependencies and schema objects](issues/09-clean-up-dependencies-and-schema.md) (L7)
+- [x] [01 · Remove Facebook page tabs](issues/01-remove-facebook-tabs.md) (L7)
+- [x] [02 · Remove Tawk.to](issues/02-remove-tawk.md) (L7)
+- [x] [03 · Retire XHProf and XHGui](issues/03-remove-profiling-hooks.md) (L7)
+- [x] [04 · Remove the Rapidmail adapter](issues/04-remove-rapidmail.md) (L7)
+- [x] [05 · Remove PayPal checkout](issues/05-remove-paypal-checkout.md) (L7)
+- [x] [06 · Remove PayPal donation forms](issues/06-remove-paypal-donations.md) (L7)
+- [x] [07 · Remove OpenECI](issues/07-remove-openeci.md) (L7)
+- [x] [08 · Clean up unused routes, settings and assets](issues/08-clean-up-references.md) (L7)
+- [x] [09 · Remove unused dependencies and schema objects](issues/09-clean-up-dependencies-and-schema.md) (L7)
 - [ ] [10 · Verify the cleaned installation and retained workflows](issues/10-verify-clean-installation.md) (L7)
 - [ ] [11 · Consolidate historical database migrations](issues/11-consolidate-migrations.md) (L8)
 

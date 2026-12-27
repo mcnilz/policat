@@ -1,5 +1,7 @@
 # Integration boundaries for local development
 
+Epic 4 removed Facebook page tabs, Tawk.to, XHProf/XHGui, Rapidmail, PayPal and OpenECI. Run `./characterize.ps1 retained` for contact, billing, provider settings, sharing, donations and API offsets. The following inventory records the original decisions.
+
 Static review of the two routing files, controllers, schema, StoreTable, Composer graph and crontab at 5c64998. The checks below are for ticket 08. No provider account or live request is needed. Keep the existing petition, translation, ownership, quota, opt-in and verification logic. Do not start the historical crontab.
 
 | Boundary and data flow | Local decision and check |

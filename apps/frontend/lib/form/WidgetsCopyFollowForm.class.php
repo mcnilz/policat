@@ -87,6 +87,8 @@ class WidgetsCopyFollowForm extends sfForm {
       }
 
       $target_widget = new Widget();
+      // Inherit the destination translation subject, just as a new widget does.
+      $target_widget->setEmailValidationSubject('');
       foreach (array('status', 'stylings', 'email', 'organisation',
         'landing_url', 'ref', 'validation_kind', 'validation_data', 'validation_status',
         'edit_code', 'user_id', 'data_owner') as $field) {

@@ -20,13 +20,23 @@ switch ($params['step']) {
             SELECT 'Local package',100,30,500,500,c.id,o.id,o.user_id,NOW(),NOW() FROM campaign c CROSS JOIN orders o");
         return (int) $db->query('SELECT id FROM orders')->fetchColumn();
     case 'state':
-        return $db->query("SELECT CONCAT(o.status,':',q.status,':',q.emails_remaining,':',IFNULL(c.quota_id=q.id,0),
-            ':',(SELECT COUNT(*) FROM ticket)) FROM orders o JOIN quota q ON q.order_id=o.id JOIN campaign c ON c.id=q.campaign_id")->fetchColumn();
+        return $db->query('SELECT o.status AS payment, q.status AS package, q.emails_remaining,
+            IFNULL(c.quota_id=q.id,0) AS activated, (SELECT COUNT(*) FROM ticket) AS tickets
+            FROM orders o JOIN quota q ON q.order_id=o.id JOIN campaign c ON c.id=q.campaign_id')->fetch(PDO::FETCH_ASSOC);
     case 'invoice':
-        return $db->query('SELECT CONCAT(price,":",tax,":",price_brutto) FROM bill')->fetchColumn();
+        return $db->query('SELECT price,tax,price_brutto FROM bill')->fetch(PDO::FETCH_ASSOC);
     case 'contact':
         return (int) $db->query("SELECT COUNT(*) FROM ticket t JOIN sf_guard_user u ON t.to_id=u.id
             WHERE u.is_super_admin=1 AND t.text LIKE '%Local contact probe%'")->fetchColumn();
+    case 'source':
+        $query = $db->prepare('SELECT last_ref FROM widget WHERE id=?');
+        $query->execute([$params['widget']]);
+        return $query->fetchColumn();
+    case 'copy':
+        $query = $db->prepare('SELECT COUNT(*) FROM widget w JOIN widget source ON source.id=w.origin_widget_id
+            WHERE source.id=? AND w.petition_id=? AND w.user_id <=> source.user_id AND w.data_owner=source.data_owner AND LENGTH(w.email_validation_subject)=0');
+        $query->execute([$params['widget'], $params['destination']]);
+        return (int) $query->fetchColumn();
     case 'offset':
         $db->prepare("INSERT INTO petition_api_token(petition_id,name,token,created_at,updated_at)
             VALUES (?,'Probe',?,NOW(),NOW())")->execute([$params['petition'], bin2hex(random_bytes(32))]);

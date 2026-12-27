@@ -1,5 +1,4 @@
 const assert = require('node:assert/strict')
-const { randomUUID } = require('node:crypto')
 const { cases, login } = require('./ownership.cjs')
 const { exportFixtures, eligible, download, checkExport } = require('./export-helpers.cjs')
 
@@ -20,9 +19,8 @@ module.exports = async function increments(helpers, diagnostic = false) {
   const fixtures = await exportFixtures(helpers, diagnostic)
   const page = await login(helpers, 'manager', fixtures)
   const tests = [...cases(fixtures)].filter(t => t.actor === 'manager' && t.key === 'park')
-  const code = randomUUID()
   const target = fixtures.widgets.fern
-  const id = await job('referral', { code, email: target.email })
+  const { id, code } = await job('referral', { email: target.email })
   const histories = []
   for (const test of tests) {
     const label = test.subscriber ? 'Subscribers' : 'Participants'
