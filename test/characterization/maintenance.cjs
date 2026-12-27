@@ -39,7 +39,7 @@ module.exports = async ({ browser, session, create, serve, publicForm, job, repo
   await submit('retried')
   console.log('PROCESS_QUEUE')
   const before = await state()
-  assert.notEqual(before.rows.retried.id, start.rows.retried.id)
+  assert.equal(before.rows.retried.id, start.rows.retried.id)
   assert.equal(before.freshRetry, 1)
   for (const [label, row] of Object.entries(before.rows)) {
     assert.equal(row.status, 1)

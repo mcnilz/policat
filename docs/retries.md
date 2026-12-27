@@ -15,13 +15,13 @@ Run `./characterize.ps1 -Scenario retries` with the [local prerequisites](charac
 | Sign again with opt-in | C | 0 | No | Yes | 3 |
 | Open C, replay B then C | C | 1 | Yes | Yes | 3 |
 
-The form rejects the malformed inputs and the duplicate. Each accepted submission queues one confirmation. No click adds mail or uses quota with billing disabled. The public counter moves from zero to one, back to zero and finally to one after refresh. Administration hides pending rows and reports the pending total separately.
+The form rejects malformed inputs. An unchanged counted repeat returns normal success without sending mail. Each new request queues one confirmation. No click adds mail or uses quota with billing disabled. The public counter moves from zero to one, back to zero and finally to one after refresh. Administration hides pending rows and reports the pending total separately.
 
-Both rejected and successful links return HTTP 200. A replaced row's link shows a missing-data message. A current link renders the widget again even on replay. The [validation action](../apps/widget/modules/widget/actions/actions.class.php) gates the status change on a pending or unverified signing. Replays of the current link leave the observed state unchanged.
+Both rejected and successful links return HTTP 200. A replaced row's link shows a missing-data message. Only the first explicit approval renders the widget. The [validation action](../apps/widget/modules/widget/actions/actions.class.php) gates the status change on a pending or unverified signing. Replays of the current link leave the observed state unchanged.
 
 ## Later opt-in decision
 
-Commit `2e3e885` (#142) explicitly permits later subscription in [email validation](../lib/validator/ValidatorUniqueEmail.class.php) and replaces the previous signing in the [form](../lib/form/doctrine/PetitionSigningForm.class.php). That explains the temporary loss of a confirmed participant.
+Commit `2e3e885` (#142) explicitly permits later subscription in the former uniqueness validator and replaces the previous signing in the [form](../lib/form/doctrine/PetitionSigningForm.class.php). That explains the temporary loss of a confirmed participant.
 
 The maintainer confirmed that an already verified signing must remain counted even if the supporter never confirms the later opt-in. Only the new subscription needs confirmation. Keep the address out of [subscriber exports](export-characterization.md#subscriber-export-rule) until then. Check that the public and administrative counts stay at one through submission, confirmation and replay. In a separate run without confirmation, verify that [pending cleanup](maintenance-characterization.md) preserves the original signing.
 

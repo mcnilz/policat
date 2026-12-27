@@ -56,8 +56,8 @@ const submit = [
     def response = new groovy.json.JsonSlurper().parseText(text)
     assert !(response.extra instanceof Map && response.extra.containsKey('code'))
     if (vars.get('expected') == 'duplicate') {
-      assert response.isValid == false
-      assert response.errors.email.message.contains('already taken part')
+      assert response.isValid
+      assert response.errors.extra.code == 'confirmation'
     } else {
       assert response.isValid
     }

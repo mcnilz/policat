@@ -178,16 +178,12 @@ class widgetActions extends policatActions
 
         $ajax_response_form = $this->form;
         $this->form->bind($request->getPostParameter($this->form->getName()));
-        if ($this->form->isValid())
+        if ($this->form->isValid() && $this->form->saveParticipation())
         {
-          $this->form->save();
           if (sfConfig::get('sf_environment') === 'stress') // ONLY FOR STRESS TEST !!!
             $extra['code'] = $this->form->getObject()->getId() . '-' . $this->form->getObject()->getValidationData();
 
-          $search_table = PetitionSigningSearchTable::getInstance();
-          $search_table->savePetitionSigning($sign, false);
-
-          $con = $search_table->getConnection();
+          $con = PetitionSigningTable::getInstance()->getConnection();
           $ref = $this->form->getValue(Petition::FIELD_REF);
           if (!(strpos($ref, 'http://') === 0 || strpos($ref, 'http://') === 0)) {
             $ref = null;

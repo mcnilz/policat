@@ -15,8 +15,8 @@ if (!$state) {
 $query = $db->prepare('
     SELECT id, status, verified, subscribe, COALESCE(quota_emails, 0) AS charged,
            (quota_id IS NOT NULL OR quota_thank_you_id IS NOT NULL) AS quota
-    FROM petition_signing WHERE petition_id=? AND widget_id=? ORDER BY id');
-$query->execute($scope);
+    FROM petition_signing WHERE petition_id=? AND (? OR widget_id=?) ORDER BY id');
+$query->execute([$params['petition'], (int) !empty($params['allWidgets']), $params['widget']]);
 $state['rows'] = $query->fetchAll(PDO::FETCH_ASSOC);
 $keywords = $db->prepare('SELECT keyword FROM petition_signing_search WHERE id=?');
 foreach ($state['rows'] as &$row) {

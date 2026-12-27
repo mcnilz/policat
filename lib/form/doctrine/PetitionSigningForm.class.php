@@ -40,11 +40,6 @@ class PetitionSigningForm extends BasePetitionSigningForm {
 
     $this->setValidator(Petition::FIELD_REF, new sfValidatorString(array('required' => false)));
 
-    $this->mergePostValidator(new ValidatorUniqueEmail([], [
-      'petition_id' => $petition['id'],
-      ValidatorUniqueEmail::OPTION_IS_GEO => $petition->isGeoKind()
-    ]));
-
     foreach ($this->formfields as $formfield) {
       if (isset($this[$formfield])) {
         unset($this[$formfield]);
@@ -327,6 +322,73 @@ class PetitionSigningForm extends BasePetitionSigningForm {
 
     unset($values['id']);
     parent::doUpdateObject($values);
+  }
+
+  // A row lock alone cannot serialize two first submissions for a missing address.
+  public function saveParticipation() {
+    $con = $this->getConnection();
+    $petition = $this->getObject()->getPetition();
+    $email = strtolower(trim($this->getValue('email')));
+    $key = hash_hmac('sha256', 'participation:' . $petition->getId() . ':' . $email, PetitionSigning::getSecretHash());
+    $overlap = !$con->fetchOne('SELECT GET_LOCK(?, 0)', [$key]);
+    if ($overlap && !$con->fetchOne('SELECT GET_LOCK(?, 10)', [$key])) {
+      throw new RuntimeException('Participation temporarily busy');
+    }
+
+    try {
+      // Locate the candidate before opening the repeatable-read snapshot. Lock
+      // by primary key so unrelated new addresses do not share a gap lock.
+      $id = $con->fetchOne('SELECT id FROM petition_signing WHERE petition_id = ? AND email = ? LIMIT 1',
+        [$petition->getId(), $email]);
+      $con->beginTransaction();
+      try {
+        $changed = $this->recordParticipation($con, $petition, $id, $overlap);
+        if ($changed) {
+          PetitionSigningSearchTable::getInstance()->savePetitionSigning($this->getObject(), false);
+        }
+        $con->commit();
+        return $changed;
+      } catch (Throwable $e) {
+        $con->rollback();
+        throw $e;
+      }
+    } finally {
+      $con->fetchOne('SELECT RELEASE_LOCK(?)', [$key]);
+    }
+  }
+
+  private function unchanged($existing) {
+    foreach ($this->formfields as $field) {
+      if (in_array($field, ['email', 'ref', 'privacy', 'subscribe'], true)) {
+        continue;
+      }
+      if ((string) $existing->getField($field) !== (string) $this->getValue($field)) {
+        return false;
+      }
+    }
+    return (bool) $existing->getSubscribe() === (bool) $this->getValue('subscribe');
+  }
+
+  private function recordParticipation($con, $petition, $id, $overlap) {
+    $current = $id ? $con->fetchOne('SELECT status FROM petition_signing WHERE id = ? FOR UPDATE', [$id]) : false;
+    if ($current !== false && $current !== null && !$petition->isGeoKind()) {
+      $existing = PetitionSigningTable::getInstance()->find($id);
+      if ($current == PetitionSigning::STATUS_PENDING && $this->unchanged($existing)) {
+        if (!$overlap) {
+          UtilEmailValidation::send($existing);
+          $con->exec('UPDATE petition_signing SET updated_at = UTC_TIMESTAMP() WHERE id = ?', [$id]);
+        }
+        return false;
+      }
+      if ($current != PetitionSigning::STATUS_PENDING &&
+          !($current == PetitionSigning::STATUS_COUNTED && !$existing->getSubscribe() && $this->getValue('subscribe'))) {
+        $this->skip_validation = $petition->getValidationRequired() == Petition::VALIDATION_REQUIRED_YES_IF_SUBSCRIBE
+          && !$this->getValue('subscribe');
+        return false;
+      }
+    }
+    $this->save($con);
+    return !$this->no_mails;
   }
 
   protected function doSave($con = null) {
