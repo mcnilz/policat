@@ -6,12 +6,11 @@
   },
   "devDependencies": {
     "bootstrap": "4.3.1",
-    "jquery": "3.7.1",
-    "popper.js": "1.15.0",
     "clean-css": "5.3.3",
+    "jquery": "3.7.1",
+    "jquery-widget": "npm:jquery@4.1.0",
     "less": "4.9.1",
-    "uglify-js": "3.19.3",
-    "jquery-widget": "npm:jquery@4.1.0"
-  },
-  "dependencies": {}
+    "popper.js": "1.16.1",
+    "uglify-js": "3.19.3"
+  }
 }

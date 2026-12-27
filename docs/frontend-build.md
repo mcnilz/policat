@@ -100,3 +100,5 @@ The colors scenario saved and reopened the action swatch. Changing the action al
 ## 12 · Bootstrap and positioning
 
 Both active view configurations loaded Tether before Popper. There were no Tether calls. Bootstrap 4 dropdowns, tooltips and popovers require Popper. Remove Tether alone. Localization passed with identical captures. 7 direct + 19 transitive plus the standalone compiler.
+
+Retain Popper 1.16.1 for Bootstrap 4 positioning. The MIT package is deprecated but has no transitive dependencies. The locked version change preserved counts and the Chromium localization journey. npm audit reported no known findings.
