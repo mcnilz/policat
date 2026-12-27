@@ -80,6 +80,7 @@ class widgetActions extends policatActions
     $this->fetchWidget();
 
     $this->petition = $this->widget['Petition'];
+    $this->channels = SharingChannels::enabled($this->petition->getId());
     $this->petition_text = $this->widget['PetitionText'];
     $this->lang = $this->petition_text['language_id'];
     $this->getUser()->setCulture($this->lang);

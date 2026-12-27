@@ -286,6 +286,7 @@ class d_actionActions extends policatActions {
         $con->beginTransaction();
         try {
           $form->save();
+          SharingChannels::save($petition->getId(), $form->getValue('channels'));
           PetitionSigningTable::getInstance()->updatePetitionStatus($petition, $old_status);
 
           $con->commit();

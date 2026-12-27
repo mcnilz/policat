@@ -377,16 +377,25 @@ if (is_array($target_selectors)) {
                               </div>
                           </div>
                         <?php endif ?>
+                        <?php if (count($channels) || $petition->getShowEmbed() || $donate_url): ?>
                         <div class="share <?php echo $widget['share'] ? 'share-on-sign' : '' ?>">
                             <h2 class="label_color"><?php echo __('Tell your friends') ?></h2>
                             <div class="share-icons">
+                                <?php if (isset($channels["facebook"])): ?>
                                 <a href="https://www.facebook.com/sharer/sharer.php?u=" class="newwin sicon facebook" title="Facebook"><img class="no_load" alt="Facebook" src="/images_static/facebook-64.png" /></a>
+                                <?php endif ?>
+                                <?php if (isset($channels["whatsapp"])): ?>
                                 <a href="whatsapp://send?text=<?php echo rawurlencode($share_title . ' ') ?>" class="hideDesktop sicon whatsapp" title="WhatsApp"><img class="no_load" alt="WhatsApp" src="/images_static/whatsapp-64.png" /></a>
+                                <?php endif ?>
+                                <?php if (isset($channels["twitter"])): ?>
                                 <a href="https://twitter.com/share?text=<?php echo urlencode($share_title) ?>&amp;url=" class="newwin sicon twitter" title="Twitter"><img class="no_load" alt="Twitter" src="/images_static/twitter-64.png" /></a>
+                                <?php endif ?>
                                 <?php
+                                if (isset($channels["mailto"])):
                                 list($mail_subject, $mail_body) = UtilMail::tellyourmail($widget, $petition_text, 'UURRLLRREEFF', 'UURRLLMMOORREE');
                                 ?>
                                 <a href="mailto:?subject=<?php echo $mail_subject ?>&amp;body=<?php echo $mail_body ?>" class="sicon mailto" title="Email" target="_top"><img  class="no_load" alt="Email" src="/images_static/email-64.png" /></a>
+                                <?php endif ?>
                                 <?php if ($petition->getShowEmbed()): ?><a id="a-embed-this" class="sicon a-embed-this" title="<?php echo __('Embed this') ?>"><img class="no_load" alt="<?php echo __('Embed this') ?>" src="/images_static/code-64.png" /></a><?php endif ?>
                                 <?php if ($donate_url): ?>
                                 <?php if ($donate_direct): ?>
@@ -397,6 +406,7 @@ if (is_array($target_selectors)) {
                                 <?php endif ?>
                             </div>
                         </div>
+                        <?php endif ?>
                         <div class="donate">
                             <?php if ($donate_url && $donate_text): ?>
                               <h2 class="label_color"><?php echo __('Donate') ?></h2>

@@ -396,6 +396,14 @@ class EditPetitionForm extends PetitionFieldsForm {
     )));
     $this->setValidator('last_signings_country', new sfValidatorChoice(array('choices' => array(0, 1), 'required' => true)));
 
+    $available = SharingChannels::available();
+    $this->setWidget('channels', new sfWidgetFormChoice([
+        'choices' => $available, 'expanded' => true, 'multiple' => true, 'label' => 'Sharing channels'
+    ]));
+    $this->setValidator('channels', new sfValidatorChoice([
+        'choices' => array_keys($available), 'multiple' => true, 'required' => false, 'empty_value' => []
+    ]));
+    $this->setDefault('channels', array_keys(SharingChannels::enabled($this->getObject()->getId())));
     $this->setWidget('share', new sfWidgetFormChoice(array(
         'choices' => array(0 => 'no', 1 => 'yes'),
         'label' => 'Include share buttons underneath sign-button'

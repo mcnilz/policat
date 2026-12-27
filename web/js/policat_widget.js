@@ -314,8 +314,6 @@ $(document).ready(function($) {
 			$('#count').hide();
 
 		$('a.facebook, a.whatsapp, a.twitter, a.gplus').each(function() {
-			if ($(this).hasClass('twitter'))
-				$(this).attr('href', $(this).attr('href') + ref + '&amp;source=');
 			$(this).attr('href', $(this).attr('href') + encodeURIComponent(ref));
 		});
 

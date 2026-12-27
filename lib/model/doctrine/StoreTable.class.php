@@ -201,6 +201,17 @@ class StoreTable extends Doctrine_Table {
               ),
           )
       ),
+      'sharing' => [
+          'name' => 'Sharing',
+          'json' => SharingChannels::CENTRAL,
+          'fields' => [
+              'channels' => [
+                  'widget' => ['sfWidgetFormChoice', ['choices' => SharingChannels::LABELS, 'expanded' => true, 'multiple' => true]],
+                  'validator' => ['sfValidatorChoice', ['choices' => ['facebook', 'whatsapp', 'twitter', 'mailto'], 'multiple' => true, 'required' => false, 'empty_value' => []]],
+                  'help' => 'Choose the sharing channels available to organizers.',
+              ],
+          ],
+      ],
       'support' => array(
           'name' => 'Support',
           'fields' => array(

@@ -127,18 +127,19 @@ class Widget extends BaseWidget {
     return sfConfig::get('app_hashes_widget');
   }
 
-  public function getLastHash() {
+  public function getLastHash($includeSharing = false) {
+    $variant = $includeSharing ? ':' . implode(',', array_keys(SharingChannels::enabled($this->getPetitionId()))) : '';
     return self::calcLastHash($this->getId(), array(
           $this['object_version'],
           $this['Campaign']['object_version'],
           $this['Petition']['object_version'],
-          $this['PetitionText']['object_version']));
+          $this['PetitionText']['object_version']), $variant);
   }
 
-  public static function calcLastHash($id, $versions) {
+  public static function calcLastHash($id, $versions, $variant = '') {
     sort($versions);
     $last = end($versions);
-    $hash_of_style = substr(md5($last . self::getSecretHash()), 16);
+    $hash_of_style = substr(md5($last . $variant . self::getSecretHash()), 16);
     $hash_key = substr(md5($hash_of_style . self::getSecretHash() . $id), 16);
     return "$hash_of_style$hash_key";
   }
