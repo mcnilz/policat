@@ -23,6 +23,7 @@ class PetitionSigningTable extends Doctrine_Table {
   const LANGUAGE = 'language';
   const COUNTRY = 'country';
   const SUBSCRIBER = 'subscriber';
+  const OUTSTANDING_SUBSCRIPTIONS = 'outstanding_subscriptions';
   const STATUS = 'status';
   const WIDGET = 'widget';
   const USER = 'user';
@@ -226,7 +227,15 @@ class PetitionSigningTable extends Doctrine_Table {
 
   private function andQuerySubscriber($query, $user = null, $subscriber = true, $alias = 'ps') {
     if ($subscriber) {
-      $query->andWhere("$alias.subscribe = ?", PetitionSigning::SUBSCRIBE_YES);
+      if ($subscriber === self::OUTSTANDING_SUBSCRIPTIONS) {
+        $query->andWhereIn("$alias.status", [PetitionSigning::STATUS_PENDING, PetitionSigning::STATUS_COUNTED])
+          ->andWhere("($alias.subscribe = ? OR ($alias.subscribe = ? AND $alias.verified = ?))",
+            [PetitionSigning::SUBSCRIBE_PENDING, PetitionSigning::SUBSCRIBE_YES, PetitionSigning::VERIFIED_NO]);
+      } else {
+        $query->andWhere("$alias.status = ?", PetitionSigning::STATUS_COUNTED)
+          ->andWhere("$alias.subscribe = ?", PetitionSigning::SUBSCRIBE_YES)
+          ->andWhere("$alias.verified = ?", PetitionSigning::VERIFIED_YES);
+      }
 
       $widget_ids_sub_query = $query->copy()
         ->orderBy("$alias.widget_id")
@@ -334,7 +343,7 @@ class PetitionSigningTable extends Doctrine_Table {
   public function countSubscriberByWidget($widget, $min_date = null, $max_date = null, $timeToLive = 600, $refresh = false) {
     $widget_id = $widget instanceof Widget ? $widget->getId() : $widget;
     $query = $this->queryAll('ps')
-      ->where('ps.widget_id = ? AND ps.status = ? AND ps.subscribe = 1', array($widget_id, PetitionSigning::STATUS_COUNTED));
+      ->where('ps.widget_id = ? AND ps.status = ? AND ps.subscribe = 1 AND ps.verified = 1', array($widget_id, PetitionSigning::STATUS_COUNTED));
     $this->dateFilter($query, $min_date, $max_date, 'ps', 'created_at');
 
     if ($timeToLive)

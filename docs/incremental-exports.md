@@ -15,9 +15,9 @@ The North manager opens the Park action. The fixture uses an ordinary petition. 
 | Scope | First file | Immediately available | Next file after additions | Full at same cutoff |
 | --- | ---: | ---: | ---: | ---: |
 | Participants | 12 | 0 | 2 | 14 |
-| Subscribers | 2 | 0 | 1 | 3 |
+| Subscribers | 1 | 0 | 2 | 3 |
 
-The test takes participants first, then subscribers. After two synthetic verified opt-ins arrive, it takes subscribers first. Both additions are participants. Only the campaign-owned widget contributes to the manager's subscriber file. The other widget has its own data owner.
+The test takes participants first, then subscribers. After two synthetic verified opt-ins arrive and a previously waiting address is verified, it takes subscribers first. Both additions are participants. Only the campaign-owned widget contributes to the manager's subscriber file. The previously waiting address appears only in the second subscriber increment. The other widget has its own data owner.
 
 Each parsed increment must match its expected identities and multiplicities. Within each scope the combined files must have unique identities and match the full download without intervening signing changes. The test checks the displayed history counts independently. It covers sequential, single-page files. In the [Epic 2 baseline](characterization-baseline.md), strict participant creation returned HTTP 500, leaving all 12 available and the history empty. The SQL diagnostic was needed to compare both histories at that revision.
 

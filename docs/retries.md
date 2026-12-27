@@ -17,7 +17,7 @@ Run `./characterize.ps1 -Scenario retries` with the [local prerequisites](charac
 
 The form rejects malformed inputs. An unchanged counted repeat returns normal success without sending mail. Each new request queues one confirmation. No click adds mail or uses quota with billing disabled. The public counter reaches one and stays there throughout the new choice. Administration hides pending rows and reports the pending total separately.
 
-Both rejected and successful links return HTTP 200. A replaced row's link shows a missing-data message. Only the first explicit approval renders the widget. The [validation action](../apps/widget/modules/widget/actions/actions.class.php) gates the status change on a pending or unverified signing. Replays of the current link leave the observed state unchanged.
+Both rejected and successful links return HTTP 200. A replaced row's link shows a missing-data message. Only the first explicit approval renders the widget. The [validation action](../apps/widget/modules/widget/actions/actions.class.php) accepts pending participation, an unverified counted signing or a separately requested later choice. A verified signing can approve only the outstanding choice. Replays of the current link leave the observed state unchanged.
 
 ## Later opt-in decision
 

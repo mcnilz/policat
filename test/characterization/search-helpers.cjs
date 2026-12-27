@@ -16,7 +16,7 @@ async function search(page, { type, id, requested = false }, filters, number = 1
     const name = headers.indexOf('Name')
     return {
       count: Number(data.textContent.match(/Count:\s*(\d+)/)[1]),
-      pending: Number(data.textContent.match(/pending verification .*?:\s*(\d+)/)[1]),
+      pending: Number(data.textContent.match(/pending (?:verification|subscription) .*?:\s*(\d+)/)[1]),
       names: Array.from(data.querySelectorAll('tr[id]'), row => row.cells[name].textContent.trim()),
       subscriber: headers.includes('E-mail')
     }

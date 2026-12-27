@@ -6,7 +6,7 @@ Use the [functional test prerequisites](characterization.md) and run `./characte
 
 The maintainer corrected the earlier decision after reviewing the verification settings. An authorized subscriber export requires a counted signing, an opt-in and a verified email address in every mode. A signing can count immediately while the address remains unavailable. Exporting it before verification is a privacy bug.
 
-The [fixture filter](../test/characterization/export-helpers.cjs#L35) currently reproduces the bug. When fixing it, check full and incremental exports before and after confirmation, including an intervening download. An eligible address should first appear after verification, once in the next increment. Check campaign, action and widget ownership separately. Preserve participation counts.
+The [fixture filter](../test/characterization/export-helpers.cjs) requires verification. The current subscriber query also requires confirmed consent and restricts ownership. A counted signing with a later unconfirmed choice remains absent. Each widget in this fixture has one eligible subscriber. North has two campaign-owned subscribers and South has one. The increment scenario verifies a waiting address between downloads and checks the isolated newsletter handoff query. It checks bounce diagnostics with distinct values by column name.
 
 ## Historical fixture expectations
 

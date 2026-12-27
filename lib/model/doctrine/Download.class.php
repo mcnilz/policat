@@ -169,8 +169,8 @@ class Download extends BaseDownload {
         $cell[$used_fields['bounce_at']] = $petition_signing['bounce_at'];
         $cell[$used_fields['bounce_blocked']] = $petition_signing['bounce_blocked'];
         $cell[$used_fields['bounce_hard']] = $petition_signing['bounce_hard'];
-        $cell[$used_fields['bounce_error']] = $petition_signing['bounce_related_to'];
-        $cell[$used_fields['bounce_related_to']] = $petition_signing['bounce_error'];
+        $cell[$used_fields['bounce_error']] = $petition_signing['bounce_error'];
+        $cell[$used_fields['bounce_related_to']] = $petition_signing['bounce_related_to'];
       }
 
 

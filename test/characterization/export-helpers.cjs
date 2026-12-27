@@ -32,7 +32,7 @@ async function exportFixtures(helpers, diagnostic = false) {
 }
 
 function eligible({ records }, { rows, subscriber }) {
-  return records.filter(row => rows.includes(row.widget) && row.counted && (!subscriber || row.optIn))
+  return records.filter(row => rows.includes(row.widget) && row.counted && (!subscriber || (row.optIn && row.verified)))
 }
 
 // These synthetic forms have no multiline fields.
@@ -68,6 +68,10 @@ function checkExport(body, fixtures, subscriber, expected) {
     assert.equal(row.verified, fixture.verified ? 'yes' : 'no')
     assert.equal(row.email, subscriber ? fixture.email : undefined)
     if (!subscriber) assert(row.hash)
+    if (subscriber && fixture.bounceError) {
+      assert.equal(row.bounce_error, fixture.bounceError)
+      assert.equal(row.bounce_related_to, fixture.related)
+    }
   }
   if (!subscriber) assert(!body.includes('@example.test'))
   return actual

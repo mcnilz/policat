@@ -174,9 +174,14 @@ class SigningsDownloadForm extends policatFilterForm {
   }
 
   public function getPending() {
-    return PetitionSigningTable::getInstance()
-        ->query(array_merge($this->getMergedQueryOptions(), array(PetitionSigningTable::STATUS => PetitionSigning::STATUS_PENDING)))
-        ->count();
+    $options = $this->getMergedQueryOptions();
+    if ($this->getOption(self::OPTION_SUBSCRIBER)) {
+      $options[PetitionSigningTable::STATUS] = null;
+      $options[PetitionSigningTable::SUBSCRIBER] = PetitionSigningTable::OUTSTANDING_SUBSCRIPTIONS;
+    } else {
+      $options[PetitionSigningTable::STATUS] = PetitionSigning::STATUS_PENDING;
+    }
+    return PetitionSigningTable::getInstance()->query($options)->count();
   }
 
 }

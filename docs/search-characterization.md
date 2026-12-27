@@ -12,7 +12,7 @@ Verify that an unconfirmed opt-in appears only in the separate subscriber tally,
 
 The [export fixtures](export-characterization.md) supply 19 signings and the expected sets for 16 authorized routes. The normalized prefix matches all fixture names. The campaign data owners see 14 North participants and three North subscribers, or three South participants and two South subscribers. Each independent widget owner sees four participants and two subscribers. The limited member sees 12 Park participants even when requesting subscribers, without the email column.
 
-Counted unverified opt-ins appeared within each owner's subscriber scope. The pending opt-in stayed out of the rows. The historical search expectations need updating to enforce the decision above.
+Counted unverified opt-ins appeared within each owner's subscriber scope. The pending opt-in stayed out of the rows. Epic 6 now excludes those addresses. The subscriber view reports outstanding choices within the same ownership and search filters. Each widget has one eligible address in this fixture. The North campaign owner sees two and the South owner sees one.
 
 Adding 41 distinct campaign-owned verified opt-ins to Park yields pages of 20, 20 and one for the matching prefix and action in both views. The scenario checks every name exactly once across each set of pages, including the later pages with fast filter validation. The original filter still returns its 12 participants.
 

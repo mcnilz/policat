@@ -10,7 +10,7 @@ module.exports = async context => {
   const owner = await login(context, 'first', fixtures)
   const scope = [...cases(fixtures)].find(c => c.actor === 'first' && c.key === 'pine' && c.subscriber)
   const expected = eligible(fixtures, scope)
-  assert.equal(expected.length, 2)
+  assert.equal(expected.length, 1)
 
   return async (phase, operation) => {
     let active = true

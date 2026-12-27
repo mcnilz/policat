@@ -26,7 +26,7 @@ module.exports = async function increments(helpers, diagnostic = false) {
     const label = test.subscriber ? 'Subscribers' : 'Participants'
     const expected = eligible(fixtures, test)
     report(label + ' initial availability')
-    await checkHistory(page, test, test.subscriber ? 2 : 12, [])
+    await checkHistory(page, test, test.subscriber ? 1 : 12, [])
     const file = await download(page, test, { incremental: true })
     if (file.error) report(label + ' HTTP 500 during ' + file.error)
     assert.equal(file.error, undefined)
@@ -42,14 +42,19 @@ module.exports = async function increments(helpers, diagnostic = false) {
   // Reverse the order to check for interference in both directions.
   const extra = ['fern', 'pine'].map(widget => ({
     ...fixtures.widgets[widget], widget, name: 'Late' + widget, email: 'late' + widget + '@example.test',
-    counted: true, verified: true, optIn: true
+    counted: true, verified: true, optIn: true, bounceError: "Temporary failure", related: "newsletter"
   }))
   await job('export-fixtures', { ids: fixtures.ids, modes: {}, extra })
   fixtures.records.push(...extra)
+  const waiting = fixtures.records.find(row => row.email === 'fernwaiting@example.test')
+  const candidates = async confirm => job('newsletter-candidates', { id: fixtures.ids.actions.park, confirm })
+  assert.deepEqual(await candidates(false), ['Fixturefern', 'Latefern'])
+  assert.deepEqual(await candidates(true), ['Fixturefern', 'Fixturefernwaiting', 'Latefern'])
+  waiting.verified = true
   for (const { test, label, rows, counts } of histories.reverse()) {
-    const expected = eligible({ records: extra }, test)
+    const expected = eligible({ records: test.subscriber ? [...extra, waiting] : extra }, test)
     report(label + ' checking new rows')
-    await checkHistory(page, test, test.subscriber ? 1 : 2, counts)
+    await checkHistory(page, test, 2, counts)
     const file = await download(page, test, { incremental: true })
     if (file.error) report(label + ' HTTP 500 during ' + file.error)
     assert.equal(file.error, undefined)

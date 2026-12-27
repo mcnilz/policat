@@ -14,6 +14,7 @@ foreach ($params['extra'] as $row) {
         'petition_status' => Petition::STATUS_ACTIVE, 'language_id' => 'en', 'country' => 'DE',
         'status' => $row['counted'] ? PetitionSigning::STATUS_COUNTED : PetitionSigning::STATUS_PENDING,
         'subscribe' => (int) $row['optIn'], 'verified' => (int) $row['verified'],
+        'bounce_error' => $row['bounceError'] ?? null, 'bounce_related_to' => $row['related'] ?? null,
         'fullname' => $row['name'], 'email' => $row['email'],
     ]);
     $signing->save();

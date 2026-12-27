@@ -25,9 +25,13 @@ module.exports = async helpers => {
     const result = await search(sessions[actor], test, { s: 'fÍx' })
     assert.equal(result.subscriber, subscriber)
     assert.equal(result.count, expected.length)
+    if (subscriber) {
+      const outstanding = records.filter(row => test.rows.includes(row.widget) && row.optIn && !row.verified)
+      assert.equal(result.pending, outstanding.length)
+    }
     assert.deepEqual(result.names.sort(), expected.map(row => row.name).sort())
   }
-  report(tests.filter(test => test.rows.length).length + ' authorized routes matched, including counted unverified opt-ins')
+  report(tests.filter(test => test.rows.length).length + ' authorized routes matched, excluding unconfirmed opt-ins from subscriber lists')
   const extra = Array.from({ length: 41 }, (_, index) => ({
     ...records[0], name: 'Batch' + index, email: 'batch' + index + '@example.test'
   }))
