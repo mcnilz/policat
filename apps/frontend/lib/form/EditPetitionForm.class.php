@@ -288,7 +288,7 @@ class EditPetitionForm extends PetitionFieldsForm {
             'default' => $this->getObject()->getPledgeInfoColumnsComma(array_keys($info_columns)),
             'label' => 'Target data displayed in widget'
           ), array(
-            'class' => 'no-chosen select2sort',
+            'class' => 'plain-select select2sort',
             'data-tags' => json_encode($info_columns),
             'style' => 'width:220px',
             'data-maximumSelectionSize' => 2

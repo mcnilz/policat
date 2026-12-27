@@ -19,7 +19,7 @@ class d_widgetActions extends policatActions {
 
   public function executeIndex(sfWebRequest $request) {
     $this->getResponse()->setSlot('fluid', true);
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
   public function executePager(sfWebRequest $request) {
@@ -50,7 +50,7 @@ class d_widgetActions extends policatActions {
     $this->petition = $petition;
     $this->form = new NewWidgetLanguageForm(array(), array(NewWidgetLanguageForm::OPTION_PETITION => $petition));
 
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
   public function executeEdit(sfWebRequest $request) {
@@ -142,7 +142,7 @@ class d_widgetActions extends policatActions {
 
     $this->includeMarkdown();
     $this->includeHighlight();
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
   public function executeView(sfWebRequest $request) {

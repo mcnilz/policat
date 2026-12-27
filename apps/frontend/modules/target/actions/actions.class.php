@@ -90,7 +90,7 @@ class targetActions extends policatActions {
     $this->open_edit = $request->getGetParameter('e') ? true : false;
 
     $this->setTemplate('edit');
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
   public function executeEdit(sfWebRequest $request) {
@@ -160,7 +160,7 @@ class targetActions extends policatActions {
       }
     }
 
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
   public function executeContactPager(sfWebRequest $request) {
@@ -339,13 +339,11 @@ class targetActions extends policatActions {
       return $this->ajax()
           ->remove('#contact_form_' . $contact->getId())
           ->afterPartial('#contact_' . $contact->getId(), 'contact', array('form' => $form, 'route' => $route, 'route_params' => $route_params))
-          ->chosen('#contact_form_' . $contact->getId() . ' select', array('allow_single_deselect' => true))
           ->render();
     else
       return $this->ajax()
           ->remove('#contact_form_')
           ->afterPartial('#contacts tbody', 'contact', array('form' => $form, 'route' => $route, 'route_params' => $route_params))
-          ->chosen('#contact_form_ select', array('allow_single_deselect' => true))
           ->render();
   }
 
@@ -790,7 +788,7 @@ class targetActions extends policatActions {
     }
 
     return $this->ajax()
-        ->html('#target_selector_2', $html)->trigger('#target_selector_2', 'chosen:updated')
+        ->html('#target_selector_2', $html)
         ->render();
   }
 

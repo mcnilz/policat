@@ -235,11 +235,10 @@ class policatActions extends sfActions {
     }
   }
 
-  public function includeChosen() {
+  public function includeSelectFilter() {
     $response = $this->getResponse();
     if ($response instanceof sfWebResponse) {
-      $response->addStylesheet('dist/chosen.min.css', 'last');
-      $response->addJavascript('dist/chosen.jquery.min.js', 'last');
+      $response->addJavascript('dist/select-filter.js', 'last');
     }
   }
 

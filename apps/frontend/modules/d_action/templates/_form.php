@@ -19,7 +19,7 @@
         </div>
         <div class="col-md-9">
             <div class="tab-content popovers_left" id="v-pills-tabContent">
-                <fieldset class="tab-pane fade show active tab-pane active show-before-chosen-init" id="sec1">
+                <fieldset class="tab-pane fade show active tab-pane active" id="sec1">
                     <legend>Basic settings</legend>
                     <div class="control-group">
                         <label class="control-label">
@@ -36,7 +36,7 @@
                     </fieldset>
                     <?php echo $form->renderRows('*label_mode', 'read_more_url') ?>
                 </fieldset>
-                <fieldset class="tab-pane show-before-chosen-init" id="sec2">
+                <fieldset class="tab-pane" id="sec2">
                     <legend>Sign-up data</legend>
                     <p class="alert alert-danger">If you make changes here for a running action you may lose data if you remove fields.</p>
                     <div class="global_error">
@@ -44,20 +44,20 @@
                     </div>
                     <?php echo $form->renderRows('titletype', 'nametype', 'with_address', 'with_country', 'default_country', 'country_collection_id', 'with_comments', 'with_extra1', 'with_extra2', 'with_extra3', 'policy_checkbox', 'subscribe_default') ?>
                 </fieldset>
-                <fieldset class="tab-pane show-before-chosen-init" id="sec3">
+                <fieldset class="tab-pane" id="sec3">
                     <legend>Emails</legend>
                     <?php echo $form->renderRows('from_name', 'from_email') ?>
                     <?php echo $form->renderRows('*validation_required', 'landing_url', 'thank_you_email', 'email_button_color') ?>
                 </fieldset>
-                <fieldset class="tab-pane show-before-chosen-init" id="sec4">
+                <fieldset class="tab-pane" id="sec4">
                     <legend>Donations (optional)</legend>
                     <?php echo $form->renderRows('donate_url', 'donate_widget_edit') ?>
                 </fieldset>
-                <fieldset class="tab-pane show-before-chosen-init" id="sec5">
+                <fieldset class="tab-pane" id="sec5">
                     <legend>Promote your e-action</legend>
                     <?php echo $form->renderRows('homepage', 'twitter_tags') ?>
                 </fieldset>
-                <fieldset class="tab-pane show-before-chosen-init" id="sec6">
+                <fieldset class="tab-pane" id="sec6">
                     <legend>Widgets</legend>
                     <?php echo $form->renderRows('show_email_counter*', 'widget_individualise', 'themeId', 'style_font_family') ?>
                     <div class="row">
@@ -69,18 +69,18 @@
                         </div>
                     </div>
                     <?php echo $form->renderRows('share', 'show_embed', 'key_visual', 'show_target', 'show_keyvisual', 'last_signings') ?>
-                    <div id="last-signings-options" class="show-before-chosen-init">
+                    <div id="last-signings-options">
                         <?php echo $form->renderRows('last_signings_city', 'last_signings_country') ?>
                     </div>
                 </fieldset>
                 <?php if ($petition->getKind() == Petition::KIND_PLEDGE): ?>
-                  <fieldset class="tab-pane show-before-chosen-init" id="sec7">
+                  <fieldset class="tab-pane" id="sec7">
                       <legend>Pledge Settings</legend>
                       <?php echo $form->renderRows('pledge_with_comments', 'pledge_header_visual', 'pledge_key_visual', 'pledge_background_color', 'pledge_color', 'pledge_head_color', 'pledge_font', 'pledge_info_columns_comma', 'pledge_sort_column', 'digest_enabled') ?>
                   </fieldset>
                 <?php endif ?>
                 <?php if (isset($form['privacy_policy_by_widget_data_owner'])): ?>
-                  <fieldset class="tab-pane show-before-chosen-init" id="sec8">
+                  <fieldset class="tab-pane" id="sec8">
                       <legend>Data protection officer settings</legend>
                       <?php echo $form->renderRows('*privacy_policy_by_widget_data_owner') ?>
                   </fieldset>

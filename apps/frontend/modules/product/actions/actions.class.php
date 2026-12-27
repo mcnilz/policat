@@ -47,7 +47,7 @@ class productActions extends policatActions {
       }
     }
 
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
   public function executeDelete(sfWebRequest $request) {

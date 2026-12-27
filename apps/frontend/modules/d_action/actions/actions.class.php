@@ -18,7 +18,7 @@ class d_actionActions extends policatActions {
 
   public function executeIndex(sfWebRequest $request) {
     $this->getResponse()->setSlot('fluid', true);
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
   public function executeByCampaign(sfWebRequest $request) {
@@ -32,7 +32,6 @@ class d_actionActions extends policatActions {
       return $this->ajax()
           ->empty_($target)
           ->append($target, '<option value="">select action</option>')
-          ->trigger($target, 'chosen:updated')
           ->render();
     }
 
@@ -57,7 +56,7 @@ class d_actionActions extends policatActions {
       $this->ajax()->append($target, sprintf('<option value="%s">%s</option>', $petition->getId(), htmlentities($petition->getName(), ENT_COMPAT, 'UTF-8')));
     }
 
-    return $this->ajax()->trigger($target, 'chosen:updated')->render();
+    return $this->ajax()->render();
   }
 
   public function executePager(sfWebRequest $request) {
@@ -240,7 +239,7 @@ class d_actionActions extends policatActions {
       }
     }
 
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
   public function executeOverview(sfWebRequest $request) {
@@ -317,7 +316,7 @@ class d_actionActions extends policatActions {
     }
 
     $this->form = $form;
-    $this->includeChosen();
+    $this->includeSelectFilter();
     $this->includeJsColor();
     $this->includeSelect2();
   }
@@ -396,8 +395,8 @@ class d_actionActions extends policatActions {
     }
 
     return $this->ajax()
-        ->html('#edit_petition_target_target_selector_1', $html)->trigger('#edit_petition_target_target_selector_1', 'chosen:updated')
-        ->html('#edit_petition_target_target_selector_2', $html)->trigger('#edit_petition_target_target_selector_2', 'chosen:updated')
+        ->html('#edit_petition_target_target_selector_1', $html)
+        ->html('#edit_petition_target_target_selector_2', $html)
         ->remove('#edit, #edit-btn')
         ->show('#edit-btn-save')
         ->render();
@@ -544,7 +543,7 @@ class d_actionActions extends policatActions {
 
     $this->includeMarkdown();
     $this->includeHighlight();
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
   public function executeTranslationDefaultText(sfWebRequest $request) {
@@ -608,7 +607,6 @@ class d_actionActions extends policatActions {
       }
     }
 
-    $this->ajax()->trigger('#' . $form_name . '_language_id', 'chosen:updated');
 
     return $this->ajax()->render();
   }
@@ -643,7 +641,7 @@ class d_actionActions extends policatActions {
 
     $this->petition = $petition;
 
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
   // public function executeSpf(sfWebRequest $request) {

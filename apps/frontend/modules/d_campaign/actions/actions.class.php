@@ -113,7 +113,7 @@ class d_campaignActions extends policatActions {
     $this->hasResign = TicketTable::getInstance()->queryResignTicketForCampaign($campaign)->fetchOne();
     $this->billingEnabled = $billingEnabled;
 
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
   public function executeEditMembers(sfWebRequest $request) {
@@ -403,7 +403,7 @@ class d_campaignActions extends policatActions {
     $route_params = $this->getRoute()->getParameters();
     $this->subscriptions = isset($route_params['type']) && $route_params['type'] === 'email';
 
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
   public function executePrivacyList(sfWebRequest $request) {

@@ -102,7 +102,7 @@ class accountActions extends policatActions {
       }
     }
 
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
   public function executeRegisterValidation(sfWebRequest $request) {
@@ -265,7 +265,7 @@ class accountActions extends policatActions {
       }
     }
 
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
   public function executeUnblock(sfWebRequest $request) {

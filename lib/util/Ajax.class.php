@@ -126,10 +126,6 @@ class Ajax {
     return $this->j0('empty', $selector);
   }
 
-  public function chosen($selector, $options = array()) {
-    return $this->j('chosen', $selector, $options);
-  }
-
   public function select2($selector, $options = array()) {
     return $this->j('select2', $selector, $options);
   }

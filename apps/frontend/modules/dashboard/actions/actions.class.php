@@ -27,7 +27,7 @@ class dashboardActions extends policatActions {
         $this->forward('sfGuardAuth', 'signin');
     }
 
-    $this->includeChosen();
+    $this->includeSelectFilter();
     $this->no_campaign = $request->getGetParameter('no_campaign', 0) ? true : false;
   }
 

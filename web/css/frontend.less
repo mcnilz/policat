@@ -44,10 +44,6 @@ footer.footer {
   }
 }
 
-.show-before-chosen-init {
-	display: block !important;
-}
-
 a, button {
   &.btn-primary,
   &.btn-secondary,
@@ -98,55 +94,6 @@ textarea.markdown {
 ul.checkbox_list {
   list-style-type: none;
   padding: 0;
-}
-
-select.form-control {
-  + .chosen-container {
-    width: 100% !important;
-
-    .chosen-single {
-      height: 40px;
-      background: #fff;
-      border-radius: .2rem;
-      border-color: #ced4da;
-
-      span {
-        height: 40px;
-        line-height: 38px;
-        font-size: 1rem;
-      }
-
-      div b {
-        background-position: 0 10px;
-      }
-
-      abbr {
-        top: 14px;
-      }
-    }
-
-    .chosen-results li.highlighted {
-      background: #007bff;
-    }
-  }
-
-  &.form-control-sm {
-    + .chosen-container {
-      .chosen-single {
-        height: 30px;
-
-        span {
-          height: 29px;
-          line-height: 30px;
-          font-size: .875rem;
-        }
-
-        div b {
-          background-position: 0 5px;
-        }
-      }
-    }
-  }
 }
 
 .form-control {

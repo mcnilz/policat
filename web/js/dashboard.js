@@ -145,14 +145,6 @@ var tryEdits = function (prefix) {
 	} catch (e) {
 	}
 
-	if ($.fn.chosen != undefined) {
-		try {
-			$(prefix + 'select:not(.no-chosen)').chosen({'allow_single_deselect': true});
-		} catch (e) {
-		}
-
-		$('.show-before-chosen-init').removeClass('show-before-chosen-init');
-	}
 	if ($.fn.select2 != undefined) {
 		try {
 			$(prefix + 'select.select2').select2();
@@ -198,11 +190,7 @@ var tryEdits = function (prefix) {
 		} else if (!$this.hasClass('popover_left') && $this.hasClass('large')) {
 			placement = 'top';
 		}
-		if (!$this.next().hasClass('chosen-container')) {
-			$this.popover({trigger: trigger, placement: placement});
-		} else {
-			$('input', $this.next('div')).popover({trigger: trigger, content: $this.attr('data-content'), placement: placement});
-		}
+		$this.popover({trigger: trigger, placement: placement});
 	});
 
 	$(prefix + '.add_tooltip').tooltip();
@@ -464,11 +452,7 @@ $(function ($) {
 		var form = $(this).parents('form');
 		$('select', form).val('');
 		$('input', form).val('');
-		if ($.fn.chosen != undefined)
-			try {
-				$('select', form).trigger("chosen:updated");
-			} catch (e) {
-			}
+		$('input[type=search]', form).trigger('input');
 	});
 
 	$('select.select-update').change(function () {
@@ -486,7 +470,7 @@ $(function ($) {
 				extra_data: {id: $(this).val(), target: $(this).attr('data-update-target')},
 				success: function () {
 					if ($(target).attr('data-refresh'))
-						$(target).val($(target).attr('data-refresh')).trigger("chosen:updated");
+						$(target).val($(target).attr('data-refresh'));
 				}
 			});
 		}
@@ -520,7 +504,7 @@ $(function ($) {
 			} else {
 				target_selector_2.prop('disabled', true);
 			}
-			target_selector_2.trigger("chosen:updated");
+
 		});
 
 		target_selector_1.change();

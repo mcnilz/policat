@@ -64,3 +64,9 @@ The signing template preloads and loads jquery-widget.min.js in the frame only. 
 Replace the misleading 3.1 filename (3.4.1 bytes) with jquery-dashboard.min.js. Both active views load jQuery 3.7.1 before Tether, Popper, Bootstrap and frontend.js. This MIT registry pin has no transitive dependencies. Bootstrap 4 requires jQuery below 4. Treat the 2023 release as transitional until Bootstrap and dependent plugins are replaced. Adoption figures in 01 cover the project across versions. Leave the widget on its own 4.1.0 entry point. Counts remain 12 direct + 68 transitive plus three archives and the compiler. Audit dropped to five moderate, two high and one critical.
 
 Run localization and pledge-response through characterize.ps1. The first opens and saves the translated action, reopens it and checks the main text preview. All four PNGs matched. The second uses a temporary synthetic contact to submit Yes and verifies the persisted pledge after reloading. The active layout is bootstrap4. The dashboard.php template has no configured route, so the legacy layout was not exercised. Recheck if it becomes reachable.
+
+## 07 · Native selects
+
+Account, country, action, campaign, widget, dashboard, product, target and tax pages requested Chosen. Keep native controls and add a local substring filter for lists with at least ten options. Enter selects the first match, Escape clears the filter and the native empty option clears a selection. The translation status, new widget language and widget follow controls stay plain. Keep Select2 fields separate. Dynamic contact forms and dependent lists use DOM updates.
+
+Removing Chosen, its sprites and styles leaves 11 direct + 68 transitive, three browser archives and the compiler. Audit remains five moderate, two high and one critical. No replacement package. The localized workflow selects Deutsch by keyboard and reopens the saved translation. Native dropdowns intentionally replace the old styled dropdowns.

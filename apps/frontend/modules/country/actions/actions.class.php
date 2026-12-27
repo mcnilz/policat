@@ -45,7 +45,7 @@ class countryActions extends policatActions {
         return $this->ajax()->form($this->form)->render();
     }
 
-    $this->includeChosen();
+    $this->includeSelectFilter();
   }
 
 }

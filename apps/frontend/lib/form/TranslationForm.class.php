@@ -169,7 +169,7 @@ class TranslationForm extends BasePetitionTextForm {
 
     $possible_statuses_show = PetitionText::calcStatusShow($possible_statuses);
 
-    $this->setWidget('status', new sfWidgetFormChoice(array('choices' => $possible_statuses_show), array('class' => 'no-chosen form-control')));
+    $this->setWidget('status', new sfWidgetFormChoice(array('choices' => $possible_statuses_show), array('class' => 'plain-select form-control')));
     $this->setValidator('status', new sfValidatorChoice(array('choices' => $possible_statuses, 'required' => true)));
 
     if ($petition_text->getLanguageId() === null) {
