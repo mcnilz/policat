@@ -16,6 +16,7 @@ class policatSendEmailsTask extends sfBaseTask {
    */
   protected function configure() {
     $this->addOptions(array(
+        new sfCommandOption('status', null, sfCommandOption::PARAMETER_NONE, 'Report aggregate delivery outcomes without sending'),
         new sfCommandOption('application', null, sfCommandOption::PARAMETER_OPTIONAL, 'The application name', 'frontend'),
         new sfCommandOption('env', null, sfCommandOption::PARAMETER_REQUIRED, 'The environment', 'prod'),
         new sfCommandOption('message-limit', null, sfCommandOption::PARAMETER_OPTIONAL, 'The maximum number of messages to send', 100),
@@ -34,6 +35,10 @@ class policatSendEmailsTask extends sfBaseTask {
   protected function execute($arguments = array(), $options = array()) {
     sfContext::createInstance($this->configuration);
 
+    if ($options['status']) {
+      $this->reportStatus();
+      return;
+    }
     $spool = $this->getMailer()->getSpool();
     $spool->setMessageLimit($options['message-limit']);
     $spool->setTimeLimit($options['time-limit']);
@@ -41,11 +46,6 @@ class policatSendEmailsTask extends sfBaseTask {
     $start_time = time();
 
     $last_time = $start_time + $options['time-limit'] * ($options['repeats'] - 1);
-    $lock_time = $start_time + $options['time-limit'] * $options['repeats'];
-    if (!$this->lock($lock_time)) {
-      return;
-    }
-
     $i = 0;
     $sum = 0;
     do {
@@ -77,39 +77,14 @@ class policatSendEmailsTask extends sfBaseTask {
       $this->logSection('emails', sprintf('No emails sent.'));
     }
 
-    $this->lock(false);
   }
 
-  private function lock($until) {
-    $lockFile = sfConfig::get('sf_data_dir') . '/send-emails.lck';
-
-    if ($until) {
-      if (file_exists($lockFile)) {
-        $time = file_get_contents($lockFile);
-        if ($time === false) {
-            $this->logSection('emails', sprintf('can not read lock file %s', $lockFile));
-        }
-        $time = (int) $time;
-        if (time() < $time) {
-          $this->logSection('emails', sprintf('can not get lock (locked until %s)', $time));
-          return false;
-        }
+  private function reportStatus() {
+    $pdo = Doctrine_Manager::connection()->getDbh();
+    foreach ($pdo->query('SELECT outcome, COUNT(*) AS total FROM mail_message GROUP BY outcome') as $row) {
+      if (in_array($row['outcome'], ['ready', 'temporary', 'permanent', 'exhausted', 'uncertain'], true)) {
+        $this->logSection('emails', sprintf('%s: %d', $row['outcome'], $row['total']));
       }
-      $written = file_put_contents($lockFile, $until);
-      if ($written === false) {
-        $this->logSection('emails', sprintf('can not write lock file %s', $lockFile));
-        return false;
-      }
-      return true;
-    } else {
-      if (file_exists($lockFile)) {
-        if (!unlink($lockFile)) {
-          $this->logSection('emails', sprintf('can not delete lock file %s', $lockFile));
-        }
-      }
-
-      return null;
     }
   }
-
 }

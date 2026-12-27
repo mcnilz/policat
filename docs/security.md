@@ -53,14 +53,16 @@ Counting, verification and subscription are independent. `PetitionSigningTable::
 ## Time and failure behavior
 
 - Every 20 minutes cron runs deletion then recall, each limited to 1,000 pending signings. `queryPendingSignings` defaults to one reminder after three days since **update**, with `mailed_at` null. Recall records that timestamp. `queryPendingSigningsSinceCreation` selects pending rows older than fourteen days since **creation** and deletion increments a petition counter. Counted signings have [separate opt-in deadlines](maintenance-characterization.md#agreed-maintenance-rules). The jobs lock and recheck each candidate, then process outstanding choices within the remaining batch limit. These jobs do not establish token expiry.
-- The factory examples now select the spool explicitly. The spool serializes Swift messages into `MailMessage` via `messagePlain`. `policat:send-emails` runs every minute with a timestamp file lock, 100-message and five-second limits per flush and 11 repeats configured. These repeats poll the queue. The [spool](../lib/mailer/policatDoctrineSpool.class.php#L107) deletes before sending and catches delivery exceptions without requeueing. The historical reason for deleting first is unknown.
+- The factory examples now select the spool explicitly. The spool serializes Swift messages into `MailMessage` via `messagePlain`. `policat:send-emails` runs every minute with 100-message and five-second limits per flush and 11 repeats configured. Each poll selects due work by deadline and ID. The [spool](../lib/mailer/policatDoctrineSpool.class.php) conditionally claims the current attempt in MySQL immediately before transport.
 - `crontab` also schedules geo processing, digest and open actions every ten minutes, OpenECI every five, and scheduling, quotas, mail export and 24-hour totals hourly. Search and email hash maintenance tasks exist outside that schedule.
 
 ## Mail retry decision
 
 Keep the database queue and cron worker. After the initial attempt, retry temporary failures at most five times. Wait 1, 5, 15, 60 and 240 minutes respectively after each failed attempt. Remove the queued message on transport acceptance. Record permanent rejection or exhaustion of all five retries as a visible terminal failure.
 
-Recover interrupted work without letting concurrent workers send the same message. If transport acceptance is uncertain, flag the outcome separately and avoid blind resends. Apply [mail cancellation rules](withdrawal.md#mail-cancellation-decision) before retries. Test refusal, recovery, cancellation, overlap and uncertain acceptance with an isolated local transport.
+Run `php symfony policat:send-emails --status` to see aggregate outcomes without dispatch. Ready and temporary rows have a due time. Polling before that time consumes no attempt. Permanent and exhausted rows have no deadline. The worker stores uncertain before calling send. This includes in-flight mail, partial acceptance and interrupted sends. Check whether a worker is still running and reconcile with the local transport before any manual recovery. A process exit before claiming leaves work available. After a claim the queue cannot prove non-acceptance from a missing response. Accepted rows are removed. A definite SMTP 4xx or connection refusal can be retried, a 5xx rejection ends delivery. See the [mail recovery scenario](../test/characterization/mail-recovery.cjs). Treat retained message contents as private.
+
+[Cancellation on withdrawal](withdrawal.md#mail-cancellation-decision) requires a separate check before dispatch.
 
 ## Required safeguards before exposure
 

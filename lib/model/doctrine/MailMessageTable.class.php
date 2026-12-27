@@ -4,7 +4,7 @@ class MailMessageTable extends Doctrine_Table
 {
   public function getSpooledMessages()
   {
-    return $this->createQuery('m')->orderBy('id')->andWhere('id > 0'); // id > 0 makes index range scan
+    return $this->createQuery('m')->where('m.due_at <= ?', time())->orderBy('m.due_at, m.id');
   }
 
 }

@@ -80,49 +80,91 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
     $object->free(true);
   }
 
-  /**
-   * Sends messages using the given transport instance.
-   *
-   * @param Swift_Transport $transport         A transport instance
-   * @param string[]        &$failedRecipients An array of failures by-reference
-   *
-   * @return int The number of sent emails
-   */
+  private const RETRY_SECONDS = [60, 300, 900, 3600, 14400];
+  private $responses;
+
   public function flushQueue(Swift_Transport $transport, &$failedRecipients = null)
   {
     $table = Doctrine_Core::getTable($this->model);
-    $objects = $table->{$this->method}()->limit($this->getMessageLimit())->execute();
-
-    if (!$transport->isStarted())
-    {
-      $transport->start();
+    $pdo = $table->getConnection()->getDbh();
+    $started = time();
+    $messages = $table->{$this->method}()->limit($this->getMessageLimit())->execute();
+    if (!$this->responses || $this->responses->transport !== $transport) {
+      $this->responses = new MailResponses($transport);
+      $transport->registerPlugin($this->responses);
     }
 
     $count = 0;
-    $time = time();
     $lifetimes = [];
-    foreach ($objects as $object)
-    {
-      $message = unserialize($object->{$this->column});
-
-      SupporterLink::dispatch($message, time(), $lifetimes);
-      $object->delete();
-
-      try
-      {
-        $count += $transport->send($message, $failedRecipients);
-      }
-      catch (Exception $e)
-      {
-        // TODO: What to do with errors?
-      }
-
-      if ($this->getTimeLimit() && (time() - $time) >= $this->getTimeLimit())
-      {
+    foreach ($messages as $row) {
+      if ($this->getTimeLimit() && time() - $started >= $this->getTimeLimit()) {
         break;
       }
-    }
+      $id = $row->getId();
+      $attempt = $row->getAttempts() + 1;
+      $message = unserialize($row->{$this->column});
+      SupporterLink::dispatch($message, time(), $lifetimes);
+      $this->responses->reset();
+      try {
+        if (!$transport->isStarted()) {
+          $transport->start();
+        }
+      } catch (Swift_TransportException $error) {
+        // No envelope was submitted. A connection failure can safely be retried.
+        if ($this->claim($pdo, $id, $attempt)) {
+          $this->failure($pdo, $id, $attempt, $error->getCode() ?: 421);
+        }
+        continue;
+      }
 
+      // Persist uncertainty before crossing the transport boundary. A competing
+      // worker with a stale snapshot cannot claim a later attempt.
+      if (!$this->claim($pdo, $id, $attempt)) {
+        continue;
+      }
+      $failed = [];
+      try {
+        $sent = $transport->send($message, $failed);
+      } catch (Swift_TransportException $error) {
+        $this->failure($pdo, $id, $attempt, $error->getCode());
+        try {
+          $transport->stop();
+        } catch (Swift_TransportException $ignored) {
+          // A disconnect cannot change the delivery outcome.
+        }
+        continue;
+      }
+      $count += $sent;
+      if ($failed) {
+        $failedRecipients = array_merge((array) $failedRecipients, $failed);
+      }
+      if ($sent > 0 && !$failed) {
+        $pdo->prepare('DELETE FROM mail_message WHERE id = ?')->execute([$id]);
+      } elseif (!$sent) {
+        $this->failure($pdo, $id, $attempt, $this->responses->code());
+      }
+      // Partial acceptance stays uncertain. Retrying the whole envelope could
+      // duplicate deliveries to recipients who already accepted it.
+    }
+    $messages->free();
     return $count;
+  }
+
+  private function claim(PDO $pdo, $id, $attempt) {
+    $claim = $pdo->prepare("UPDATE mail_message SET outcome = 'uncertain', due_at = NULL,
+        attempts = attempts + 1, updated_at = UTC_TIMESTAMP()
+        WHERE id = ? AND attempts = ? AND due_at <= UNIX_TIMESTAMP()");
+    $claim->execute([$id, $attempt - 1]);
+    return $claim->rowCount() === 1;
+  }
+
+  private function failure(PDO $pdo, $id, $attempt, $code) {
+    if ($code < 400 || $code >= 600) {
+      return;
+    }
+    $delay = $code < 500 ? (self::RETRY_SECONDS[$attempt - 1] ?? null) : null;
+    $outcome = $code >= 500 ? 'permanent' : ($delay ? 'temporary' : 'exhausted');
+    $pdo->prepare('UPDATE mail_message SET outcome = ?, due_at = UNIX_TIMESTAMP() + ?,
+        updated_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$outcome, $delay, $id]);
   }
 }

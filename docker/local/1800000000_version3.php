@@ -1,6 +1,6 @@
 <?php
 // Installed only in the disposable database check.
-class Version2 extends Doctrine_Migration_Base
+class Version3 extends Doctrine_Migration_Base
 {
     public function up()
     {

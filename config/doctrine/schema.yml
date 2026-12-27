@@ -79,6 +79,11 @@ MailMessage:
   actAs: [ Timestampable ]
   columns:
     message: { type: clob, notnull: true }
+    attempts: { type: integer(2), notnull: true, default: 0 }
+    outcome: { type: string(16), notnull: true, default: ready }
+    due_at: { type: integer(8), default: 0 }
+  indexes:
+    mail_due: { fields: [due_at, id] }
 
 QueryCache:
   options:
