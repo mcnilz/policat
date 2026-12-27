@@ -17,28 +17,6 @@ class myUser extends sfGuardSecurityUser {
   const SESSION_WIDGETVAL_ON = 'widgetval_on';
   const SESSION_LAST_PERMISSION_CHECK = 'last_perm_check';
   const SESSION_LAST_ATHENTICATED_CHECK = 'last_auth_check';
-  const SESSION_LAST_CAPTCHA = 'last_captcha';
-
-  /**
-   * User is human when authorized or captcha was resolved 15 minutes ago.
-   * 
-   * @return boolean 
-   */
-  public function human() {
-    if ($this->isAuthenticated()) {
-      return true;
-    }
-
-    if (!sfConfig::get('app_recaptcha_public')) {
-      // recaptcha disabled
-      return true;
-    }
-
-    $last_captcha = $this->getAttribute(self::SESSION_LAST_CAPTCHA);
-
-    return $last_captcha && ($last_captcha + 60 * 15 > time());
-  }
-
   public function getUserId() {
     return $this->getGuardUser()->getId();
   }
@@ -53,23 +31,6 @@ class myUser extends sfGuardSecurityUser {
           self::CREDENTIAL_ADMIN,
           self::CREDENTIAL_SYSTEM
         ), false));
-  }
-
-  public function initialize(sfEventDispatcher $dispatcher, sfStorage $storage, $options = array()) {
-    parent::initialize($dispatcher, $storage, $options);
-
-    if ($this->user === null && $storage instanceof policatSessionStorage && !$this->human() && !$this->getAttribute(self::SESSION_WIDGETVAL_ON)) {
-      // if user is not logged in or session is needed for other stuff forget the session cookie for better caching
-
-      $request = sfContext::getInstance()->getRequest();
-      if ($request instanceof sfWebRequest) {
-        if ($request->isMethod('post')) {
-          return; // never drop session on POST request
-        }
-      }
-
-      $storage->dropSession();
-    }
   }
 
   public function signIn($user, $remember = false, $con = null) {

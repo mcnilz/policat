@@ -37,12 +37,12 @@
             </div>
             <div class="modal-body">
                 <?php echo $registerForm ?>
-                <fieldset><div class="control-group"><div class="controls"><?php include_partial('account/captcha') ?></div></div></fieldset>
+                <fieldset><div class="control-group"><div class="controls registration-check"></div></div></fieldset>
                 <div class="register-success"></div>
             </div>
             <div class="modal-footer">
                 <a class="btn login-register-switch">Cancel</a>
-                <button class="btn btn-primary disable-on-captcha" type="submit">Register</button>
+                <button class="btn btn-primary" type="submit">Register</button>
             </div>
         </form>
       <?php endif ?>

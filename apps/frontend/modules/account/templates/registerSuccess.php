@@ -26,12 +26,12 @@
                       </div>
                   </fieldset>
                 <?php endif ?>
-                <fieldset><div class="control-group"><div class="controls"><?php include_partial('account/captcha', array('onLoad' => true)) ?></div></div></fieldset>
+                <fieldset><div class="control-group"><div class="controls registration-check"><?php include_partial('account/captcha') ?></div></div></fieldset>
             </div>
             <fieldset><div class="control-group"><div class="controls"><div class="register-success"></div></div></div></fieldset>
         </div>
         <div class="form-actions">
-            <button class="btn btn-primary disable-on-captcha" type="submit">Register</button>
+            <button class="btn btn-primary" type="submit">Register</button>
             <a class="btn btn-secondary" href="<?php echo url_for('homepage') ?>">Cancel</a>
         </div>
     </form>

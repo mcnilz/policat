@@ -18,7 +18,7 @@ The target is a self-hosted open-source platform. [Keep the full billing workflo
 
 [Keep bounce webhooks optional](local-integrations.md#bounce-handling). When hard-bounce deletion is enabled, remove unverified signings even if already counted and adjust the counter accordingly. Preserve verified signings.
 
-[Replace Google reCAPTCHA with self-hosted bot protection](local-integrations.md#self-hosted-bot-protection). Keep additional CAPTCHA checks configurable in administration.
+[Use self-hosted bot protection](local-integrations.md#self-hosted-bot-protection). Keep additional CAPTCHA checks configurable in administration.
 
 [Remove Tawk.to](local-integrations.md#support-and-contact). Preserve internal contact and ticket handling and add an optional support link configurable in the backend.
 

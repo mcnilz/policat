@@ -30,7 +30,7 @@ Use a patched [supported PHP branch](https://www.php.net/supported-versions.php)
 - `sfCacheTaggingPlugin` overrides Doctrine query execution, collections and listeners. Compare `lib/vendor/Doctrine/Query/Cachetaggable.php` inside the plugin with [Doctrine Query Abstract](https://github.com/FriendsOfSymfony1/doctrine1/blob/v1.4.7/lib/Doctrine/Query/Abstract.php). Check cache hits, misses, tags and invalidation on save, delete and DQL. No clear maintained package surfaced in the Packagist name search.
 - `sfDoctrineGuardPlugin` reports 1.0.4. A [Guard package](https://packagist.org/packages/james-and-james-fulfilment/sf-doctrine-guard-plugin) has a 2021 development snapshot. Verify session, credential and password overrides in app code before considering it. [FormExtra](https://packagist.org/packages/symfony-plugins/sf-form-extra-plugin) is marked abandoned. Load and render its actual widgets and validators on 8.5. No equivalent maintained replacement was established.
 - `lib/i18n/sfCultureInfo.class.php` and the tracked `web/sf` symlink hard-code `lexpress/symfony1`. Preserve extra countries and Malagasy support (`7707e2f`). Check Windows symlink handling. Retain the Memcache shim, custom MySQL driver, cache manager and mail classes until tested.
-- The Facebook module references `lib/vendor/facebook/Facebook.class.php` outside the declared graph. Confirm integration scope. Use offline substitutes for OpenECI, Rapidmail, reCAPTCHA, payment and mail providers.
+- The Facebook module references `lib/vendor/facebook/Facebook.class.php` outside the declared graph. Confirm integration scope. Use offline substitutes for OpenECI, Rapidmail, payment and mail providers.
 
 ## Assets
 

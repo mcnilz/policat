@@ -113,43 +113,6 @@ function editPledgeColumns(field) {
 	render();
 }
 
-function initRecaptcha(onLoad) {
-	var recaptchas = $('#recaptcha' + (onLoad ? '.captcha-onload' : ''));
-	if (recaptchas.length) {
-		$.ajax({
-			url: 'https://www.google.com/recaptcha/api.js?onload=onCaptchaReady&render=explicit',
-			dataType: "script",
-			cache: true
-		});
-	}
-}
-
-function onCaptchaReady() {
-	var sitekey = $('#recaptcha').data('sitekey');
-	$('.disable-on-captcha').prop('disabled', true);
-	if (sitekey) {
-		grecaptcha.render($('#recaptcha')[0], {
-			sitekey: sitekey,
-			callback: onCaptchaSubmit,
-		});
-	}
-}
-
-function onCaptchaSubmit(response) {
-	var recaptcha = $('#recaptcha');
-	$.ajax({
-		url: recaptcha.data('url'),
-		type: 'POST',
-		data: [{name: 'response', value: response}],
-		success: function (data) {
-			if (data.success) {
-				$('.disable-on-captcha').prop('disabled', false);
-				recaptcha.remove();
-			}
-		}
-	});
-}
-
 var tryEdits = function (prefix) {
 	if (!prefix) {
 		prefix = '';
@@ -386,11 +349,6 @@ var wvAjax = function (options) {
 		add_data({'href': load_href});
 	}
 
-	if ($this.hasClass('captcha_modal')) {
-		$this.parents('.modal').modal('hide').remove();
-		return false;
-	}
-
 	// $this.addClass('progress');
 	$('#waiting').show();
 
@@ -468,9 +426,6 @@ var wvAjax = function (options) {
 							break;
 						case 'edits':
 							tryEdits(action_data);
-							break;
-						case 'initRecaptcha':
-							initRecaptcha();
 							break;
 						case 'form':
 							var form_prefix = action_data.form_prefix != undefined ? action_data.form_prefix : '';
@@ -624,7 +579,6 @@ $(function ($) {
 	});
 
 	$('.modal_show').modal('show');
-	initRecaptcha(true);
 
 
 	$('body').on('click', '.download-prepare', function () {
@@ -732,14 +686,12 @@ $(function ($) {
 	}).change();
 
 
-	var registerInitRecaptchaDone = false;
-	$('.login-register-switch').on('click', function () {
-		$('#register_form, #login_form').toggle();
-		//$('#login_modal').modal();
-
-		if (!registerInitRecaptchaDone) {
-			initRecaptcha();
-			registerInitRecaptchaDone = true;
+	$(document).on('click', '.login-register-switch', function () {
+		var modal = $(this).closest('.modal');
+		var register = modal.find('.register-form');
+		modal.find('.register-form, #login_form').toggle();
+		if (register.is(':visible')) {
+			register.find('.registration-check').load(register.attr('action') + '?check=1');
 		}
 	});
 });

@@ -37,6 +37,12 @@ try {
     "Scenario $Scenario at $revision"
     "Expected starting state: fresh schema and synthetic administrator."
     $null = New-Item -ItemType Directory -Path "$run/exchange"
+    if ($Scenario -ceq 'protection') {
+        # Only the disposable gateway with no published ports accepts registration.
+        $gatewayConfig = Get-Content -Raw "$PSScriptRoot/docker/local/nginx.conf"
+        $gatewayConfig.Replace('|register|', '|register/.+|') | Set-Content "$run/registration.conf"
+        $compose += '-f',"$checks/protection.yaml"
+    }
     foreach ($name in 'root','database','application','admin') {
         $bytes = [byte[]]::new(32)
         [Security.Cryptography.RandomNumberGenerator]::Fill($bytes)

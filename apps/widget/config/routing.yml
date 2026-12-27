@@ -2,6 +2,11 @@ feed:
   url: /feed
   param: { module: home, action: feed }
 
+sign_check:
+  url: /sign/:id/protection
+  param: { module: widget, action: protection }
+  requirements: { sf_method: [get], id: '\d+' }
+
 sign:
   url: /sign/:id/:hash
   param: { module: widget, action: sign }

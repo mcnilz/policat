@@ -26,8 +26,13 @@ class accountActions extends policatActions {
    * @param sfWebRequest $request A request object
    */
   public function executeRegister(sfWebRequest $request) {
-    if (!StoreTable::getInstance()->getValueCached(StoreTable::REGISTER_ON))
+    if (!LocalFormProtection::registrationEnabled())
       return $this->notFound();
+
+    $this->getResponse()->setHttpHeader('Cache-Control', 'private, no-store');
+    if ($request->isMethod('get') && $request->getGetParameter('check')) {
+      return $this->renderPartial('account/captcha', []);
+    }
 
     $this->invitation = InvitationTable::getInstance()->findByIdCode($request->getParameter('invitation'));
 
@@ -44,8 +49,8 @@ class accountActions extends policatActions {
     }
 
     if ($request->isMethod('post')) {
-      if (!$this->getUser()->human()) {
-        return $this->ajax()->alert('Captcha missing. Please reload page.', 'Error', null, null, false, 'error')->render();
+      if (!LocalFormProtection::accepts($request, 'register')) {
+        return $this->ajax()->htmlPartial('.registration-check', 'account/captcha', [])->alert('Check your answer or wait ten minutes, then reload the page.', 'Error', null, null, false, 'error')->render();
       }
 
       $this->form->bind($request->getPostParameter($this->form->getName()));
@@ -78,8 +83,6 @@ class accountActions extends policatActions {
 
         UtilMail::send('Register', 'User-' . $user->getId(), null, $user->getEmailAddress(), $subject, $body, null, null, $subst_escape, null, array(), true);
 
-        $this->getUser()->setAttribute(myUser::SESSION_LAST_CAPTCHA, 0);
-
         if ($this->invitation) {
           $this->invitation->setRegisterUser($user);
           $this->invitation->save();
@@ -98,7 +101,7 @@ class accountActions extends policatActions {
               . "message will appear in your web browser. Didn't get the email? Check your spam folder to make "
               . "sure it didn't end up there. Add the email address $mail to your address book.", 'Account created.', '.register-success', 'append')->render();
       } else {
-        return $this->ajax()->form($this->form)->render();
+        return $this->ajax()->htmlPartial('.registration-check', 'account/captcha', [])->form($this->form)->render();
       }
     }
 
@@ -106,7 +109,7 @@ class accountActions extends policatActions {
   }
 
   public function executeRegisterValidation(sfWebRequest $request) {
-    if (!StoreTable::getInstance()->getValueCached(StoreTable::REGISTER_ON))
+    if (!LocalFormProtection::registrationEnabled())
       return $this->notFound();
 
     $id = $request->getParameter('id');
@@ -201,50 +204,6 @@ class accountActions extends policatActions {
 
       return $this->ajax()->appendComponent('body', 'account', 'ajaxSignin')->modal('#login_modal')->render();
     }
-  }
-
-  public function executeCaptcha(sfWebRequest $request) {
-    $response = $request->getPostParameter('response');
-    $ok = self::recaptcha_check_answer_version2($response);
-
-    if ($ok) {
-      $storage = sfContext::getInstance()->getStorage();
-      if ($storage instanceof policatSessionStorage) {
-        $storage->needSession();
-      }
-      $this->getUser()->setAttribute(myUser::SESSION_LAST_CAPTCHA, time());
-      return $this->renderJson(array('success' => true));
-    } else
-      return $this->renderJson(array('success' => false));
-  }
-
-  protected static function recaptcha_check_answer_version2($response) {
-    $privkey = sfConfig::get('app_recaptcha_secret');
-
-    if ($response == null || !is_string($response) || strlen($response) == 0) {
-      return false;
-    }
-    $url = 'https://www.google.com/recaptcha/api/siteverify';
-
-    $url .= '?' . http_build_query(array(
-          'secret' => $privkey,
-          'response' => $response,
-          'remoteip' => $_SERVER["REMOTE_ADDR"]
-        ), null, '&');
-
-    $curl = curl_init();
-    curl_setopt($curl, CURLOPT_URL, $url);
-    curl_setopt($curl, CURLOPT_RETURNTRANSFER, TRUE);
-    curl_setopt($curl, CURLOPT_TIMEOUT, 15);
-    curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, TRUE);
-    curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-    $curlData = curl_exec($curl);
-
-    curl_close($curl);
-
-    $res = json_decode($curlData, TRUE);
-
-    return is_array($res) && $res['success'] === true;
   }
 
   public function executeProfile(sfWebRequest $request) {
@@ -392,7 +351,7 @@ class accountActions extends policatActions {
   }
 
   public function executeReset(sfWebRequest $request) {
-    if (!StoreTable::getInstance()->getValueCached(StoreTable::REGISTER_ON))
+    if (!LocalFormProtection::registrationEnabled())
       return $this->notFound();
 
     $id = $request->getParameter('id');

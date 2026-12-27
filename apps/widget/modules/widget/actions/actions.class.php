@@ -63,6 +63,12 @@ class widgetActions extends policatActions
 
   }
 
+  public function executeProtection(sfWebRequest $request) {
+    $this->fetchWidget();
+    $this->getResponse()->setHttpHeader('Cache-Control', 'private, no-store');
+    return $this->renderJson(['challenge' => LocalFormProtection::challenge('sign-' . $this->widget->getPetitionId())]);
+  }
+
   public function executeSign(sfWebRequest $request)
   {
     // hash check
@@ -176,8 +182,14 @@ class widgetActions extends policatActions
           return $this->renderText(json_encode(array('over' => true)));
         }
 
+        $values = $request->getPostParameter($this->form->getName());
+        if (!is_array($values) || !LocalFormProtection::accepts($request, 'sign-' . $this->petition->getId(), $values['email'] ?? '')) {
+          $this->getResponse()->setHttpHeader('Cache-Control', 'private, no-store');
+          $message = $this->getContext()->getI18N()->__('Check your answer or try again in ten minutes.');
+          return $this->renderJson(['isValid' => false, 'errors' => ['protection' => ['message' => $message, 'code' => 'protection']]]);
+        }
         $ajax_response_form = $this->form;
-        $this->form->bind($request->getPostParameter($this->form->getName()));
+        $this->form->bind($values);
         if ($this->form->isValid() && $this->form->saveParticipation())
         {
           if (sfConfig::get('sf_environment') === 'stress') // ONLY FOR STRESS TEST !!!

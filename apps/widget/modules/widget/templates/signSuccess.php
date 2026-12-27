@@ -270,6 +270,14 @@ if (is_array($target_selectors)) {
                             <?php echo $form->renderGlobalErrors() ?>
                             <form <?php if ($disabled): ?>style="display:none"<?php endif ?> id="sign" class="sign-form" action="" method="post" autocomplete="off">
                                 <?php echo $form->renderHiddenFields() ?>
+                                <label hidden aria-hidden="true">Website <input class="not_required" name="contact_website" autocomplete="off" tabindex="-1"></label>
+                                <div id="local-check" data-url="<?php echo url_for('sign_check', ['id' => $widget->getId()]) ?>">
+                                  <div role="alert"></div>
+                                  <label class="local-question" style="display:none"><span></span>
+                                    <input class="not_required" inputmode="numeric" name="check_answer" autocomplete="off">
+                                  </label>
+                                  <input type="hidden" class="not_required" name="check_ticket">
+                                </div>
                                 <fieldset>
                                     <?php
                                     foreach ($form as $fieldname => $fieldwidget) {

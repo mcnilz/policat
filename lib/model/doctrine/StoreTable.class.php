@@ -81,6 +81,8 @@ class StoreTable extends Doctrine_Table {
   const SIGNING_THANK_YOU_EMAIL = 'signing_thank_you_email';
   const ACTION_TELL_YOUR_FRIEND_EMAIL = 'action_tellyourfriend_email';
   const ACTION_PRIVACY_POLICY = 'action_privacy_policy';
+  const REGISTRATION_CHALLENGE = 'registration_challenge';
+  const SIGNING_CHALLENGE = 'signing_challenge';
   const REGISTER_ON = 'register_on';
   const CAMAPIGN_CREATE_ON = 'campaign_create_on';
   const CAMAPIGN_REGISTER_OWNER = 'campaign_register_owner';
@@ -345,6 +347,19 @@ class StoreTable extends Doctrine_Table {
               )
           )
       ),
+      'form_protection' => [
+          'name' => 'Local form protection',
+          'fields' => [
+              self::REGISTRATION_CHALLENGE => [
+                  'widget' => ['WidgetBoolean', ['label' => 'Require a local arithmetic challenge on registration']],
+                  'validator' => ['sfValidatorBoolean'],
+              ],
+              self::SIGNING_CHALLENGE => [
+                  'widget' => ['WidgetBoolean', ['label' => 'Require a local arithmetic challenge on signing']],
+                  'validator' => ['sfValidatorBoolean'],
+              ],
+          ],
+      ],
       'register' => array(
           'name' => 'Registration',
           'fields' => array(

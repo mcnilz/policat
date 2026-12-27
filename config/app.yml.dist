@@ -6,10 +6,6 @@ all:
 
   frontend_csrf_secret: '# INSERT RANDOM OTHER SECRET HERE #'
 
-  recaptcha:
-    secret: # INSERT HERE #
-    public: # INSERT HERE #
-
   web:
     url: http://INSERT.HERE/
 

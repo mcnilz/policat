@@ -7,9 +7,6 @@ registerValidation:
 AjaxSignin:
   is_secure: false
   
-captcha:
-  is_secure: false
-
 forgotten:
   is_secure: false
 

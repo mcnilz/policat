@@ -1,6 +1,19 @@
 $(document).ready(function($) {
 	(function($, widget_id, window, Math, target_selectors, CT_extra, t_sel, t_sel_all, petition_id, numberSeparator) {
 		var widget = $('#widget');
+		var localCheck = $('#local-check');
+		function refreshCheck() {
+			if (!localCheck.length) return;
+			$.getJSON(localCheck.data('url'), function (reply) {
+				var question = reply.challenge;
+				localCheck.find('.local-question').toggle(!!question);
+				localCheck.find('span').text(question ? question.question : '');
+				localCheck.find('[name=check_ticket]').val(question ? question.ticket : '');
+				localCheck.find('[name=check_answer]').val('');
+				resize();
+			});
+		}
+		refreshCheck();
 		var widget_left = $('#widget-left');
 		var widget_right = $('#widget-right');
 		var content_right = $('#content-right');
@@ -975,6 +988,12 @@ $(document).ready(function($) {
 					$.post(window.location.href.split('#', 1)[0], form.serialize() + '&' + refName + '=' + ref, function(data) {
 						switch (formId) {
 							case 'sign':
+								if (data.errors && data.errors.protection) {
+									localCheck.find('[role=alert]').text(data.errors.protection.message);
+									refreshCheck();
+									resize();
+									break;
+								}
 								window.parent.postMessage('policat_signed;' + JSON.stringify({iframe: iframe_no, widget: widget_id}) , '*');
 								hasSign = true;
 								show_thankyou();

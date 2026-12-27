@@ -188,9 +188,6 @@ class Ajax {
     return $this->redirectPost($this->action->generateUrl($route, $params), $data);
   }
 
-  public function initRecaptcha() {
-    return $this->add('initRecaptcha');
-  }
 
   public function click($selector) {
     return $this->j0('click', $selector);

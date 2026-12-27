@@ -117,6 +117,7 @@
 <trans-unit id="317"><source>Enter</source><target>Eingeben</target></trans-unit>
 <trans-unit id="318"><source>I pledged on #DATE#</source><target>Am #DATE# abgegeben.</target></trans-unit>
 <trans-unit id="319"><source>I accept the _privacy policy_</source><target>Ich akzeptiere die _Datenschutzerklärung_</target></trans-unit>
+<trans-unit id="325"><source>Check your answer or try again in ten minutes.</source><target>Prüfe deine Antwort oder versuche es in zehn Minuten erneut.</target></trans-unit>
 <trans-unit id="324"><source>Confirm recipients and newsletter subscription</source><target>Empfänger und Newsletter-Anmeldung bestätigen</target></trans-unit>
 <trans-unit id="323"><source>Confirm newsletter subscription</source><target>Newsletter-Anmeldung bestätigen</target></trans-unit>
 <trans-unit id="320"><source>Confirm participation</source><target>Teilnahme bestätigen</target></trans-unit>

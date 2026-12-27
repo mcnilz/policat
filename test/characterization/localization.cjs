@@ -222,6 +222,14 @@ module.exports = async ({ browser, session, create, publish, serve, job, report,
   await frame.getByText('Unterzeichnen', { exact: true }).first().click()
   assert.equal(await frame.locator('input[type=checkbox][name="petition_signing[privacy]"]').isChecked(), false)
   const email = 'park@example.test'
+  const path = await frame.locator('body').evaluate(() => location.href)
+  assert(path.startsWith('http://127.0.0.1/sign/'))
+  const trapped = await guest.request.post(path, { form: {
+    'petition_signing[email]': email, contact_website: 'spam'
+  } })
+  assert.deepEqual(await trapped.json(), { isValid: false, errors: { protection: {
+    code: 'protection', message: 'Prüfe deine Antwort oder versuche es in zehn Minuten erneut.'
+  } } })
   await submit(guest, frame, email, undefined, 'Unterzeichnen')
   await checkAdmin(admin, petition, false)
   await confirm(guest, email)

@@ -6,10 +6,6 @@ all:
 
   frontend_csrf_secret: '-develop-can-be-unsecure-'
 
-  recaptcha:
-    secret: ~
-    public: ~
-
   web:
     url: http://localhost/
 
