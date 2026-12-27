@@ -208,4 +208,23 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
   assert.deepEqual((await state()).tickets, [])
   await waitForCount(visitor, 2)
   report('Public count reached two')
+  const { retry } = require('./retry-fixture.cjs')
+  const initial = await state()
+  assert((await retry(visitor, await publicForm(visitor, 2), leave.email, true)).isValid)
+  const pending = await state()
+  assert.equal(pending.rows[0].subscribe, 2)
+  assert.equal(pending.rows[0].verified, 1)
+  assert.equal(pending.rows[0].id, initial.rows[0].id)
+  assert.equal(pending.queued, 1)
+  console.log('PROCESS_QUEUE')
+  await state()
+  const choice = (await messages(leave.email)).find(m => m.HTML.includes('/validate/') && m.HTML.includes('/unsubscribe/'))
+  assert(choice)
+  const cancel = choice.HTML.match(/href="(http:\/\/127\.0\.0\.1\/unsubscribe\/[^"]+)"/)[1]
+  const approve = choice.HTML.match(/href="(http:\/\/127\.0\.0\.1\/validate\/[^"]+)"/)[1]
+  await replay(unsubscribe)
+  await race(cancel, /successfully unsubscribed/)
+  await replay(approve)
+  assert.deepEqual(await state(), initial)
+  report('Withdrawal cancelled the outstanding choice without changing participation')
 }

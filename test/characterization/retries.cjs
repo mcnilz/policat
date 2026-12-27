@@ -15,7 +15,7 @@ module.exports = async helpers => {
   const start = await state()
   assert.equal(Number(start.validation_required), 1)
   assert.deepEqual(start.rows, [])
-  let previous, observedCount
+  let previous
   async function observe(stage, identity, status, subscribe, queued, captured) {
     const current = await state()
     const messages = await confirmations(email, captured)
@@ -36,10 +36,8 @@ module.exports = async helpers => {
     if (row) {
       assert([1, 2].includes(row.status))
       assert([0, 1].includes(row.verified))
-      if (status !== 'observe') {
-        assert.equal(counted, Number(status === 'verified'))
-        assert.equal(row.verified, counted)
-      }
+      assert.equal(counted, Number(status === 'verified'))
+      assert.equal(row.verified, counted)
       assert.equal(row.subscribe, Number(subscribe))
       assert.equal(row.matched, 3)
       assert.equal(row.terms, 3)
@@ -48,10 +46,7 @@ module.exports = async helpers => {
       previous = row.id
     }
     await checkParticipation(admin, petition, { pending: Number(row?.status === 1), counted, verified: row?.verified, subscribe })
-    if (status === 'observe') {
-      if (observedCount !== undefined) assert.equal(counted, observedCount)
-      observedCount = counted
-    }
+
     return messages
   }
 
@@ -91,15 +86,31 @@ module.exports = async helpers => {
   assert.equal(duplicate.errors.extra.code, 'confirmation')
   await observe('duplicate silently ignored', 'same', 'verified', false, 0, 2)
   assert((await retry(guest, await publicForm(guest, 1), email, true)).isValid)
-  await observe('later opt-in', null, 'observe', true, 1, 2)
+  await observe('later opt-in', 'same', 'verified', 2, 1, 2)
   console.log('PROCESS_QUEUE')
-  const all = await observe('opt-in delivered', 'same', 'observe', true, 0, 3)
+  const all = await observe('opt-in delivered', 'same', 'verified', 2, 0, 3)
   const latest = all.find(message => !pair.some(old => old.ID === message.ID))
-  await waitForCount(guest, observedCount)
-  report('Public count before opt-in confirmation=' + observedCount + '. Following latest link first.')
-  await visit('latest', latest, true, 'verified', true, 3)
-  await visit('second after opt-in', second, false, 'verified', true, 3)
-  await visit('latest replay', latest, false, 'verified', true, 3)
+  await waitForCount(guest, 1)
+  await visit('unrelated approval', second, false, 'verified', 2, 3)
+  report('Participation remains verified while the new choice is outstanding')
+  assert((await retry(guest, await publicForm(guest, 1), email, true)).isValid)
+  console.log('PROCESS_QUEUE')
+  const resent = (await observe('choice resent', 'same', 'verified', 2, 0, 4))
+    .find(message => !all.some(old => old.ID === message.ID))
+  const approvals = []
+  for (const message of [latest, resent]) {
+    const link = await confirmationLink(message)
+    await guest.goto(link)
+    await guest.getByText('Confirm newsletter subscription', { exact: true }).waitFor()
+    const approval = await guest.locator('input[name=approval]').inputValue()
+    approvals.push(async () => (await guest.request.post(link, { form: { approval } })).text())
+  }
+  const replies = await Promise.all(approvals.map(approve => approve()))
+  assert.equal(replies.filter(body => body.includes('/api/js/widget_no_redirect/')).length, 1)
+  await observe('choice approved once', 'same', 'verified', true, 0, 4)
+  await visit('second after opt-in', second, false, 'verified', true, 4)
+  await visit('latest replay', latest, false, 'verified', true, 4)
+  await visit('resent replay', resent, false, 'verified', true, 4)
   await waitForCount(guest, 1)
   report('Public count after opt-in confirmation=1')
 }

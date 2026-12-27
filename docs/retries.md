@@ -12,16 +12,16 @@ Run `./characterize.ps1 -Scenario retries` with the [local prerequisites](charac
 | Open A | B | 0 | No | No | 2 |
 | Open B, replay B then A | B | 1 | Yes | No | 2 |
 | Sign again without subscribing | B | 1 | Yes | No | 2 |
-| Sign again with opt-in | C | 0 | No | Yes | 3 |
-| Open C, replay B then C | C | 1 | Yes | Yes | 3 |
+| Sign again with opt-in | B | 1 | Yes | Pending | 3 |
+| Resend, approve both links concurrently and replay | B | 1 | Yes | Yes | 4 |
 
-The form rejects malformed inputs. An unchanged counted repeat returns normal success without sending mail. Each new request queues one confirmation. No click adds mail or uses quota with billing disabled. The public counter moves from zero to one, back to zero and finally to one after refresh. Administration hides pending rows and reports the pending total separately.
+The form rejects malformed inputs. An unchanged counted repeat returns normal success without sending mail. Each new request queues one confirmation. No click adds mail or uses quota with billing disabled. The public counter reaches one and stays there throughout the new choice. Administration hides pending rows and reports the pending total separately.
 
 Both rejected and successful links return HTTP 200. A replaced row's link shows a missing-data message. Only the first explicit approval renders the widget. The [validation action](../apps/widget/modules/widget/actions/actions.class.php) gates the status change on a pending or unverified signing. Replays of the current link leave the observed state unchanged.
 
 ## Later opt-in decision
 
-Commit `2e3e885` (#142) explicitly permits later subscription in the former uniqueness validator and replaces the previous signing in the [form](../lib/form/doctrine/PetitionSigningForm.class.php). That explains the temporary loss of a confirmed participant.
+Commit `2e3e885` (#142) permitted later subscription by replacing the signing. This temporarily removed the participant. The [form](../lib/form/doctrine/PetitionSigningForm.class.php) now requests a separate confirmation on the existing counted signing. A later choice has subscribe=2 until confirmed. The new request replaces the validation binding, stores its request time and rotates the unsubscribe identifier independently of deletion. Resending retains those values. Approval changes the choice and verifies the address without repeating target delivery, charging quota or sending another thank-you. Withdrawal clears the outstanding choice and invalidates its approval links.
 
 The maintainer confirmed that an already verified signing must remain counted even if the supporter never confirms the later opt-in. Only the new subscription needs confirmation. Keep the address out of [subscriber exports](export-characterization.md#subscriber-export-rule) until then. Check that the public and administrative counts stay at one through submission, confirmation and replay. In a separate run without confirmation, verify that [pending cleanup](maintenance-characterization.md) preserves the original signing.
 

@@ -391,8 +391,14 @@ class PetitionSigningForm extends BasePetitionSigningForm {
         }
         return false;
       }
-      if ($current != PetitionSigning::STATUS_PENDING &&
-          !($current == PetitionSigning::STATUS_COUNTED && !$existing->getSubscribe() && $this->getValue('subscribe'))) {
+      if ($current != PetitionSigning::STATUS_PENDING) {
+        if ($current == PetitionSigning::STATUS_COUNTED && $this->getValue('subscribe')) {
+          if ($existing->getSubscribe() == PetitionSigning::SUBSCRIBE_NO) {
+            $existing->requestSubscription();
+          } elseif (!$overlap && $existing->getSubscribe() == PetitionSigning::SUBSCRIBE_PENDING) {
+            UtilEmailValidation::send($existing);
+          }
+        }
         return false;
       }
     }
@@ -458,9 +464,7 @@ class PetitionSigningForm extends BasePetitionSigningForm {
     // cleanup old pending signings with same email address
     $existing_signing = PetitionSigningTable::getInstance()->findByPetitionIdAndEmail($petition->getId(), $signing->getEmail(), $signing->getId());
     if ($existing_signing) {
-      if (($existing_signing->getStatus() == PetitionSigning::STATUS_PENDING && !$geo_existing)
-        ||($existing_signing->getStatus() == PetitionSigning::STATUS_COUNTED && !$geo_existing && !$existing_signing->getSubscribe() && $signing->getSubscribe())) // see 4eb47883-b48f-43b0-af1f-0726857213cf
-      {
+      if ($existing_signing->getStatus() == PetitionSigning::STATUS_PENDING && !$geo_existing) {
         $existing_signing->delete();
       } else {
         // geo sticks to first signing

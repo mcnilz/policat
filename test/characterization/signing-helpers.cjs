@@ -49,7 +49,7 @@ async function checkParticipation(page, petition, { pending, counted, verified, 
     const column = (await data.locator('th').allInnerTexts()).indexOf('Subscriber')
     assert(column >= 0)
     const cell = rows.locator('td').nth(column)
-    assert.equal((await cell.innerText()).split(/\s+/)[0], subscribe ? 'yes' : 'no')
+    assert.equal((await cell.innerText()).split(/\s+/)[0], subscribe === 2 ? 'pending' : subscribe ? 'yes' : 'no')
     await cell.getByText(verified ? 'verified' : 'not verified', { exact: true }).waitFor()
   }
 }

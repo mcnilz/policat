@@ -36,7 +36,7 @@ class UtilThankYouEmail {
     if (!$signing->getDeleteCode()) {
         $signing->setDeleteCode(SupporterLink::withdrawalId());
     }
-    $unsubscribe = UtilLink::unsubscribeSigning($signing->getId(), $signing->getDeleteCode());
+    $unsubscribe = UtilLink::unsubscribeSigning($signing->getId(), $signing->getUnsubscribeCode());
     $url_ref_ = $signing->getField(Petition::FIELD_REF);
     $url_readmore_ = $petition->getReadMoreUrl();
     $url_ref = UtilPolicat::firstString(array($url_ref_, $url_readmore_));

@@ -53,6 +53,15 @@ class UtilEmailValidation {
         '#DISCONFIRMATION-URL#' => $delete
     );
 
+    if ($signing->getSubscribe() == PetitionSigning::SUBSCRIBE_PENDING) {
+      $subst_base['#UNSUBSCRIBE-URL#'] = UtilLink::unsubscribeSigning($signing->getId(), $signing->getUnsubscribeCode());
+      if (strpos($body, '#UNSUBSCRIBE-URL#') === false) {
+        $i18n = sfContext::getInstance()->getI18N();
+        $i18n->setCulture($petition_text->getLanguageId());
+        $body .= "\n\n[" . $i18n->__('Unsubscribe') . '](#UNSUBSCRIBE-URL#)';
+      }
+    }
+
     if ($subject_prefix) {
       $i18n = sfContext::getInstance()->getI18N();
       $i18n->setCulture($signing->getWidget()->getPetitionText()->getLanguageId());

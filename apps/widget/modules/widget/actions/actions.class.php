@@ -314,10 +314,14 @@ class widgetActions extends policatActions
         }
       } else {
         $binding = $purpose === 'validate' ? $signing->getValidationData() : $signing->getDeleteCode();
+        if ($purpose === 'unsubscribe') {
+          $binding = $signing->getUnsubscribeCode();
+        }
         if (!SupporterLink::valid($purpose, $parts, $binding)
-          || ($purpose === 'unsubscribe' && $signing->getSubscribe() != PetitionSigning::SUBSCRIBE_YES)
+          || ($purpose === 'unsubscribe' && $signing->getSubscribe() == PetitionSigning::SUBSCRIBE_NO)
           || ($purpose === 'validate' && $signing->getStatus() != PetitionSigning::STATUS_PENDING
-            && !($signing->getStatus() == PetitionSigning::STATUS_COUNTED && $signing->getVerified() == PetitionSigning::VERIFIED_NO))) {
+            && !($signing->getStatus() == PetitionSigning::STATUS_COUNTED &&
+              ($signing->getVerified() == PetitionSigning::VERIFIED_NO || $signing->getSubscribe() == PetitionSigning::SUBSCRIBE_PENDING)))) {
           return;
         }
       }
@@ -334,6 +338,9 @@ class widgetActions extends policatActions
         $this->approval = SupporterLink::formToken($purpose, $parts['code'], $cookie);
         $this->actionTitle = (string) $text->getTitle();
         $labels = ['validate' => 'Confirm participation', 'delete' => 'Delete my signing', 'unsubscribe' => 'Unsubscribe'];
+        if ($signing->getSubscribe() == PetitionSigning::SUBSCRIBE_PENDING) {
+          $labels['validate'] = 'Confirm newsletter subscription';
+        }
         $this->purposeLabel = $this->getContext()->getI18N()->__($labels[$purpose]);
         $this->setTemplate('review');
         return;
@@ -343,10 +350,18 @@ class widgetActions extends policatActions
       if ($purpose === 'delete') {
         $this->deleteSigning($signing);
       } elseif ($purpose === 'unsubscribe') {
-        $signing->setSubscribe(PetitionSigning::SUBSCRIBE_NO);
-        $signing->save();
+        $signing->withdrawSubscription();
       } else {
-        $this->confirmSigning($signing, $wave);
+        if ($signing->getSubscribe() == PetitionSigning::SUBSCRIBE_PENDING) {
+          $signing->setSubscribe(PetitionSigning::SUBSCRIBE_YES);
+          $signing->setValidationData(null);
+          $signing->setVerified(PetitionSigning::VERIFIED_YES);
+          $this->queueNewsletter($signing);
+          $signing->save();
+          $this->showConfirmation($signing);
+        } else {
+          $this->confirmSigning($signing, $wave);
+        }
       }
       $connection->commit();
     } finally {
@@ -422,16 +437,23 @@ class widgetActions extends policatActions
     $petition_signing->setVerified(PetitionSigning::VERIFIED_YES);
     $petition_signing->setEmailHash($petition_signing->getEmailHashAuto());
 
-    // Mail Export
-    if ($petition->getMailexportEnabled()
-      && $petition_signing->getSubscribe() == PetitionSigning::SUBSCRIBE_YES
-      && $petition_signing->getMailexportPending() == PetitionSigning::MAILEXPORT_PENDING_NO) {
-      $petition_signing->setMailexportPending(PetitionSigning::MAILEXPORT_PENDING_YES);
-    }
-
+    $this->queueNewsletter($petition_signing);
     UtilThankYouEmail::send($petition_signing);
     $petition_signing->save();
+    $this->showConfirmation($petition_signing);
+  }
 
+  private function queueNewsletter($signing) {
+    if ($signing->getPetition()->getMailexportEnabled()
+      && $signing->getSubscribe() == PetitionSigning::SUBSCRIBE_YES
+      && $signing->getMailexportPending() == PetitionSigning::MAILEXPORT_PENDING_NO) {
+      $signing->setMailexportPending(PetitionSigning::MAILEXPORT_PENDING_YES);
+    }
+  }
+
+  private function showConfirmation($petition_signing) {
+    $petition = $petition_signing->getPetition();
+    $widget = $petition_signing->getWidget();
     $this->ref      = $petition_signing->getField(Petition::FIELD_REF);
     $this->wid      = $petition_signing->getWidgetId();
     $this->landing_url = $widget->findLandingUrl($petition);
