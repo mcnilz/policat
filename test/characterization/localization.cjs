@@ -61,4 +61,25 @@ module.exports = async ({ browser, session, create, publish, serve, job, report 
     await capture(page, 'widget-' + lang)
     report('Observed localized ' + lang + ' widget.')
   }
+
+  report('Editing translated body and confirmation template.')
+  const edit = admin.getByRole('row').filter({ hasText: 'Deutsch' }).getByRole('link', { name: 'edit', exact: true })
+  await edit.click()
+  const body = admin.locator('[name="translation[body]"]')
+  const message = admin.locator('[name="translation[email_validation_body]"]')
+  const text = Array.from({ length: 60 }, (_, i) => 'Stadtpark ' + i).join('\n')
+  const template = 'Bitte [bestätigen](#VALIDATION-URL#)'
+  const height = (await body.boundingBox()).height
+  await body.fill(text)
+  await body.press('End')
+  await admin.waitForFunction(([element, initial]) => element.offsetHeight > initial, [await body.elementHandle(), height])
+  report('Body expanded. Checking highlighted confirmation placeholder.')
+  await message.fill(template)
+  await message.press('End')
+  await admin.getByText('#VALIDATION-URL#', { exact: true }).first().waitFor()
+  await admin.getByRole('button', { name: 'Save', exact: true }).click()
+  await edit.click()
+  assert.equal(await body.inputValue(), text)
+  assert.equal(await message.inputValue(), template)
+  report('Reopened both saved texts.')
 }

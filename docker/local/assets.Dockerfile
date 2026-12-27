@@ -1,7 +1,7 @@
 FROM node:12.22.12-bullseye@sha256:39a3111124caad4e785552f3dcb387caa1cd6749510530f289f107475be96b67 AS build
 WORKDIR /app
 COPY package*.json ./
-# Supply the two non-registry packages and the napa inputs separately.
+# Supply both non-registry packages and the editor plugins from verified archives.
 RUN node -e "for (const name of ['package','package-lock']) { const p = require('./'+name+'.json'); const deps = p.devDependencies || p.dependencies; delete deps['jquery-1.10']; delete deps['markItUp!']; require('fs').writeFileSync(name+'.json', JSON.stringify(p)) }" \
  && npm ci --ignore-scripts
 COPY docker/local/inputs.txt ./
