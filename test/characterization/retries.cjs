@@ -4,12 +4,17 @@ const { confirmations, reviewLink, confirmationLink, checkParticipation } = requ
 
 module.exports = async helpers => {
   const { browser, session, create, publicForm, serve, job, report, waitForCount } = helpers
+  const pendingChoice = 2
   const admin = await session(browser)
   const guest = await session(browser)
   const { petition, embed } = await create(admin, 'retry')
+  await job('withdrawal', { petition, exportOnly: true })
   serve(embed)
   const widget = embed.match(/\/api\/js\/widget\/(\d+)/)[1]
   const email = 'retry@example.test'
+  const scope = { type: 'action', id: petition, requested: true }
+  const { search } = require('./search-helpers.cjs')
+  const { download, checkExport } = require('./export-helpers.cjs')
   let surname = 'supporter'
   const state = () => job('retry-state', { petition, widget, terms: ['test', surname, email] })
   const start = await state()
@@ -86,16 +91,19 @@ module.exports = async helpers => {
   assert.equal(duplicate.errors.extra.code, 'confirmation')
   await observe('duplicate silently ignored', 'same', 'verified', false, 0, 2)
   assert((await retry(guest, await publicForm(guest, 1), email, true)).isValid)
-  await observe('later opt-in', 'same', 'verified', 2, 1, 2)
+  await observe('later opt-in', 'same', 'verified', pendingChoice, 1, 2)
   console.log('PROCESS_QUEUE')
-  const all = await observe('opt-in delivered', 'same', 'verified', 2, 0, 3)
+  const all = await observe('opt-in delivered', 'same', 'verified', pendingChoice, 0, 3)
   const latest = all.find(message => !pair.some(old => old.ID === message.ID))
   await waitForCount(guest, 1)
-  await visit('unrelated approval', second, false, 'verified', 2, 3)
+  await visit('unrelated approval', second, false, 'verified', pendingChoice, 3)
+  const outstanding = await search(admin, scope, { s: email })
+  assert.equal(outstanding.pending, 1)
+  assert.equal(outstanding.count, 0)
   report('Participation remains verified while the new choice is outstanding')
   assert((await retry(guest, await publicForm(guest, 1), email, true)).isValid)
   console.log('PROCESS_QUEUE')
-  const resent = (await observe('choice resent', 'same', 'verified', 2, 0, 4))
+  const resent = (await observe('choice resent', 'same', 'verified', pendingChoice, 0, 4))
     .find(message => !all.some(old => old.ID === message.ID))
   const approvals = []
   for (const message of [latest, resent]) {
@@ -111,6 +119,12 @@ module.exports = async helpers => {
   await visit('second after opt-in', second, false, 'verified', true, 4)
   await visit('latest replay', latest, false, 'verified', true, 4)
   await visit('resent replay', resent, false, 'verified', true, 4)
+  const confirmed = await search(admin, scope, { s: email })
+  assert.equal(confirmed.pending, 0)
+  assert.deepEqual(confirmed.names, ['Test Revised'])
+  const file = await download(admin, scope, { incremental: true })
+  checkExport(file.body, { ids: { widgets: { local: widget } } }, true,
+    [{ name: 'Test Revised', email, widget: 'local', verified: true }])
   await waitForCount(guest, 1)
   report('Public count after opt-in confirmation=1')
 }

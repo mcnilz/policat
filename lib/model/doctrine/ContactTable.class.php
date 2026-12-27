@@ -154,12 +154,20 @@ class ContactTable extends Doctrine_Table {
    * @param PetitionSigning $existing_signing
    * @return array
    */
-  public function fetchIdsByTargetSelector(Petition $petition, $ts_1, $ts_2, $existing_signing = null) {
+  public function fetchIdsByTargetSelector(Petition $petition, $ts_1, $ts_2, $existing_signing = null, $firstOnly = false) {
     $selectors = $petition->getTargetSelectors();
     if (!$selectors) {
       return [];
     }
     // Only the contact selector offers an empty first choice for all contacts.
+    if ($ts_2 !== null && $ts_2 !== '' && $ts_2 !== 'all') {
+      $second = $selectors[1] ?? null;
+      if ((!$second || is_numeric($second['id'])) &&
+          (!$second || ($second['kind'] ?? null) != MailingListMeta::KIND_MAPPING) &&
+          (!ctype_digit((string) $ts_2) || (int) $ts_2 < 1)) {
+        return [];
+      }
+    }
     if ($selectors[0]['id'] === 'contact') {
       if ($ts_1 !== null && $ts_1 !== '' && (!ctype_digit((string) $ts_1) || (int) $ts_1 < 1)) {
         return [];
@@ -167,10 +175,14 @@ class ContactTable extends Doctrine_Table {
     } elseif (!$ts_1) {
       return [];
     }
-    return $this->queryByTargetSelector($petition, $ts_1, $ts_2, $existing_signing)->select('DISTINCT c.id')->fetchArray();
+    $query = $this->queryByTargetSelector($petition, $ts_1, $ts_2, $existing_signing)->select('DISTINCT c.id');
+    if ($firstOnly) {
+      $query->limit(1);
+    }
+    return $query->fetchArray();
   }
 
-  public function fetchIdsByContactIds(Petition $petition, $contact_ids, $existing_signing = null) {
+  public function fetchIdsByContactIds(Petition $petition, $contact_ids, $existing_signing = null, $firstOnly = false) {
     $query = Doctrine_Core::getTable('Contact')
       ->createQuery('c')
       ->where('c.mailing_list_id = ?', $petition->getMailingListId())
@@ -193,7 +205,17 @@ class ContactTable extends Doctrine_Table {
       return array();
     }
 
+    $contact_ids = array_unique($contact_ids);
+    $valid = $this->createQuery('allowed')
+      ->where('allowed.mailing_list_id = ?', $petition->getMailingListId())
+      ->andWhereIn('allowed.id', $contact_ids)->count();
+    if ($valid != count($contact_ids)) {
+      return [];
+    }
     $query->andWhereIn('c.id', $contact_ids);
+    if ($firstOnly) {
+      $query->limit(1);
+    }
 
     return $query->fetchArray();
   }

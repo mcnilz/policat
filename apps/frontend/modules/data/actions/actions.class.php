@@ -188,12 +188,14 @@ class dataActions extends policatActions {
       $download->setFilename(mt_rand());
       $download->save();
       $download->createFilename();
+      $rows = PetitionSigningTable::getInstance()->updateByDownload($download);
+      // Resolve the owned widgets after assigning this increment. Keep the
+      // eligibility predicates in the stored query for every prepared page.
       $download->setQuery(PetitionSigningTable::getInstance()->query(array(
             PetitionSigningTable::DOWNLOAD => $download,
+            PetitionSigningTable::SUBSCRIBER => $download->getSubscriber(),
             PetitionSigningTable::PETITION => $object
       )));
-      $download->save();
-      $rows = PetitionSigningTable::getInstance()->updateByDownload($download);
       $download->setCount($rows);
     } else {
       $download->setType($type);

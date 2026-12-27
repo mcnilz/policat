@@ -22,22 +22,25 @@ module.exports = async ({ browser, session, create, job, report }) => {
     report(kind + ' setup')
     const { petition, embed } = await create(await session(browser), kind)
     const widget = embed.match(/\/api\/js\/widget\/(\d+)/)[1]
-    const email = kind + '-supporter@example.test'
+    let email = kind + '-supporter@example.test'
     const contacts = await job('wave-fixture', { petition, kind })
     const guest = await session(browser)
     const api = guest.request
     const script = await api.get('/api/js/widget/' + widget)
     const path = (await script.text()).replaceAll('\\/', '/').match(/"url"\s*:\s*"([^"]+)"/)[1]
     assert(path.startsWith('http://127.0.0.1/sign/' + widget + '/'))
-    async function sign(target, subscribe = false) {
+    async function sign(target, subscribe = false, secondary = null) {
       const fields = { email, ...(subscribe ? { subscribe: '1' } : {}), fullname: 'Test Supporter', country: 'DE', privacy: '1',
         ...kind === 'pledge' ? { pledges: target } :
           { ts_1: target, email_subject: 'Local request', email_body: 'Please help' } }
+      if (secondary) fields.ts_2 = secondary
       const form = Object.fromEntries(Object.entries(fields).map(([k, v]) => ['petition_signing[' + k + ']', v]))
       const response = await api.post(path, { form, maxRedirects: 0 })
       report(kind + ' HTTP ' + response.status())
       assert.equal(response.status(), 200)
-      assert((await response.json()).isValid)
+      const result = await response.json()
+      assert(result.isValid)
+      assert.equal(result.errors.extra.code, 'confirmation')
     }
     const read = () => job('wave-state', { petition, widget })
     let initialQuota
@@ -75,6 +78,9 @@ module.exports = async ({ browser, session, create, job, report }) => {
     await observe('unmatched', [], 0, 0, 0)
     await sign('invalid')
     await observe('invalid selector', [], 0, 0, 0)
+    if (kind === 'pledge') await sign(contacts[0] + ',' + (contacts[1] + 1))
+    else await sign(contacts[0], false, 'invalid')
+    await observe('partially invalid', [], 0, 0, 0)
     let previous
     for (const n of [1, 2]) {
       const prior = n === 1 ? [] : [5]
@@ -127,6 +133,22 @@ module.exports = async ({ browser, session, create, job, report }) => {
       await reviewLink(guest, await confirmationLink(choice))
       assert.equal((await read()).rows[0].subscribe, 1)
       await observe('choice confirmed', [5, 5], 0, 2, 0)
+      email = 'reverse@example.test'
+      await sign(contacts[0], true)
+      console.log('PROCESS_QUEUE')
+      await read()
+      const [first] = await confirmations(email, 1)
+      await sign(contacts[1])
+      console.log('PROCESS_QUEUE')
+      await read()
+      const second = (await confirmations(email, 2)).find(item => item.ID !== first.ID)
+      await reviewLink(guest, await confirmationLink(second))
+      const separate = (await read()).rows[1]
+      assert.equal(separate.verified, 1)
+      assert.equal(separate.subscribe, 2)
+      await reviewLink(guest, await confirmationLink(first))
+      assert.equal((await read()).rows[1].subscribe, 1)
+      report('A later wave could not approve the first wave’s newsletter choice')
     }
   }
 }

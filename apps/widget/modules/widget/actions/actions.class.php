@@ -329,6 +329,7 @@ class widgetActions extends policatActions
         }
       }
 
+      $confirmWaveChoice = $pendingChoice && $wave && $signing->getSubscriptionWave() == $wave->getWave();
       $text = $signing->getWidget()->getPetitionText();
       $this->lang = $text->getLanguageId();
       $this->getContext()->getI18N()->setCulture($this->lang);
@@ -343,7 +344,7 @@ class widgetActions extends policatActions
         $labels = ['validate' => 'Confirm participation', 'delete' => 'Delete my signing', 'unsubscribe' => 'Unsubscribe'];
         if ($choiceOnly) {
           $labels['validate'] = 'Confirm newsletter subscription';
-        } elseif ($pendingChoice && $wave && $signing->getSubscriptionWave() == $wave->getWave()) {
+        } elseif ($confirmWaveChoice) {
           $labels['validate'] = 'Confirm recipients and newsletter subscription';
         }
         $this->purposeLabel = $this->getContext()->getI18N()->__($labels[$purpose]);
@@ -365,7 +366,7 @@ class widgetActions extends policatActions
           $signing->save();
           $this->showConfirmation($signing);
         } else {
-          if ($pendingChoice && $wave && $signing->getSubscriptionWave() == $wave->getWave()) {
+          if ($confirmWaveChoice) {
             $signing->setSubscribe(PetitionSigning::SUBSCRIBE_YES);
           }
           $this->confirmSigning($signing, $wave);

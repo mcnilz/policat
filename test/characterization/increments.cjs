@@ -48,6 +48,9 @@ module.exports = async function increments(helpers, diagnostic = false) {
   fixtures.records.push(...extra)
   const waiting = fixtures.records.find(row => row.email === 'fernwaiting@example.test')
   const candidates = async confirm => job('newsletter-candidates', { id: fixtures.ids.actions.park, confirm })
+  for (const [action, expected] of [['lake', 'Fixturereed'], ['forest', 'Fixtureoak']]) {
+    assert.deepEqual(await job('newsletter-candidates', { id: fixtures.ids.actions[action], confirm: false }), [expected])
+  }
   assert.deepEqual(await candidates(false), ['Fixturefern', 'Latefern'])
   assert.deepEqual(await candidates(true), ['Fixturefern', 'Fixturefernwaiting', 'Latefern'])
   waiting.verified = true
@@ -84,4 +87,20 @@ module.exports = async function increments(helpers, diagnostic = false) {
     const full = await download(page, test)
     checkExport(full.body, fixtures, test.subscriber, eligible(fixtures, test))
   }
+  const test = tests.find(item => item.subscriber)
+  const concurrent = ['Keep', 'Revoke'].map(label => ({
+    ...fixtures.widgets.fern, widget: 'fern', name: 'Concurrent' + label,
+    email: label.toLowerCase() + '@example.test', counted: true, verified: true, optIn: true
+  }))
+  await job('export-fixtures', { ids: fixtures.ids, modes: {}, extra: concurrent })
+  const beforePrepare = async () => {
+    await job('export-fixtures', { ids: fixtures.ids, modes: {}, extra: [], revoke: true })
+  }
+  const file = await download(page, test, { incremental: true, beforePrepare })
+  checkExport(file.body, fixtures, true, [concurrent[0]])
+  const parallel = await Promise.all([download(page, test), download(page, test)])
+  for (const result of parallel) {
+    checkExport(result.body, fixtures, true, [...eligible(fixtures, test), concurrent[0]])
+  }
+  report('Revoked choice absent from delayed increment and both simultaneous full preparations')
 }

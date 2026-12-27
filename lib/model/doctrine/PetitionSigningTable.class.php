@@ -343,7 +343,8 @@ class PetitionSigningTable extends Doctrine_Table {
   public function countSubscriberByWidget($widget, $min_date = null, $max_date = null, $timeToLive = 600, $refresh = false) {
     $widget_id = $widget instanceof Widget ? $widget->getId() : $widget;
     $query = $this->queryAll('ps')
-      ->where('ps.widget_id = ? AND ps.status = ? AND ps.subscribe = 1 AND ps.verified = 1', array($widget_id, PetitionSigning::STATUS_COUNTED));
+      ->where('ps.widget_id = ? AND ps.status = ? AND ps.subscribe = ? AND ps.verified = ?',
+        [$widget_id, PetitionSigning::STATUS_COUNTED, PetitionSigning::SUBSCRIBE_YES, PetitionSigning::VERIFIED_YES]);
     $this->dateFilter($query, $min_date, $max_date, 'ps', 'created_at');
 
     if ($timeToLive)

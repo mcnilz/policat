@@ -48,7 +48,7 @@ The same workloads at a9a411f counted 19 verified signings per run. Both mixed r
 | Only if subscribing | Counted | Skips validation without opt-in, requests it with opt-in |
 | No requirement | Counted | Controller still passes email validation. Verify actual delivery before changing semantics. |
 
-Counting, verification and subscription are independent. `PetitionSigningTable::andQuerySubscriber` filters by opt-in and widget ownership. `updateByDownload` selects counted rows. [Subscriber exports](export-characterization.md#subscriber-export-rule) must also require verification. The current CSV path exposes unverified addresses.
+Counting, verification and subscription are independent. `PetitionSigningTable::andQuerySubscriber` filters by opt-in and widget ownership. `updateByDownload` selects counted rows. [Subscriber exports](export-characterization.md#subscriber-export-rule) must also require verification. The historical CSV path exposed unverified addresses. The current subscriber query enforces verified consent.
 
 ## Time and failure behavior
 

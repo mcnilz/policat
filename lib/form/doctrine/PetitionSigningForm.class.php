@@ -417,8 +417,8 @@ class PetitionSigningForm extends BasePetitionSigningForm {
   private function hasExistingTarget($petition) {
     $contacts = ContactTable::getInstance();
     return $petition->getKind() == Petition::KIND_PLEDGE
-      ? $contacts->fetchIdsByContactIds($petition, $this->getValue('pledges'))
-      : $contacts->fetchIdsByTargetSelector($petition, $this->getValue('ts_1'), $this->getValue('ts_2'));
+      ? $contacts->fetchIdsByContactIds($petition, $this->getValue('pledges'), null, true)
+      : $contacts->fetchIdsByTargetSelector($petition, $this->getValue('ts_1'), $this->getValue('ts_2'), null, true);
   }
 
   protected function doSave($con = null) {
@@ -473,7 +473,7 @@ class PetitionSigningForm extends BasePetitionSigningForm {
           $this->contact_num++;
         }
         parent::doSave($con);
-        if ($newChoice) {
+        if ($newChoice || (!$geo_existing && $signing->getSubscribe() == PetitionSigning::SUBSCRIBE_YES)) {
           $signing->requestSubscription($signing->getWavePending());
           return;
         }

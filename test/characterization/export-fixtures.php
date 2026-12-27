@@ -4,6 +4,10 @@ foreach ($params['modes'] as $action => $mode) {
     $db->prepare('UPDATE petition SET validation_required = ? WHERE id = ?')
         ->execute([$mode, $ids['actions'][$action]]);
 }
+if (!empty($params['revoke'])) {
+    $db->prepare('UPDATE petition_signing SET subscribe=0 WHERE fullname=? AND petition_id=?')
+        ->execute(['ConcurrentRevoke', $ids['actions']['park']]);
+}
 foreach ($params['extra'] as $row) {
     $signing = new PetitionSigning();
     $signing->fromArray([
