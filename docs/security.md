@@ -69,3 +69,14 @@ Recover interrupted work without letting concurrent workers send the same messag
 - Review Guard, `myUser`, session renewal, password reset and the project's `sfGuardUser` crypt and fallback checks. Test campaign, action, target list and widget-owner permissions directly on lists, API, prepare, download and deletion. Check both subscriber and ordinary data. Default to denial outside the authorized scope.
 - Frontend enables CSRF through `frontendConfiguration` when configured. Widget settings disable global CSRF and escaping. Review each state change, template, HTML sanitizer, redirect, upload and parameterized query in context. Keep stress controllers isolated because signing returns a confirmation code in stress mode.
 - Generate local secrets, restrict credentials, disable real egress, minimize records and define retention by store. Non-silent reminder output includes email. Use synthetic data, log only safe metrics and verify deletion across derived stores. A security and privacy review remains a release prerequisite.
+
+### Wave and subscriber measurements
+
+All four workloads completed with zero HTTP errors, rollbacks or cache tag version advances. Each counted 19 verified signings including setup. The cold and warm mixed runs each overlapped 18 submissions and 18 confirmations with both competitors. Subscriber exports now expect one eligible address in the selected widget. Search still averaged 35 reads, export seven reads and one write. Peak PHP usage reached 3681 KiB on submission and 2365 KiB on approval. The p95 and p99 pairs coincided. The new subscription deadline index was present, with cron jobs idle. Another isolated database ran during part of the solo cold check, so the machine-wide memory figures are not directly comparable.
+
+| Workload | Submit p50/p99 ms | Confirm p50/p99 ms | Submit reads/writes/ms SQL | Confirm reads/writes/ms SQL | CPU % | Used MiB | Disk in/out KiB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Solo cold | 82/114 | 19/50 | 12.11/7.74/12.12 | 6.72/1.5/5.61 | 12.86 | 3171 | 0/18212 |
+| Solo warm | 93/120 | 18/53 | 12.05/7.74/13.43 | 6.72/1.5/5.16 | 14.8 | 2618 | 16/25616 |
+| Mixed cold | 148/168 | 21/65 | 12/7.74/21.34 | 6.72/1.5/6.04 | 22.95 | 2649 | 0/49432 |
+| Mixed warm | 149/175 | 23/75 | 12/7.74/20.13 | 6.61/1.5/6.26 | 24.4 | 2709 | 0/50332 |
