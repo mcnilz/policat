@@ -1,0 +1,32 @@
+# Frontend build evidence
+
+## 01 · Baseline at d7eb92b, 2026-12-27
+
+Use the [two-build procedure](local-development.md#asset-baseline). Both no-cache Linux amd64 builds produced identical relative paths and SHA-256 values for 92 files including 24 maps. For a negative control, copy the asset Dockerfile **and its matching .dockerignore** to a temporary pair under .local, assign hash to 64 zeros immediately after the archive loop's do and build with the same context. SHA-256 rejected the first archive before mkdir, extraction or compilation.
+
+Count physical lock entries recursively through dependencies in the v1 lock, including optional and nested copies, excluding the root. Subtract declared direct entries to count transitives. The baseline has 19 direct and 527 transitive entries. Two direct entries are supplied outside npm in Docker, so the registry portion is 17 + 527. Four archives total and one native binding are fetched separately. Count these even when an npm wrapper disappears. npm audit --ignore-scripts reported 19 moderate, 32 high and 12 critical findings. Affected direct names were grunt, grunt-cli, jquery, napa, node-sass, select2 and showdown. This does not cover external archives, binaries or the image.
+
+### Inputs and callers
+
+The supported path is dev.ps1 assets or characterize.ps1 → docker/local/assets.Dockerfile → npm ci --ignore-scripts → offline Gruntfile.js. The root build-assets and npm wrappers bypass this policy with a home mount and mutable install. Do not use them. The browser test image separately installs Chromium and playwright-core 1.56.1, with an unpinned Node 22 Alpine base and system packages. It does not produce release assets.
+
+Registry metadata from registry.npmjs.org and api.npmjs.org/downloads/point/last-week on the date above. Weekly downloads across versions indicate adoption, not safety. Year refers to publication of the latest tag, not support for the locked version. All listed registry packages declared MIT except where noted.
+
+| Locked inputs | Weekly downloads / latest year, in order | Output and decision |
+| --- | --- | --- |
+| grunt 1.0.4, grunt-cli 1.3.2 | 1.11M/2026, 1.06M/2024 | Task graph and command dispatch. Compare with a local Node script. |
+| grunt-contrib-uglify 3.4.0, grunt-contrib-cssmin 2.2.1 | 465k/2022, 285k/2023 | JS bundles and CSS with maps. Evaluate direct minifiers. |
+| grunt-contrib-less 1.4.1, grunt-contrib-copy 1.0.0 | 122k/2021, 396k/2016 | Dashboard, print, widget variables, themes and custom styles with maps. Use Less directly and filesystem copies for sprites and scripts. |
+| grunt-exec 1.0.1, node-sass 4.12.0 | 56k/2017, 960k/2023 | Bootstrap Sass with custom secondary color. Retired LibSass binding pinned by SHA-256 for Node 12 ABI 72. Replace with standalone Dart Sass. |
+| napa 3.0.0 | 10k/2017 | Install hook already bypassed in Docker. Remove. |
+| bootstrap 4.3.1, popper.js 1.15.0, tether 1.4.7 | 6.62M/2026, 4.81M/2020, 356k/2025 | Dashboard and pledge view configs load all three. Check dropdowns and tooltips before removing apparently redundant Tether. |
+| jquery 3.4.1 | 13.29M/2026 | Copied as jquery-3.1.min.js for both views. The signing frame loads the distinct archive version 1.10.2. |
+| chosen-js 1.8.7, select2 3.5.1 | 77k/2018, 752k/2026 | Administration selectors, PNG/GIF sprites and CSS. Select2 license missing from registry metadata, verify source notices. Replace separately. |
+| jscolor-picker 2.0.4 | 727/2017 | GPL-3.0. Standalone and bundled into policat_widget.js. Check native color controls before redistribution. |
+| showdown 1.9.0 | 1.23M/2022 | BSD-3-Clause. Markdown preview in dashboard.js alongside markItUp. Check server rendering as alternative. |
+
+The [archive manifest](../docker/local/inputs.txt) pins codeload bytes before extraction. It covers jQuery 1.10.2, markItUp at 77b48ada (editor JS, preview HTML, skins and PNGs), elastic 1.6.11 (bundled before dashboard.js for resizing) and highlightTextarea 2.0 (separate JS and CSS for placeholders). The latter two are additional to the lock. Investigate unused editor sets and skins. No independent adoption or maintenance evidence for those plugins. Preserve source headers and verify archive license files before redistribution. Hash checks do not prove authorship. The build copies selected files without a complete notice bundle. Keep FontAwesome, OpenSans, Roboto and images_static with their notices outside dist. The outer embed and signer list use separate project scripts.
+
+### Browser control
+
+Run [localization](localization.md) with Chromium 159.0.8154.58, en-US, 1280 × 960. The translations page showed two active translations. The anonymous pledge test route returned 200 (preview only). Both fresh separate-origin embeds showed localized body, country, button and zero count. German blank consent displayed English. Keep the four local captures for comparisons. This single desktop engine does not establish mobile or cross-browser support.

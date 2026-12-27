@@ -83,7 +83,7 @@ try {
     if ($Scenario -eq 'localization') {
         $screens = Join-Path $PSScriptRoot ".local/screenshots/$project"
         $null = New-Item -ItemType Directory -Path $screens
-        foreach ($name in 'translations','widget-en','widget-de') {
+        foreach ($name in 'translations','pledge','widget-en','widget-de') {
             Copy-Item -LiteralPath "$run/exchange/$name.png" -Destination $screens
         }
         "Local captures in .local/screenshots/$project"
