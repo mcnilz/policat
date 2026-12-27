@@ -573,6 +573,11 @@ class d_actionActions extends policatActions {
       return $this->notFound();
     }
 
+    $selector = '#' . $form_name . '_privacy_policy_link_text';
+    foreach (PrivacyLabel::preview($language->getId()) as $attribute => $content) {
+      $this->ajax()->attr($selector, $attribute, $content);
+    }
+    $this->ajax()->trigger($selector, 'change');
     $validation_email = StoreTable::getInstance()->findByKeyAndLanguage(StoreTable::SIGNING_VALIDATION_EMAIL, $value);
     if ($validation_email) {
       $this->ajax()->val('#' . $form_name . '_email_validation_subject', $validation_email->getField('subject', ''));

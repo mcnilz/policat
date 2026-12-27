@@ -154,6 +154,21 @@ var tryEdits = function (prefix) {
 	if (!prefix) {
 		prefix = '';
 	}
+	$(prefix + 'input[data-label-source]').each(function () {
+		const field = this;
+		if (field.nextElementSibling?.classList.contains('privacy-preview')) return;
+		const preview = document.createElement('small');
+		preview.className = 'privacy-preview form-text';
+		preview.setAttribute('aria-live', 'polite');
+		field.after(preview);
+		function update() {
+			const source = field.value ? 'Custom' : field.dataset.labelSource;
+			const wording = field.value || field.placeholder;
+			preview.textContent = source + ' — ' + wording.replace(/_([^_]+)_/, '$1');
+		}
+		$(field).on('input change', update);
+		update();
+	});
 
 
 	$(prefix + 'textarea.markdown').each(function () {

@@ -2,7 +2,7 @@
 
 ## Widget defaults and site setup
 
-The maintainer confirmed that a custom privacy link label takes precedence. Without one, show the standard label in the widget language. Use English only if the catalog lacks that translation. The German label observed in [issue 08](../.scratch/characterization-tests/issues/08-capture-localized-administration-and-widget-workflows.md#comments) lacks a catalog entry. The general visibility check below does not verify the wording.
+The maintainer confirmed that a custom privacy link label takes precedence. Without one, show the standard label in the widget language. Use English only if the catalog lacks that translation. Epic 5 added the German catalog entry. Run ./characterize.ps1 -Scenario privacy-labels for inherited, custom and cleared widget labels and the French fallback preview. The localization scenario checks both standard link destinations.
 
 Operators historically supplied site content such as the Terms title and body through the administration interface. The project did not ship fixtures for these texts. During setup, enter at least an English version of essential site content so a baseline is available. In Admin → Store, follow the warning links for missing English titles and bodies on Terms of Service, Privacy policy, Imprint and Contact. These are the four public information pages configured by the operator. Supply your own wording. Explicit English entries take precedence over the global English defaults saved by the site editor. Other languages remain untouched. Run ./characterize.ps1 -Scenario site-content to check partial content, whitespace, German text and public rendering.
 

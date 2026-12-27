@@ -81,7 +81,7 @@ class PetitionSigningForm extends BasePetitionSigningForm {
           if ($petition->getPolicyCheckbox() == PetitionTable::POLICY_CHECKBOX_YES) {
             $widget = new WidgetFormInputCheckbox(array('value_attribute_value' => 1));
             $validator = new sfValidatorChoice(array('choices' => array('1'), 'required' => true));
-            $label = $widget_object->computePrivacyPolicyLinkText() ?: 'I accept the _privacy policy_';
+            $label = $widget_object->computePrivacyPolicyLinkText() ?: PrivacyLabel::STANDARD;
           } else {
             $this->getObject()->setPrivacy(0);
           }

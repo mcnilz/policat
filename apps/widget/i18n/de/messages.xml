@@ -116,6 +116,7 @@
 <trans-unit id="316"><source>Password again</source><target>Passwort wiederholen</target></trans-unit>
 <trans-unit id="317"><source>Enter</source><target>Eingeben</target></trans-unit>
 <trans-unit id="318"><source>I pledged on #DATE#</source><target>Am #DATE# abgegeben.</target></trans-unit>
+<trans-unit id="319"><source>I accept the _privacy policy_</source><target>Ich akzeptiere die _Datenschutzerklärung_</target></trans-unit>
 </body>
 </file>
 </xliff>

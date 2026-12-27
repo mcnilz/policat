@@ -53,10 +53,13 @@ module.exports = async ({ browser, session, create, publish, serve, job, report 
     const countries = frame.locator('select[name="petition_signing[country]"]:visible').first()
     assert.equal(await countries.locator('option[value="DE"]').textContent(), germany)
     assert.equal(await countries.locator('option[value="XK"]').textContent(), 'Kosova')
-    if (lang === 'de') {
-      const englishConsent = await frame.getByText('I accept the privacy policy', { exact: true }).count()
-      report('German embed with blank consent link text has English fallback: ' + (englishConsent > 0))
-    }
+    const policy = lang === 'de' ? 'Datenschutzerklärung' : 'privacy policy'
+    const consent = lang === 'de' ? 'Ich akzeptiere die Datenschutzerklärung' : 'I accept the privacy policy'
+    const label = frame.getByText(consent, { exact: true }).first()
+    await label.getByText(policy, { exact: true }).click()
+    await frame.getByText('Synthetic test data only.', { exact: true }).first().waitFor()
+    await page.reload()
+    await frame.getByText(consent, { exact: true }).first().waitFor()
     report('Checking required widget assets.')
     for (const asset of ['/css/dist/policat_widget.css', '/js/dist/policat_widget.js', '/js/dist/jquery-widget.min.js']) {
       const response = await page.request.get(asset, { maxRedirects: 0 })
@@ -79,6 +82,7 @@ module.exports = async ({ browser, session, create, publish, serve, job, report 
   report('Editing translated body and confirmation template.')
   const edit = admin.getByRole('row').filter({ hasText: 'Deutsch' }).getByRole('link', { name: 'edit', exact: true })
   await edit.click()
+  await admin.getByText('Standard (de) — Ich akzeptiere die Datenschutzerklärung', { exact: true }).waitFor()
   const body = admin.locator('[name="translation[body]"]')
   const tools = admin.locator('.form-group').filter({ has: body })
   await body.fill('Wald')

@@ -282,7 +282,7 @@ if (is_array($target_selectors)) {
                                     if (!isset($form[Petition::FIELD_PRIVACY])):
                                       ?>
                                       <div class="privacy privacy-no-check">
-                                          <?php $pp_link_text = $widget->computePrivacyPolicyLinkText() ?: __('I accept the _privacy policy_') ?>
+                                          <?php $pp_link_text = $widget->computePrivacyPolicyLinkText() ?: __(PrivacyLabel::STANDARD) ?>
                                           <?php $long_text = preg_replace('/(_)([^_]+)(_)/', '<span class="label-link">${2}</span>', $pp_link_text , -1, $replace_count);
                                           if (!$replace_count) {
                                             $long_text = '<span class="label-link">' . $pp_link_text . '</span>';
