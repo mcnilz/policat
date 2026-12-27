@@ -29,7 +29,7 @@ The target is a self-hosted open-source platform. [Keep the full billing workflo
 - [x] **[Epic 3 · PHP Modernization](../.scratch/php-modernization/spec.md)** (R1)
 - [x] **[Epic 4 · Legacy Removal & Simplification](../.scratch/legacy-removal/spec.md)** (L7, L8)
 - [x] **[Epic 5 · Frontend Modernization](../.scratch/frontend-modernization/spec.md#resolution)** (A1)
-- [ ] **Epic 6 · Security and Privacy** (R2, R3, R4)
+- [ ] **[Epic 6 · Security and Privacy](../.scratch/security-privacy/spec.md)** (R2, R3, R4)
 - [ ] **Epic 7 · Database and Performance** (D1)
 - [ ] **Epic 8 · Operational Readiness** (O1)
 
