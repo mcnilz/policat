@@ -1,6 +1,6 @@
 // Keep variable data in the disposable CSV, never interpolate it into XML or scripts.
 function request(label, path, assertion = '') {
-  const post = label === 'submit'
+  const post = label === 'submit' || label === 'confirm'
   return `
     <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" enabled="true" testname="${label}">
       <stringProp name="HTTPSampler.domain">127.0.0.1</stringProp>
@@ -27,6 +27,7 @@ function request(label, path, assertion = '') {
           <stringProp name="Header.name">Content-Type</stringProp>
           <stringProp name="Header.value">application/x-www-form-urlencoded</stringProp>
         </elementProp>
+        ${label === 'confirm' ? '<elementProp name="" elementType="Header"><stringProp name="Header.name">Cookie</stringProp><stringProp name="Header.value">${cookie}</stringProp></elementProp>' : ''}
       </collectionProp></HeaderManager><hashTree/>` : ''}
       <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" enabled="true" testname="Check ${label}">
         <stringProp name="scriptLanguage">groovy</stringProp>
@@ -79,7 +80,7 @@ module.exports = (phase, threads) => `<?xml version="1.0" encoding="UTF-8"?>
     <hashTree>
       <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" enabled="true" testname="Local widgets">
         <stringProp name="filename">widgets.csv</stringProp>
-        <stringProp name="variableNames">${phase === 'submit' ? 'widget,body,expected,index' : 'path,index'}</stringProp>
+        <stringProp name="variableNames">${phase === 'submit' ? 'widget,body,expected,index' : 'path,cookie,body,index'}</stringProp>
         <stringProp name="delimiter">,</stringProp>
         <stringProp name="shareMode">shareMode.all</stringProp>
         <boolProp name="recycle">false</boolProp>

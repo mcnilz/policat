@@ -117,6 +117,9 @@
 <trans-unit id="317"><source>Enter</source><target>Eingeben</target></trans-unit>
 <trans-unit id="318"><source>I pledged on #DATE#</source><target>Am #DATE# abgegeben.</target></trans-unit>
 <trans-unit id="319"><source>I accept the _privacy policy_</source><target>Ich akzeptiere die _Datenschutzerklärung_</target></trans-unit>
+<trans-unit id="320"><source>Confirm participation</source><target>Teilnahme bestätigen</target></trans-unit>
+<trans-unit id="321"><source>Delete my signing</source><target>Meine Unterschrift löschen</target></trans-unit>
+<trans-unit id="322"><source>Unsubscribe</source><target>Newsletter abbestellen</target></trans-unit>
 </body>
 </file>
 </xliff>

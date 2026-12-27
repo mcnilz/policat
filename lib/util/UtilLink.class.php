@@ -19,17 +19,23 @@ class UtilLink
 
   public static function signValidation($id, $code)
   {
-    return self::RouteParamIdCode('validate', 'code', $id, $code);
+    return sfContext::getInstance()->getRouting()->generate('validate', [
+      'code' => SupporterLink::pending('validate', $id, $code)
+    ], true);
   }
 
   public static function deleteSigning($id, $code)
   {
-    return self::RouteParamIdCode('delete_signing', 'code', $id, $code);
+    return sfContext::getInstance()->getRouting()->generate('delete_signing', [
+      'code' => SupporterLink::pending('delete', $id, $code)
+    ], true);
   }
 
   public static function unsubscribeSigning($id, $code)
   {
-    return self::RouteParamIdCode('unsubscribe_signing', 'code', $id, $code);
+    return sfContext::getInstance()->getRouting()->generate('unsubscribe_signing', [
+      'code' => SupporterLink::pending('unsubscribe', $id, $code)
+    ], true);
   }
 
   public static function widgetValidation($id, $code)

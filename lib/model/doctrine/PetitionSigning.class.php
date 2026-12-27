@@ -65,7 +65,7 @@ class PetitionSigning extends BasePetitionSigning {
   }
 
   public static function genCode() {
-    return mt_rand(10000000000, 99999999999);
+    return SupporterLink::requestId();
   }
 
   public static function getSecretHash() {

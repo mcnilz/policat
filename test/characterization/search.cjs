@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const { exportFixtures, eligible } = require('./export-helpers.cjs')
 const { login, cases } = require('./ownership.cjs')
 const { retry } = require('./retry-fixture.cjs')
-const { confirmations, confirmationLink } = require('./signing-helpers.cjs')
+const { confirmations, reviewLink, confirmationLink } = require('./signing-helpers.cjs')
 const { search, filteredSearch } = require('./search-helpers.cjs')
 
 module.exports = async helpers => {
@@ -107,7 +107,7 @@ async function retrySearch({ browser, session, create, publicForm, serve, job, r
   report('Replacement removed old terms from pending searches')
   console.log('PROCESS_QUEUE')
   const latest = (await delivered(2)).find(message => message.ID !== first.ID)
-  const response = await guest.goto(await confirmationLink(latest))
+  const response = await reviewLink(guest, await confirmationLink(latest))
   assert.equal(response.status(), 200)
   assert.equal(await observe('revised', true), replacement)
   report('Confirmed replacement matched current terms only. No orphan terms.')

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const { retry } = require('./retry-fixture.cjs')
-const { mail, confirmations, confirmationLink } = require('./signing-helpers.cjs')
+const { mail, confirmations, reviewLink, confirmationLink } = require('./signing-helpers.cjs')
 
 module.exports = async ({ browser, session, create, serve, publicForm, job, report }) => {
   const { petition, embed } = await create(await session(browser), 'maintenance')
@@ -47,7 +47,7 @@ module.exports = async ({ browser, session, create, serve, publicForm, job, repo
   }
   const visit = async label => {
     const [message] = await confirmations(address(label), 1)
-    assert.equal((await guest.goto(await confirmationLink(message))).status(), 200)
+    assert.equal((await reviewLink(guest, await confirmationLink(message))).status(), 200)
   }
   await visit('oldcontrol')
   await guest.locator('iframe').first().waitFor({ state: 'attached' })

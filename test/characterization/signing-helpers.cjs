@@ -54,4 +54,15 @@ async function checkParticipation(page, petition, { pending, counted, verified, 
   }
 }
 
-module.exports = { mail, recipients, confirmations, confirmationLink, checkParticipation }
+async function reviewLink(page, link) {
+  const preview = await page.goto(link)
+  const button = page.locator('form button')
+  if (!await button.count()) return preview
+  const [response] = await Promise.all([
+    page.waitForResponse(r => r.url() === link && r.request().method() === 'POST'),
+    button.click()
+  ])
+  return response
+}
+
+module.exports = { reviewLink, mail, recipients, confirmations, confirmationLink, checkParticipation }

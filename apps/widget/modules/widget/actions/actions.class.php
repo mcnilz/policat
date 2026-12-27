@@ -257,121 +257,195 @@ class widgetActions extends policatActions
     $this->width = 540;
   }
 
-  public function executeValidate(sfWebRequest $request)
-  {
-    if ($request->hasParameter('code'))
-    {
-      $idcode = $request->getParameter('code');
-      if (is_string($idcode)) $idcode = explode('-', trim($idcode));
-      if (is_array($idcode) && count($idcode) === 2)
-      {
-        list($this->id, $code) = $idcode;
-        $this->id = ltrim($this->id, '0 ');
-        $petition_signing = PetitionSigningTable::getInstance()->fetch($this->id);
-        if (!empty($petition_signing))
-        {
-          $petition      = $petition_signing->getPetition();
-          $widget        = $petition_signing->getWidget();
-          $campaign      = $petition->getCampaign();
-          $petition_text = $widget->getPetitionText();
-          $this->lang    = $petition_text->getLanguageId();
-          $this->getContext()->getI18N()->setCulture($this->lang);
-          $this->getUser()->setCulture($this->lang);
+  public function executeValidate(sfWebRequest $request) {
+    return $this->supporterLink($request, 'validate');
+  }
 
-          /* @var $petition_signing PetitionSigning */
-          /* @var $petition Petition */
+  public function executeDelete(sfWebRequest $request) {
+    return $this->supporterLink($request, 'delete');
+  }
 
-          $wave = null;
-          if ($petition->isGeoKind()) {
-            foreach ($petition_signing['PetitionSigningWave'] as $psw) {
-              if ($psw['validation_data'] === $code) {
-                $wave = $psw;
-                break;
-              }
-            }
+  public function executeUnsubscribe(sfWebRequest $request) {
+    return $this->supporterLink($request, 'unsubscribe');
+  }
+
+  private function supporterLink(sfWebRequest $request, $purpose) {
+    $response = $this->getResponse();
+    $response->setHttpHeader('Cache-Control', 'private, no-store');
+    $response->setHttpHeader('Referrer-Policy', 'no-referrer');
+    $response->setHttpHeader('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    $this->setLayout(false);
+    $this->setTemplate('fail');
+    $parts = SupporterLink::parse($this->getRoute()->getParameters()['code'] ?? null);
+    if (!$parts) {
+      return;
+    }
+
+    $this->id = $parts[1];
+    $cookieName = 'review_' . substr(hash('sha256', $parts[0]), 0, 20);
+    $cookie = $request->getCookie($cookieName);
+    $post = $request->isMethod('post');
+    $connection = Doctrine_Manager::connection();
+    if ($post) {
+      $approval = $request->getPostParameter('approval');
+      if (!$cookie || !is_string($approval) || !hash_equals(SupporterLink::formToken($purpose, $parts[0], $cookie), $approval)) {
+        $response->setStatusCode(403);
+        return;
+      }
+      $connection->beginTransaction();
+    }
+
+    try {
+      if ($post) {
+        $connection->execute('SELECT id FROM petition_signing WHERE id = ? FOR UPDATE', [$this->id])->closeCursor();
+      }
+      $signing = PetitionSigningTable::getInstance()->fetch($this->id);
+      if (!$signing) {
+        return;
+      }
+      $petition = $signing->getPetition();
+      $wave = null;
+      if ($purpose === 'validate' && $petition->isGeoKind()) {
+        foreach ($signing['PetitionSigningWave'] as $candidate) {
+          if ($candidate->getStatus() == PetitionSigning::STATUS_PENDING
+            && SupporterLink::valid($purpose, $parts, $candidate->getValidationData())) {
+            $wave = $candidate;
+            break;
           }
-
-          if ((hash_equals($code, $petition_signing->getValidationData()) && !$petition->isGeoKind()) || $wave)
-          {
-            if ($petition_signing->getStatus() == PetitionSigning::STATUS_PENDING
-              || ($wave && $wave->getStatus() == PetitionSigning::STATUS_PENDING)
-              || ($petition_signing->getStatus() == PetitionSigning::STATUS_COUNTED && $petition_signing->getVerified() == PetitionSigning::VERIFIED_NO))
-            {
-              $quota_emails = 0;
-              if ($petition->isEmailKind())
-              {
-                if ($petition->isGeoKind()) {
-                  $petition_signing->setWaveCron($petition_signing->getWavePending());
-                  $wave->setStatus(PetitionSigning::STATUS_COUNTED);
-                }
-                else {  // regular email action, send mail now
-                  $subject = $petition_signing->getField(Petition::FIELD_EMAIL_SUBJECT);
-                  $body    = $petition_signing->getField(Petition::FIELD_EMAIL_BODY);
-                  $email_targets = $petition->getEmailTargets();
-                  if (is_string($email_targets)) $email_targets = json_decode($email_targets, true);
-                  if (is_array($email_targets) && count($email_targets)) {
-                    $petition_text = $widget->getPetitionText()->getEmailBody();
-                    if ($petition_text) {
-                      UtilMail::appendMissingKeywords($body, $petition_text, PetitionSigningTable::$KEYWORDS);
-                    }
-
-                    /* Email to target */
-                    UtilMail::send('Target-' . $petition->getCampaignId(), 'Targets-' . $petition->getId(), $petition_signing->getEmailContact($petition->getFromEmail(), true), $email_targets, $subject, /* email problem */
-                      $body, null, $petition_signing->getSubst($this->lang), null, $petition_signing->getEmailContact());
-
-                    $quota_emails = count($email_targets);
-                  }
-                }
-              } else {
-                $quota_emails = 1;
-              }
-
-              if ($quota_emails && StoreTable::value(StoreTable::BILLING_ENABLE) && $campaign->getBillingEnabled() && $campaign->getQuotaId()) {
-                QuotaTable::getInstance()->useQuota($campaign->getQuotaId(), $quota_emails);
-                $petition_signing->setQuotaId($campaign->getQuotaId());
-                $petition_signing->setQuotaEmails($quota_emails);
-              }
-
-              $petition->state(Doctrine_Record::STATE_CLEAN); // prevent updating Petition for nothing
-              $petition_signing->setStatus(PetitionSigning::STATUS_COUNTED);
-              $petition_signing->setVerified(PetitionSigning::VERIFIED_YES);
-              $petition_signing->setEmailHash($petition_signing->getEmailHashAuto());
-
-              // Mail Export
-              if ($petition->getMailexportEnabled()
-                && $petition_signing->getSubscribe() == PetitionSigning::SUBSCRIBE_YES
-                && $petition_signing->getMailexportPending() == PetitionSigning::MAILEXPORT_PENDING_NO) {
-                $petition_signing->setMailexportPending(PetitionSigning::MAILEXPORT_PENDING_YES);
-              }
-
-              UtilThankYouEmail::send($petition_signing);
-              $petition_signing->save();
-            }
-
-            $this->ref      = $petition_signing->getField(Petition::FIELD_REF);
-            $this->wid      = $petition_signing->getWidgetId();
-
-            $response = $this->getResponse();
-            if ($response instanceof sfWebResponse) {
-              $response->setHttpHeader('cache-control', 'private, must-revalidate, max-age=60');
-            }
-
-            $this->landing_url = $widget->findLandingUrl($petition);
-            if ($this->landing_url) {
-              $this->setLayout(false);
-              $this->setTemplate('landing');
-            } else {
-              $this->petition_id = $petition->getId();
-              $this->name = strtr((string) $petition_signing->getComputedName(), array('!' => '', '&' => '', ';' => '', '?' => ''));
-              $this->backgroundColor = $widget->getStyling('bg_right_color');
-            }
-            return;
-          }
+        }
+        if (!$wave) {
+          return;
+        }
+      } else {
+        $binding = $purpose === 'validate' ? $signing->getValidationData() : $signing->getDeleteCode();
+        if (!SupporterLink::valid($purpose, $parts, $binding)
+          || ($purpose === 'unsubscribe' && $signing->getSubscribe() != PetitionSigning::SUBSCRIBE_YES)
+          || ($purpose === 'validate' && $signing->getStatus() != PetitionSigning::STATUS_PENDING
+            && !($signing->getStatus() == PetitionSigning::STATUS_COUNTED && $signing->getVerified() == PetitionSigning::VERIFIED_NO))) {
+          return;
         }
       }
 
+      $text = $signing->getWidget()->getPetitionText();
+      $this->lang = $text->getLanguageId();
+      $this->getContext()->getI18N()->setCulture($this->lang);
+      $this->getUser()->setCulture($this->lang);
+      if (!$post) {
+        if (!$cookie) {
+          $cookie = bin2hex(random_bytes(32));
+          setcookie($cookieName, $cookie, ['httponly' => true, 'secure' => $request->isSecure(), 'samesite' => 'Strict']);
+        }
+        $this->approval = SupporterLink::formToken($purpose, $parts[0], $cookie);
+        $this->actionTitle = (string) $text->getTitle();
+        $labels = ['validate' => 'Confirm participation', 'delete' => 'Delete my signing', 'unsubscribe' => 'Unsubscribe'];
+        $this->purposeLabel = $this->getContext()->getI18N()->__($labels[$purpose]);
+        $this->setTemplate('review');
+        return;
+      }
+
+      $this->setTemplate($purpose);
+      if ($purpose === 'delete') {
+        $this->deleteSigning($signing);
+      } elseif ($purpose === 'unsubscribe') {
+        $signing->setSubscribe(PetitionSigning::SUBSCRIBE_NO);
+        $signing->save();
+      } else {
+        $this->confirmSigning($signing, $wave);
+      }
+      $connection->commit();
+    } finally {
+      if ($post && $connection->getTransactionLevel() > 0) {
+        $connection->rollback();
+      }
+    }
+  }
+
+  private function deleteSigning($petition_signing) {
+    $widget = $petition_signing->getWidget();
+    $text = $petition_signing->getComputedName() . ' ' . $petition_signing->getEmail();
+
+    $petition_signing->delete();
+
+    $data_owner = $widget->computeDataOwner();
+    if ($data_owner) {
+      $ticket = TicketTable::getInstance()->generate(array(
+        TicketTable::CREATE_KIND => TicketTable::KIND_SIGNING_DELETED,
+        TicketTable::CREATE_WIDGET => $widget,
+        TicketTable::CREATE_TEXT => $text,
+        TicketTable::CREATE_TO => $data_owner
+      ));
+      if ($ticket) {
+        $ticket->save();
+        $ticket->notifyAdmin();
+      }
+    }
+  }
+
+  private function confirmSigning($petition_signing, $wave) {
+    $petition = $petition_signing->getPetition();
+    $campaign = $petition->getCampaign();
+    $widget = $petition_signing->getWidget();
+    $quota_emails = 0;
+    if ($petition->isEmailKind())
+    {
+      if ($petition->isGeoKind()) {
+        $petition_signing->setWaveCron($wave->getWave());
+        $wave->setStatus(PetitionSigning::STATUS_COUNTED);
+      }
+      else {  // regular email action, send mail now
+        $subject = $petition_signing->getField(Petition::FIELD_EMAIL_SUBJECT);
+        $body    = $petition_signing->getField(Petition::FIELD_EMAIL_BODY);
+        $email_targets = $petition->getEmailTargets();
+        if (is_string($email_targets)) $email_targets = json_decode($email_targets, true);
+        if (is_array($email_targets) && count($email_targets)) {
+          $petition_text = $widget->getPetitionText()->getEmailBody();
+          if ($petition_text) {
+            UtilMail::appendMissingKeywords($body, $petition_text, PetitionSigningTable::$KEYWORDS);
+          }
+
+          /* Email to target */
+          UtilMail::send('Target-' . $petition->getCampaignId(), 'Targets-' . $petition->getId(), $petition_signing->getEmailContact($petition->getFromEmail(), true), $email_targets, $subject, /* email problem */
+            $body, null, $petition_signing->getSubst($this->lang), null, $petition_signing->getEmailContact());
+
+          $quota_emails = count($email_targets);
+        }
+      }
+    } else {
+      $quota_emails = 1;
+    }
+
+    if ($quota_emails && StoreTable::value(StoreTable::BILLING_ENABLE) && $campaign->getBillingEnabled() && $campaign->getQuotaId()) {
+      QuotaTable::getInstance()->useQuota($campaign->getQuotaId(), $quota_emails);
+      $petition_signing->setQuotaId($campaign->getQuotaId());
+      $petition_signing->setQuotaEmails($quota_emails);
+    }
+
+    $petition->state(Doctrine_Record::STATE_CLEAN); // prevent updating Petition for nothing
+    $petition_signing->setStatus(PetitionSigning::STATUS_COUNTED);
+    $petition_signing->setVerified(PetitionSigning::VERIFIED_YES);
+    $petition_signing->setEmailHash($petition_signing->getEmailHashAuto());
+
+    // Mail Export
+    if ($petition->getMailexportEnabled()
+      && $petition_signing->getSubscribe() == PetitionSigning::SUBSCRIBE_YES
+      && $petition_signing->getMailexportPending() == PetitionSigning::MAILEXPORT_PENDING_NO) {
+      $petition_signing->setMailexportPending(PetitionSigning::MAILEXPORT_PENDING_YES);
+    }
+
+    UtilThankYouEmail::send($petition_signing);
+    $petition_signing->save();
+
+    $this->ref      = $petition_signing->getField(Petition::FIELD_REF);
+    $this->wid      = $petition_signing->getWidgetId();
+    $this->landing_url = $widget->findLandingUrl($petition);
+    if ($this->landing_url) {
       $this->setLayout(false);
-      $this->setTemplate('fail');
+      $this->setTemplate('landing');
+    } else {
+      $this->setLayout('layout');
+      $this->petition_id = $petition->getId();
+      $this->name = strtr((string) $petition_signing->getComputedName(), array('!' => '', '&' => '', ';' => '', '?' => ''));
+      $this->backgroundColor = $widget->getStyling('bg_right_color');
     }
   }
 
@@ -512,94 +586,6 @@ class widgetActions extends policatActions
     $this->setContentTags($petition_text);
 
     return $this->renderText(json_encode($result));
-  }
-
-  public function executeDelete(sfWebRequest $request)
-  {
-    $this->setLayout(false);
-    if ($request->hasParameter('code'))
-    {
-      $idcode = $request->getParameter('code');
-      if (is_string($idcode)) $idcode = explode('-', trim($idcode));
-      if (is_array($idcode) && count($idcode) === 2)
-      {
-        list($this->id, $code) = $idcode;
-        $this->id = ltrim($this->id, '0 ');
-        $petition_signing = PetitionSigningTable::getInstance()->fetch($this->id);
-        if (!empty($petition_signing))
-        {
-          $widget        = $petition_signing->getWidget();
-          $this->lang    = $widget->getPetitionText()->getLanguageId();
-          $this->getContext()->getI18N()->setCulture($this->lang);
-          $this->getUser()->setCulture($this->lang);
-
-          /* @var $petition_signing PetitionSigning */
-          /* @var $petition Petition */
-
-          if ($code && hash_equals($code, $petition_signing->getDeleteCode()))
-          {
-            $widget = $petition_signing->getWidget();
-            $text = $petition_signing->getComputedName() . ' ' . $petition_signing->getEmail();
-
-            $petition_signing->delete();
-
-            $data_owner = $widget->computeDataOwner();
-            if ($data_owner) {
-              $ticket = TicketTable::getInstance()->generate(array(
-                TicketTable::CREATE_KIND => TicketTable::KIND_SIGNING_DELETED,
-                TicketTable::CREATE_WIDGET => $widget,
-                TicketTable::CREATE_TEXT => $text,
-                TicketTable::CREATE_TO => $data_owner
-              ));
-              if ($ticket) {
-                $ticket->save();
-                $ticket->notifyAdmin();
-              }
-            }
-            return;
-          }
-        }
-      }
-    }
-
-    $this->setTemplate('fail');
-  }
-
-  public function executeUnsubscribe(sfWebRequest $request)
-  {
-    $this->setLayout(false);
-    if ($request->hasParameter('code'))
-    {
-      $idcode = $request->getParameter('code');
-      if (is_string($idcode)) $idcode = explode('-', trim($idcode));
-      if (is_array($idcode) && count($idcode) === 2)
-      {
-        list($this->id, $code) = $idcode;
-        $this->id = ltrim($this->id, '0 ');
-        $petition_signing = PetitionSigningTable::getInstance()->fetch($this->id);
-        if (!empty($petition_signing))
-        {
-          $widget        = $petition_signing->getWidget();
-          $this->lang    = $widget->getPetitionText()->getLanguageId();
-          $this->getContext()->getI18N()->setCulture($this->lang);
-          $this->getUser()->setCulture($this->lang);
-
-          /* @var $petition_signing PetitionSigning */
-          /* @var $petition Petition */
-
-          if ($code && hash_equals($code, $petition_signing->getDeleteCode()))
-          {
-            if ($petition_signing->getSubscribe() !== PetitionSigning::SUBSCRIBE_NO) {
-              $petition_signing->setSubscribe(PetitionSigning::SUBSCRIBE_NO);
-              $petition_signing->save();
-            }
-            return;
-          }
-        }
-      }
-    }
-
-    $this->setTemplate('fail');
   }
 
   public function executeRefShown(sfWebRequest $request)

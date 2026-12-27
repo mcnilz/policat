@@ -23,7 +23,7 @@ class StoreForm extends BaseForm {
       if ($widget instanceof WidgetLogo && $this->getStoreValue($key))
         $widget->setOption('file_src', $widget->getOption('file_src') . '/' . $this->getStoreValue($key) . '?' . $this->getStoreVersion($key));
       $this->setWidget($key, $widget);
-      $default = $this->getStoreValue($key);
+      $default = $this->getStoreValue($key) ?? $field['default'] ?? null;
       if (($meta['json'] ?? null) === SharingChannels::CENTRAL && $default === null)
         $default = array_keys(SharingChannels::LABELS);
       if ($default || is_array($default))

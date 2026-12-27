@@ -100,10 +100,12 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
 
     $count = 0;
     $time = time();
+    $lifetimes = [];
     foreach ($objects as $object)
     {
       $message = unserialize($object->{$this->column});
 
+      SupporterLink::dispatch($message, time(), $lifetimes);
       $object->delete();
 
       try

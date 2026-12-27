@@ -105,6 +105,7 @@ async function confirm(page, email) {
     const message = await (await fetch(mailbox + '/api/v1/message/' + match.ID)).json()
     const link = message.HTML.match(/href="(http:\/\/127\.0\.0\.1\/validate\/[^"]+)"/)[1]
     assert.equal((await page.goto(link)).status(), 200)
+    await page.locator("form button").click()
     return
   }
   throw Error()

@@ -28,7 +28,7 @@ function results(sent, confirmed, events, before, after, report) {
   const end = s => s.start+s.elapsed
   const seconds = (Math.max(...confirmed.map(end))-Math.min(...sent.map(s => s.start)))/1000
   report('Seconds, HTTP/s, completed/s, errors ' + [seconds,round(samples.length/seconds),round(confirmed.length/seconds),0])
-  for (const label of ['script','page','submit','confirm','search','export','other']) {
+  for (const label of ['script','page','submit','preview','confirm','search','export','other']) {
     const http = samples.filter(s => s.label === label)
     const group = events.filter(e => e.label === label)
     if (http.length) report(label + ' ms p50/95/99 ' + percentiles(http.map(s => s.elapsed)))

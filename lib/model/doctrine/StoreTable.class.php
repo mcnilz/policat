@@ -47,6 +47,9 @@ class StoreTable extends Doctrine_Table {
   const TERMS_TITLE = 'terms_title';
   const TERMS_CONTENT = 'terms_content';
   const TERMS_FOOTER = 'terms_footer';
+  const CONFIRMATION_DAYS = 'confirmation_days';
+  const UNSUBSCRIBE_DAYS = 'unsubscribe_days';
+  const DELETION_DAYS = 'deletion_days';
   const SUPPORT_URL = 'support_url';
   const CONTACT_TITLE = 'contact_title';
   const CONTACT_CONTENT = 'contact_content';
@@ -209,6 +212,26 @@ class StoreTable extends Doctrine_Table {
                   'widget' => ['sfWidgetFormChoice', ['choices' => SharingChannels::LABELS, 'expanded' => true, 'multiple' => true]],
                   'validator' => ['sfValidatorChoice', ['multiple' => true, 'required' => false, 'empty_value' => []]],
                   'help' => 'Choose the sharing channels available to organizers.',
+              ],
+          ],
+      ],
+      'link_lifetimes' => [
+          'name' => 'Supporter link lifetimes',
+          'fields' => [
+              self::CONFIRMATION_DAYS => [
+                  'widget' => ['sfWidgetFormInputText', ['label' => 'Confirmation (days from request)']],
+                  'validator' => ['sfValidatorInteger', ['min' => 1, 'max' => 36500]],
+                  'default' => 14,
+              ],
+              self::UNSUBSCRIBE_DAYS => [
+                  'widget' => ['sfWidgetFormInputText', ['label' => 'Unsubscribe (days from dispatch)']],
+                  'validator' => ['sfValidatorInteger', ['min' => 1, 'max' => 36500]],
+                  'default' => 90,
+              ],
+              self::DELETION_DAYS => [
+                  'widget' => ['sfWidgetFormInputText', ['label' => 'Deletion (days from dispatch)']],
+                  'validator' => ['sfValidatorInteger', ['min' => 1, 'max' => 36500]],
+                  'default' => 90,
               ],
           ],
       ],

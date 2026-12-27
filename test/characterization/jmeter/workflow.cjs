@@ -62,7 +62,12 @@ async function confirmationPath(email) {
   const messages = await confirmations(email, 1)
   assert.equal(messages.length, 1)
   const [message] = messages
-  return { delivered: Date.parse(message.Created), path: new URL(await confirmationLink(message)).pathname }
+  const link = await confirmationLink(message)
+  const preview = await fetch(link, { redirect: 'error' })
+  assert.equal(preview.status, 200)
+  const cookie = preview.headers.getSetCookie().find(value => value.startsWith('review_')).split(';')[0]
+  const approval = (await preview.text()).match(/name="approval" value="([a-f0-9]+)"/)[1]
+  return { delivered: Date.parse(message.Created), path: [new URL(link).pathname, cookie, 'approval=' + approval].join(',') }
 }
 
 async function confirm(rows, threads, report) {

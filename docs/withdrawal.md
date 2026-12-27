@@ -4,7 +4,11 @@ Run `./characterize.ps1 -Scenario withdrawal` with the [functional test prerequi
 
 Three supporters opt in through separate embedded forms and confirm using Mailpit messages. One uses the unsubscribe link from the thank-you message. A second uses the deletion link from the verification message. The third takes no further action. Two thank-you messages deliberately remain queued until both operations and their replays finish.
 
-## Observations
+## Epic 6 link behavior
+
+The [supporter link controls](security.md#supporter-links-in-epic-6) now apply. The test checks HEAD, GET, missing form proof and swapped purposes before approving each operation. Replays show the generic unavailable page. The original file and mail observations below remain separate release checks.
+
+## Historical observations
 
 | Stage | Public count | Verified and searchable | Search terms | Fresh subscriber CSV | Deletion tickets | Queued messages |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

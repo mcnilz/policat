@@ -28,7 +28,6 @@ all:
         class: Swift_SmtpTransport
         param:
           host: mail
-      delivery_strategy: realtime
       delivery_strategy: spool
       spool_class:       policatDoctrineSpool
       spool_arguments:   [ MailMessage, messagePlain, getSpooledMessages ]

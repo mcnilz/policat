@@ -1,6 +1,6 @@
 const { retry } = require('./retry-fixture.cjs')
 const assert = require('node:assert/strict')
-const { confirmations, confirmationLink, checkParticipation } = require('./signing-helpers.cjs')
+const { confirmations, reviewLink, confirmationLink, checkParticipation } = require('./signing-helpers.cjs')
 
 module.exports = async helpers => {
   const { browser, session, create, publicForm, serve, job, report, waitForCount } = helpers
@@ -74,7 +74,7 @@ module.exports = async helpers => {
   const pair = await observe('retry delivered', 'same', 'pending', false, 0, 2)
   const second = pair.find(message => message.ID !== original.ID)
   async function visit(stage, message, accepted, status, subscribe, captured) {
-    const response = await guest.goto(await confirmationLink(message))
+    const response = await reviewLink(guest, await confirmationLink(message))
     assert.equal(response.status(), 200)
     if (accepted) await guest.locator('iframe').first().waitFor({ state: 'attached' })
     else await guest.getByText(/couldn't find your data/).waitFor()
@@ -82,7 +82,7 @@ module.exports = async helpers => {
   }
   await visit('original', original, false, 'pending', false, 2)
   await visit('second', second, true, 'verified', false, 2)
-  await visit('second replay', second, true, 'verified', false, 2)
+  await visit('second replay', second, false, 'verified', false, 2)
   await visit('original replay', original, false, 'verified', false, 2)
   await waitForCount(guest, 1)
   report('Public count reached one. Repeating without opt-in.')
@@ -99,7 +99,7 @@ module.exports = async helpers => {
   report('Public count before opt-in confirmation=' + observedCount + '. Following latest link first.')
   await visit('latest', latest, true, 'verified', true, 3)
   await visit('second after opt-in', second, false, 'verified', true, 3)
-  await visit('latest replay', latest, true, 'verified', true, 3)
+  await visit('latest replay', latest, false, 'verified', true, 3)
   await waitForCount(guest, 1)
   report('Public count after opt-in confirmation=1')
 }

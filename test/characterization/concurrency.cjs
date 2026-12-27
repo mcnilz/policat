@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const { confirmations, confirmationLink } = require('./signing-helpers.cjs')
 const { search } = require('./search-helpers.cjs')
 
-async function pair(request, parallel, job, report) {
+async function pair(request, parallel, job, report, confirming = false) {
   const results = parallel ? await Promise.all([request(), request()]) : [await request(), await request()]
   report('Pair responses: ' + results.join(', '))
   const intervals = await job('intervals')
@@ -11,7 +11,7 @@ async function pair(request, parallel, job, report) {
   const overlap = Math.min(b, d) - Math.max(a, c)
   report('PHP overlap (negative means gap) ms=' + (overlap / 1e6).toFixed(3))
   assert.equal(overlap > 0, parallel)
-  assert.deepEqual(results, ['200 accepted', '200 accepted'])
+  assert.deepEqual(results.sort(), ['200 accepted', confirming ? '200 rejected' : '200 accepted'])
 }
 
 module.exports = async ({ browser, session, create, publicForm, serve, job, report, waitForCount }) => {
@@ -58,10 +58,12 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
       const messages = await confirmations(email, 1)
       assert.equal(messages.length, 1)
       const link = await confirmationLink(messages[0])
+      await guest.goto(link)
+      const approval = await guest.locator('input[name=approval]').inputValue()
       await pair(async () => {
-        const response = await guest.request.get(link, timed)
+        const response = await guest.request.post(link, { ...timed, form: { approval } })
         return response.status() + ((await response.text()).includes('/api/js/widget_no_redirect/' + widget) ? ' accepted' : ' rejected')
-      }, round > 0, job, report)
+      }, round > 0, job, report, true)
     } else {
       await pair(submit, round > 0, job, report)
     }

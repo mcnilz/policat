@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const { mail, confirmations, confirmationLink } = require('./signing-helpers.cjs')
+const { mail, confirmations, reviewLink, confirmationLink } = require('./signing-helpers.cjs')
 
 module.exports = async ({ browser, session, create, job, report }) => {
   const recipients = []
@@ -83,7 +83,7 @@ module.exports = async ({ browser, session, create, job, report }) => {
       await observe('confirmation worker', [...prior, 1], 0, n - 1, 0)
       const fresh = (await confirmations(email)).filter(m => !before.some(old => old.ID === m.ID))
       assert.equal(fresh.length, 1)
-      assert.equal((await guest.goto(await confirmationLink(fresh[0]))).status(), 200)
+      assert.equal((await reviewLink(guest, await confirmationLink(fresh[0]))).status(), 200)
       await observe('confirmation', [...prior, 2], n, n - 1, 0)
       assert.equal(await job('wave-age', { petition }), 1)
       console.log('PROCESS_WAVES')
@@ -103,7 +103,7 @@ module.exports = async ({ browser, session, create, job, report }) => {
       report(kind + ' repeated confirmation messages=' + duplicates.length)
       assert.equal(duplicates.length, repeated)
       if (duplicates.length) {
-        assert.equal((await guest.goto(await confirmationLink(duplicates[0]))).status(), 200)
+        assert.equal((await reviewLink(guest, await confirmationLink(duplicates[0]))).status(), 200)
         await observe('repeat confirmation', [...prior, 5], 0, n, 0)
       }
     }

@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const { mail, recipients, confirmations, confirmationLink } = require('./signing-helpers.cjs')
+const { mail, recipients, confirmations, reviewLink, confirmationLink } = require('./signing-helpers.cjs')
 const { search } = require('./search-helpers.cjs')
 const { download, checkExport } = require('./export-helpers.cjs')
 
@@ -40,7 +40,20 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
   const visitor = await session(browser)
   for (const person of people) {
     const [message] = await confirmations(person.email, 1)
-    assert.equal((await visitor.goto(await confirmationLink(message))).status(), 200)
+    const link = await confirmationLink(message)
+    if (person === leave) {
+      const before = await state()
+      await visitor.goto(link)
+      const approval = await visitor.locator('input[name=approval]').inputValue()
+      await job('interrupt-confirmation', { enabled: true })
+      const failed = await visitor.request.post(link, { form: { approval } })
+      assert.equal(failed.status(), 500)
+      assert(!(await failed.text()).includes(new URL(link).pathname))
+      await job('interrupt-confirmation', { enabled: false })
+      assert.deepEqual(await state(), before)
+      report('Interrupted confirmation rolled back signing and mail')
+    }
+    assert.equal((await reviewLink(visitor, link)).status(), 200)
     if (person === leave) {
       report('Expect a thank-you message with an unsubscribe link')
       assert.equal((await state()).queued, 1)
@@ -52,6 +65,20 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
   const unsubscribe = thanks.HTML.match(/href="(http:\/\/127\.0\.0\.1\/unsubscribe\/[^"]+)"/)[1]
   const deletion = (await messages(erase.email))[0].HTML.match(/href="(http:\/\/127\.0\.0\.1\/delete\/[^"]+)"/)[1]
   report('Both links received')
+  const before = await state()
+  for (const link of [unsubscribe, deletion]) {
+    const head = await visitor.request.head(link)
+    assert.equal(head.status(), 200)
+    assert.match(head.headers()['cache-control'], /no-store/)
+    assert.equal(head.headers()['referrer-policy'], 'no-referrer')
+    assert.equal((await visitor.request.post(link)).status(), 403)
+    const swapped = link === unsubscribe ? link.replace('/unsubscribe/', '/delete/') : link.replace('/delete/', '/unsubscribe/')
+    await visitor.goto(swapped)
+    assert.equal(await visitor.locator('form').count(), 0)
+    await visitor.goto(link)
+    assert.equal(await visitor.locator('form button').count(), 1)
+    assert.deepEqual(await state(), before)
+  }
   const scope = { type: 'action', id: petition, requested: true }
   const fixtures = { ids: { widgets: { local: widget } } }
   let original
@@ -93,12 +120,14 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
   await observe('Before', people, people, 2)
   for (const attempt of [1, 2]) {
     assert.equal((await visitor.goto(unsubscribe)).status(), 200)
-    assert.match(await visitor.innerText('body'), /successfully unsubscribed/)
+    if (attempt === 1) await visitor.locator('form button').click()
+    assert.match(await visitor.innerText('body'), attempt === 1 ? /successfully unsubscribed/ : /couldn't find your data/)
     await publicForm(visitor, 3)
     await observe('Unsubscribe ' + attempt, people, [control, erase], 2)
   }
   for (const attempt of [1, 2]) {
     assert.equal((await visitor.goto(deletion)).status(), 200)
+    if (attempt === 1) await visitor.locator('form button').click()
     assert.match(await visitor.innerText('body'), attempt === 1 ? /data has been deleted/ : /couldn't find your data/)
     await observe('Delete ' + attempt, [leave, control], [control])
   }

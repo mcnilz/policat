@@ -4,7 +4,7 @@ $event['connection']->addListener($profiler);
 register_shutdown_function(function () use ($profiler) {
     $label = match (true) {
         str_starts_with($_SERVER['REQUEST_URI'], '/api/js/') => 'script',
-        str_starts_with($_SERVER['REQUEST_URI'], '/validate/') => 'confirm',
+        str_starts_with($_SERVER['REQUEST_URI'], '/validate/') => $_SERVER['REQUEST_METHOD'] === 'POST' ? 'confirm' : 'preview',
         str_starts_with($_SERVER['REQUEST_URI'], '/campaign/data/') => 'search',
         str_starts_with($_SERVER['REQUEST_URI'], '/widget/data/') => 'export',
         str_starts_with($_SERVER['REQUEST_URI'], '/sign/') => $_SERVER['REQUEST_METHOD'] === 'POST' ? 'submit' : 'page',

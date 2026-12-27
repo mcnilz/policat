@@ -25,7 +25,6 @@ all:
         default_table_charset: utf8
 YAML);
 $factories = file_get_contents('config/factories.yml.dist');
-$factories = preg_replace('/^ +delivery_strategy: realtime.*$/m', '', $factories);
 $factories = preg_replace('/^ +host: mail\s*$/m', "          host: mail\n          port: 1025\n", $factories);
 $factories = preg_replace('/^ +host: www\..*$/m', "          host: '127.0.0.1:18080'", $factories);
 file_put_contents('config/factories.yml', str_replace('is_secure: true', 'is_secure: false', $factories));

@@ -34,7 +34,6 @@ all:
   mailer:
     class: policatMailer
     param:
-      delivery_strategy: realtime
       delivery_strategy: spool
       spool_class:       policatDoctrineSpool
       spool_arguments:   [ MailMessage, messagePlain, getSpooledMessages ]

@@ -32,7 +32,7 @@ class policatSendEmailsTask extends sfBaseTask {
   }
 
   protected function execute($arguments = array(), $options = array()) {
-    new sfDatabaseManager($this->configuration);
+    sfContext::createInstance($this->configuration);
 
     $spool = $this->getMailer()->getSpool();
     $spool->setMessageLimit($options['message-limit']);
