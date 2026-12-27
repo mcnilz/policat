@@ -119,7 +119,7 @@ function serve(embed) {
   server.listen(18081,'127.0.0.1').unref()
 }
 
-async function submit(guest, frame, email, subscribe) {
+async function submit(guest, frame, email, subscribe, button = 'Sign') {
   const field = key => frame.locator('[name="petition_signing[' + key + ']"]').first()
   await field('fullname').fill('Test Supporter')
   await field('email').fill(email)
@@ -130,7 +130,7 @@ async function submit(guest, frame, email, subscribe) {
   await frame.locator('input[type=checkbox][name="petition_signing[privacy]"]').check()
   await Promise.all([
     guest.waitForResponse(r => r.request().method() === 'POST' && r.url().includes('/sign/')),
-    frame.getByText('Sign',{exact:true}).first().click()
+    frame.getByText(button,{exact:true}).first().click()
   ])
 }
 
