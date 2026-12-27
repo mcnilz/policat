@@ -59,6 +59,7 @@ function checkExport(body, fixtures, subscriber, expected) {
   const { fields, rows: actual } = parseCsv(body)
   assert.equal(fields.includes('email'), subscriber)
   assert.equal(fields.includes('hash'), !subscriber)
+  if (!subscriber) assert(!fields.includes('address'))
   assert.deepEqual(actual.map(row => row.fullname).sort(), expected.map(row => row.name).sort())
   for (const row of actual) {
     const fixture = expected.find(record => record.name === row.fullname)
@@ -135,7 +136,12 @@ async function fullExports(helpers, diagnostic) {
     }
     const expected = eligible(fixtures, test)
     try {
-      checkExport(file.body, fixtures, subscriber, expected)
+      const rows = checkExport(file.body, fixtures, subscriber, expected)
+      if (!subscriber) {
+        const emails = new Map(expected.map(row => [row.name, row.email]))
+        const pairs = rows.map(row => [emails.get(row.fullname), row.hash])
+        assert.equal(await job('verify-export-hashes', { pairs }), true)
+      }
     } catch (error) {
       report('Possible disclosure or row mismatch for ' + label + ', expected ' + expected.length)
       throw error

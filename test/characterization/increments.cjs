@@ -59,10 +59,11 @@ module.exports = async function increments(helpers, diagnostic = false) {
     counts.push(added.length)
     const full = await download(page, test)
     const all = checkExport(full.body, fixtures, test.subscriber, eligible(fixtures, test))
-    const combined = rows.concat(added)
-    assert.equal(new Set(combined.map(row => row.fullname)).size, combined.length)
-    const byName = (a, b) => a.fullname.localeCompare(b.fullname)
-    assert.deepEqual(combined.sort(byName), all.sort(byName))
+    // checkExport validates each row against its fixture. Reconcile the identities across files.
+    const identities = records => records.map(row => row.fullname).sort()
+    const combined = identities(rows.concat(added))
+    assert.equal(new Set(combined).size, combined.length)
+    assert.deepEqual(combined, identities(all))
     await checkHistory(page, test, 0, counts)
     report(label + ' disjoint increments matched all ' + all.length + ' full rows')
   }

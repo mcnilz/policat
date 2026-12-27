@@ -5,7 +5,15 @@ async function capture(page, name) {
   await page.screenshot({ path: '/exchange/' + name + '.png', animations: 'disabled', fullPage: true })
 }
 
-module.exports = async ({ browser, session, create, publish, serve, report }) => {
+module.exports = async ({ browser, session, create, publish, serve, job, report }) => {
+  assert.deepEqual(await job('locale-data'), {
+    germanyInMalagasy: 'Alemaina',
+    kosovoInAlbanian: 'Kosova',
+    doubleListRendered: true,
+    orderedIntervalAccepted: true,
+    reversedIntervalRejected: true
+  })
+  report('Malagasy and Kosovo locale data, FormExtra rendering and interval validation matched.')
   report('Organizer: create an English campaign action, then publish a German translation and widget.')
   const admin = await session(browser, options)
   const { petition, embed } = await create(admin, 'parks')

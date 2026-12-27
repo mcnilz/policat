@@ -1,6 +1,6 @@
 # Incremental downloads
 
-Use the [local test prerequisites](characterization.md) and run `./characterize.ps1 -Scenario increments`. Run `./characterize.ps1 -Scenario increments-diagnostic` separately to include participant CSVs with [the same isolated SQL override as the full downloads](export-characterization.md). Both commands start from fresh fixtures. No external service receives data.
+Use the [local test prerequisites](characterization.md) and run `./characterize.ps1 -Scenario increments`. Both participant and subscriber increments must succeed on strict MySQL. The optional `increments-diagnostic` scenario applies the [isolated SQL override](export-characterization.md) from Epic 2. Each run starts from fresh synthetic fixtures.
 
 ## Unchanged rows and additions
 
@@ -8,12 +8,12 @@ The North manager opens the Park action. The fixture uses the OpenECI kind to ex
 
 | Scope | First file | Immediately available | Next file after additions | Full at same cutoff |
 | --- | ---: | ---: | ---: | ---: |
-| Participants, diagnostic only | 12 | 0 | 2 | 14 |
-| Subscribers, both runs | 2 | 0 | 1 | 3 |
+| Participants | 12 | 0 | 2 | 14 |
+| Subscribers | 2 | 0 | 1 | 3 |
 
-The strict run checks the known participant creation failure (HTTP 500), all 12 still available and no history entry. The diagnostic run takes participants first, then subscribers. After two synthetic verified opt-ins arrive, it takes subscribers first. Both additions are participants, but only the campaign-owned widget contributes to the manager's subscriber file. The other widget has its own data owner.
+The test takes participants first, then subscribers. After two synthetic verified opt-ins arrive, it takes subscribers first. Both additions are participants. Only the campaign-owned widget contributes to the manager's subscriber file. The other widget has its own data owner.
 
-Each parsed increment must match its expected identities and multiplicities. Within each scope the combined files must have unique identities and match the full download without intervening signing changes. The test checks the displayed history counts independently. It covers sequential, single-page files and excludes concurrency, resuming old files and the 100,000-row cap.
+Each parsed increment must match its expected identities and multiplicities. Within each scope the combined files must have unique identities and match the full download without intervening signing changes. The test checks the displayed history counts independently. It covers sequential, single-page files. In the [Epic 2 baseline](characterization-baseline.md), strict participant creation returned HTTP 500, leaving all 12 available and the history empty. The SQL diagnostic was needed to compare both histories at that revision.
 
 ## Referral display
 
