@@ -70,7 +70,8 @@ Nginx routes requests to two Symfony 1 applications running on PHP 8.5 with PHP-
 | [apps/widget](apps/widget/) | Public widgets, signing forms and confirmation routes |
 | [lib](lib/) | Shared models, forms, mail handling and CLI tasks |
 | [config/doctrine/schema.yml](config/doctrine/schema.yml) | Doctrine schema |
-| [docker/local](docker/local/) | Development images, local Composer lockfile and automated checks |
+| [composer.lock](composer.lock) | Shared PHP 8.5 dependencies for both applications and the CLI |
+| [docker/local](docker/local/) | Development images and automated checks |
 
 See [local development](docs/local-development.md) for troubleshooting and dependency checks. The [architecture overview](docs/architecture.md) describes the historical codebase. The [integration inventory](docs/local-integrations.md) explains which external services are disabled or replaced locally.
 

@@ -70,9 +70,19 @@ Compare-Object (Get-AssetManifest) (Get-AssetManifest) # expect no differences
 
 Node 12.22.12 on Linux amd64 is build-only. npm ci consumes the v1 lock with lifecycle scripts disabled. Inside the image only, remove the Git and jQuery archive entries and fetch them with both napa inputs from codeload using SHA-256 checks in inputs.txt. Use the locked markItUp commit and original release tags. Pin the Node Sass 4.12.0 Linux ABI 72 binary by digest. Grunt runs offline. Keep notices and separate jQuery entry points. Two independent builds produced 92 matching SHA-256 hashes including maps. Checked frontend and pledge_contact view configuration and widget signSuccess and widgetOuterSuccess templates against generated files. Browser checks remain separate.
 
-## Runtime comparison
+## Supported PHP runtime
 
-Tested on Windows with Git 2.56.1, PowerShell 7.7.0, Docker Desktop CLI 4.103.0, Engine 29.10.2, Compose 5.8.1, Mailpit 1.27.11 and Chromium 159. The local image installs docker/local/trial.json with its adjacent composer.lock. The repository root lock remains the historical comparator. Composer validate warns about missing package metadata. PHP 8.5 still reports deprecations for Doctrine SQLite callbacks, implicit nullable parameters, casts and null offsets. Reproduce the original trial against d3fb3c0 with these Docker files.
+The local image uses PHP 8.5 and Composer 2. Both applications and the CLI install from the repository root `composer.json` and `composer.lock`. The image validates the manifest for a project, installs the lock, checks the installed platform requirements and audits the lock. The old PHP 7.2 deployment recipe and separate trial builds are available in the pre-Epic 3 revision `6d7121c`.
+
+To repeat the PHP build independently of the running development stack, run
+
+```powershell
+docker build --no-cache --progress plain -f docker/local/Dockerfile .
+```
+
+## Historical runtime comparison
+
+Epic 1 used Windows with Git 2.56.1, PowerShell 7.7.0, Docker Desktop CLI 4.103.0, Engine 29.10.2, Compose 5.8.1, Mailpit 1.27.11 and Chromium 159. Its local image installed `docker/local/trial.json` with its adjacent lock, while the repository root lock was the PHP 7.2 comparator. Composer validate warned about missing package metadata. PHP 8.5 reported deprecations for Doctrine SQLite callbacks, implicit nullable parameters, casts and null offsets. Run the following commands at `6d7121c` for the original build recipes. The initial application boot observations below were made against `d3fb3c0`.
 
 ```powershell
 docker build --progress plain -f docker/local/historical.Dockerfile .

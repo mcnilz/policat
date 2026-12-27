@@ -8,9 +8,11 @@ RUN echo 'access.log = /dev/null' >> /usr/local/etc/php-fpm.d/zz-docker.conf
 COPY docker/local/ready.php docker/local/smoke.php /probe/
 FROM runtime
 WORKDIR /app
-COPY docker/local/trial.json composer.json
-COPY docker/local/composer.lock .
-RUN composer install --no-interaction --no-plugins --no-scripts && composer check-platform-reqs && composer audit
+COPY composer.json composer.lock ./
+RUN composer validate --no-check-publish \
+    && composer install --no-interaction --no-plugins --no-scripts \
+    && composer check-platform-reqs \
+    && composer audit --locked
 COPY apps apps
 COPY plugins plugins
 COPY lib lib

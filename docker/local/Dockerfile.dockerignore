@@ -1,7 +1,7 @@
 *
 !docker/local/*.php
-!docker/local/trial.json
-!docker/local/composer.lock
+!composer.json
+!composer.lock
 !apps/**
 !plugins/**
 !lib/**
