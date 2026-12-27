@@ -5,10 +5,9 @@
  *
  * @method Petition getObject() Returns the current form's model object
  *
- * @package    policat
+ * @package    symfony
  * @subpackage form
- * @author     Martin
- * @version    SVN: $Id$
+ * @author     Your name here
  */
 abstract class BasePetitionForm extends BaseFormDoctrine
 {
@@ -29,7 +28,6 @@ abstract class BasePetitionForm extends BaseFormDoctrine
       'read_more_url'                       => new sfWidgetFormTextarea(),
       'landing_url'                         => new sfWidgetFormTextarea(),
       'key_visual'                          => new sfWidgetFormInputText(),
-      'paypal_email'                        => new sfWidgetFormInputText(),
       'donate_url'                          => new sfWidgetFormInputText(),
       'donate_widget_edit'                  => new sfWidgetFormInputText(),
       'from_name'                           => new sfWidgetFormInputText(),
@@ -94,11 +92,6 @@ abstract class BasePetitionForm extends BaseFormDoctrine
       'target_num_email_counter'            => new sfWidgetFormInputText(),
       'digest_enabled'                      => new sfWidgetFormInputText(),
       'cron_signings24'                     => new sfWidgetFormInputText(),
-      'openeci_url'                         => new sfWidgetFormInputText(),
-      'openeci_channel'                     => new sfWidgetFormInputText(),
-      'openeci_counter_override'            => new sfWidgetFormInputText(),
-      'openeci_counter_total'               => new sfWidgetFormInputText(),
-      'openeci_counter_countries'           => new sfWidgetFormTextarea(),
       'mailexport'                          => new sfWidgetFormTextarea(),
       'mailexport_enabled'                  => new sfWidgetFormInputText(),
       'privacy_policy_by_widget_data_owner' => new sfWidgetFormInputText(),
@@ -122,7 +115,6 @@ abstract class BasePetitionForm extends BaseFormDoctrine
       'read_more_url'                       => new sfValidatorString(array('required' => false)),
       'landing_url'                         => new sfValidatorString(array('required' => false)),
       'key_visual'                          => new sfValidatorString(array('max_length' => 60, 'required' => false)),
-      'paypal_email'                        => new sfValidatorString(array('max_length' => 80, 'required' => false)),
       'donate_url'                          => new sfValidatorString(array('max_length' => 200, 'required' => false)),
       'donate_widget_edit'                  => new sfValidatorInteger(array('required' => false)),
       'from_name'                           => new sfValidatorString(array('max_length' => 80, 'required' => false)),
@@ -187,11 +179,6 @@ abstract class BasePetitionForm extends BaseFormDoctrine
       'target_num_email_counter'            => new sfValidatorInteger(array('required' => false)),
       'digest_enabled'                      => new sfValidatorInteger(array('required' => false)),
       'cron_signings24'                     => new sfValidatorInteger(array('required' => false)),
-      'openeci_url'                         => new sfValidatorString(array('max_length' => 120, 'required' => false)),
-      'openeci_channel'                     => new sfValidatorString(array('max_length' => 40, 'required' => false)),
-      'openeci_counter_override'            => new sfValidatorInteger(array('required' => false)),
-      'openeci_counter_total'               => new sfValidatorInteger(array('required' => false)),
-      'openeci_counter_countries'           => new sfValidatorString(array('required' => false)),
       'mailexport'                          => new sfValidatorString(array('required' => false)),
       'mailexport_enabled'                  => new sfValidatorInteger(array('required' => false)),
       'privacy_policy_by_widget_data_owner' => new sfValidatorInteger(array('required' => false)),

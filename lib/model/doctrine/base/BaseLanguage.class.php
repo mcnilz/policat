@@ -17,7 +17,6 @@
  * @property Doctrine_Collection|DefaultText[]          $DefaultText                                     
  * @property Doctrine_Collection|Contact[]              $Contact                                         
  * @property Doctrine_Collection|PetitionSigningWave[]  $PetitionSigningWave                             
- * @property Doctrine_Collection|FacebookTab[]          $FacebookTab                                     
  * @property Doctrine_Collection|Store[]                $Store                                           
  * @property Doctrine_Collection|CampaignStore[]        $CampaignStore                                   
  *  
@@ -33,7 +32,6 @@
  * @method Doctrine_Collection|DefaultText[]            getDefaultText()                                 
  * @method Doctrine_Collection|Contact[]                getContact()                                     
  * @method Doctrine_Collection|PetitionSigningWave[]    getPetitionSigningWave()                         
- * @method Doctrine_Collection|FacebookTab[]            getFacebookTab()                                 
  * @method Doctrine_Collection|Store[]                  getStore()                                       
  * @method Doctrine_Collection|CampaignStore[]          getCampaignStore()                               
  *  
@@ -49,13 +47,12 @@
  * @method Language                                     setDefaultText(Doctrine_Collection $val)         
  * @method Language                                     setContact(Doctrine_Collection $val)             
  * @method Language                                     setPetitionSigningWave(Doctrine_Collection $val) 
- * @method Language                                     setFacebookTab(Doctrine_Collection $val)         
  * @method Language                                     setStore(Doctrine_Collection $val)               
  * @method Language                                     setCampaignStore(Doctrine_Collection $val)       
  *  
- * @package    policat
+ * @package    symfony
  * @subpackage model
- * @author     Martin
+ * @author     Your name here
  * @version    SVN: $Id: Builder.php 7490 2010-03-29 19:53:27Z jwage $
  */
 abstract class BaseLanguage extends myDoctrineRecord
@@ -127,10 +124,6 @@ abstract class BaseLanguage extends myDoctrineRecord
              'foreign' => 'language_id'));
 
         $this->hasMany('PetitionSigningWave', array(
-             'local' => 'id',
-             'foreign' => 'language_id'));
-
-        $this->hasMany('FacebookTab', array(
              'local' => 'id',
              'foreign' => 'language_id'));
 

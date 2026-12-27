@@ -19,7 +19,6 @@
  * @property string                                  $read_more_url                                   Type: string
  * @property string                                  $landing_url                                     Type: string
  * @property string                                  $key_visual                                      Type: string(60)
- * @property string                                  $paypal_email                                    Type: string(80)
  * @property string                                  $donate_url                                      Type: string(200)
  * @property int                                     $donate_widget_edit                              Type: integer(1)
  * @property string                                  $from_name                                       Type: string(80)
@@ -84,14 +83,11 @@
  * @property int                                     $target_num_email_counter                        Type: integer(4)
  * @property int                                     $digest_enabled                                  Type: integer(1)
  * @property int                                     $cron_signings24                                 Type: integer(4)
- * @property string                                  $openeci_url                                     Type: string(120)
- * @property string                                  $openeci_channel                                 Type: string(40)
- * @property int                                     $openeci_counter_override                        Type: integer(1)
- * @property int                                     $openeci_counter_total                           Type: integer(4)
- * @property string                                  $openeci_counter_countries                       Type: clob
  * @property string                                  $mailexport                                      Type: clob
  * @property int                                     $mailexport_enabled                              Type: integer(1)
  * @property int                                     $privacy_policy_by_widget_data_owner             Type: integer(1)
+ * @property string                                  $created_at                                      Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @property string                                  $updated_at                                      Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @property Campaign                                $Campaign                                        
  * @property Language                                $Language                                        
  * @property MailingList                             $MailingList                                     
@@ -124,7 +120,6 @@
  * @method string                                    getReadMoreUrl()                                 Type: string
  * @method string                                    getLandingUrl()                                  Type: string
  * @method string                                    getKeyVisual()                                   Type: string(60)
- * @method string                                    getPaypalEmail()                                 Type: string(80)
  * @method string                                    getDonateUrl()                                   Type: string(200)
  * @method int                                       getDonateWidgetEdit()                            Type: integer(1)
  * @method string                                    getFromName()                                    Type: string(80)
@@ -189,14 +184,11 @@
  * @method int                                       getTargetNumEmailCounter()                       Type: integer(4)
  * @method int                                       getDigestEnabled()                               Type: integer(1)
  * @method int                                       getCronSignings24()                              Type: integer(4)
- * @method string                                    getOpeneciUrl()                                  Type: string(120)
- * @method string                                    getOpeneciChannel()                              Type: string(40)
- * @method int                                       getOpeneciCounterOverride()                      Type: integer(1)
- * @method int                                       getOpeneciCounterTotal()                         Type: integer(4)
- * @method string                                    getOpeneciCounterCountries()                     Type: clob
  * @method string                                    getMailexport()                                  Type: clob
  * @method int                                       getMailexportEnabled()                           Type: integer(1)
  * @method int                                       getPrivacyPolicyByWidgetDataOwner()              Type: integer(1)
+ * @method string                                    getCreatedAt()                                   Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @method string                                    getUpdatedAt()                                   Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @method Campaign                                  getCampaign()                                    
  * @method Language                                  getLanguage()                                    
  * @method MailingList                               getMailingList()                                 
@@ -229,7 +221,6 @@
  * @method Petition                                  setReadMoreUrl(string $val)                      Type: string
  * @method Petition                                  setLandingUrl(string $val)                       Type: string
  * @method Petition                                  setKeyVisual(string $val)                        Type: string(60)
- * @method Petition                                  setPaypalEmail(string $val)                      Type: string(80)
  * @method Petition                                  setDonateUrl(string $val)                        Type: string(200)
  * @method Petition                                  setDonateWidgetEdit(int $val)                    Type: integer(1)
  * @method Petition                                  setFromName(string $val)                         Type: string(80)
@@ -294,14 +285,11 @@
  * @method Petition                                  setTargetNumEmailCounter(int $val)               Type: integer(4)
  * @method Petition                                  setDigestEnabled(int $val)                       Type: integer(1)
  * @method Petition                                  setCronSignings24(int $val)                      Type: integer(4)
- * @method Petition                                  setOpeneciUrl(string $val)                       Type: string(120)
- * @method Petition                                  setOpeneciChannel(string $val)                   Type: string(40)
- * @method Petition                                  setOpeneciCounterOverride(int $val)              Type: integer(1)
- * @method Petition                                  setOpeneciCounterTotal(int $val)                 Type: integer(4)
- * @method Petition                                  setOpeneciCounterCountries(string $val)          Type: clob
  * @method Petition                                  setMailexport(string $val)                       Type: clob
  * @method Petition                                  setMailexportEnabled(int $val)                   Type: integer(1)
  * @method Petition                                  setPrivacyPolicyByWidgetDataOwner(int $val)      Type: integer(1)
+ * @method Petition                                  setCreatedAt(string $val)                        Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @method Petition                                  setUpdatedAt(string $val)                        Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @method Petition                                  setCampaign(Campaign $val)                       
  * @method Petition                                  setLanguage(Language $val)                       
  * @method Petition                                  setMailingList(MailingList $val)                 
@@ -320,9 +308,9 @@
  * @method Petition                                  setDownloads(Doctrine_Collection $val)           
  * @method Petition                                  setDigestEmails(Doctrine_Collection $val)        
  *  
- * @package    policat
+ * @package    symfony
  * @subpackage model
- * @author     Martin
+ * @author     Your name here
  * @version    SVN: $Id: Builder.php 7490 2010-03-29 19:53:27Z jwage $
  */
 abstract class BasePetition extends myDoctrineRecord
@@ -398,10 +386,6 @@ abstract class BasePetition extends myDoctrineRecord
         $this->hasColumn('key_visual', 'string', 60, array(
              'type' => 'string',
              'length' => 60,
-             ));
-        $this->hasColumn('paypal_email', 'string', 80, array(
-             'type' => 'string',
-             'length' => 80,
              ));
         $this->hasColumn('donate_url', 'string', 200, array(
              'type' => 'string',
@@ -758,32 +742,6 @@ abstract class BasePetition extends myDoctrineRecord
              'notnull' => true,
              'default' => 0,
              'length' => 4,
-             ));
-        $this->hasColumn('openeci_url', 'string', 120, array(
-             'type' => 'string',
-             'notnull' => false,
-             'length' => 120,
-             ));
-        $this->hasColumn('openeci_channel', 'string', 40, array(
-             'type' => 'string',
-             'notnull' => false,
-             'length' => 40,
-             ));
-        $this->hasColumn('openeci_counter_override', 'integer', 1, array(
-             'type' => 'integer',
-             'notnull' => true,
-             'default' => 0,
-             'length' => 1,
-             ));
-        $this->hasColumn('openeci_counter_total', 'integer', 4, array(
-             'type' => 'integer',
-             'notnull' => true,
-             'default' => 0,
-             'length' => 4,
-             ));
-        $this->hasColumn('openeci_counter_countries', 'clob', null, array(
-             'type' => 'clob',
-             'notnull' => false,
              ));
         $this->hasColumn('mailexport', 'clob', null, array(
              'type' => 'clob',

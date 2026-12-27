@@ -25,8 +25,8 @@ foreach ($run in 1,2) {
         $indexes = Invoke-Query 'SELECT DISTINCT CONCAT(table_name,".",index_name) FROM information_schema.statistics WHERE table_schema=DATABASE()'
         $expectedTables = [regex]::Matches($ddl,'CREATE TABLE `?(\w+)').ForEach({ $_.Groups[1].Value })
         $expectedKeys = [regex]::Matches($ddl,'CONSTRAINT `?(\w+)`? FOREIGN KEY').ForEach({ $_.Groups[1].Value })
-        if ($tables.Count -ne 65 -or (Compare-Object $tables $expectedTables)) { throw 'Table mismatch' }
-        if ($keys.Count -ne 114 -or (Compare-Object $keys $expectedKeys)) { throw 'Foreign key mismatch' }
+        if ($tables.Count -ne 64 -or (Compare-Object $tables $expectedTables)) { throw 'Table mismatch' }
+        if ($keys.Count -ne 112 -or (Compare-Object $keys $expectedKeys)) { throw 'Foreign key mismatch' }
         foreach ($line in $ddl.Split("`n")) {
             if ($line -match '^CREATE TABLE `?(\w+)') {
                 $table = $Matches[1]
@@ -38,15 +38,22 @@ foreach ($run in 1,2) {
         $summary = Invoke-Query @'
 SELECT VERSION(), @@sql_mode, @@character_set_database, @@collation_database;
 SELECT version FROM migration_version;
+SELECT table_name,column_name,ordinal_position,column_type,is_nullable,column_default,extra,collation_name FROM information_schema.columns WHERE table_schema=DATABASE() ORDER BY 1,3;
+SELECT table_name,constraint_name,update_rule,delete_rule FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE() ORDER BY 1,2;
 SELECT table_name,table_collation FROM information_schema.tables WHERE table_schema=DATABASE() ORDER BY 1;
 SELECT table_name,column_name,referenced_table_name,referenced_column_name FROM information_schema.key_column_usage WHERE table_schema=DATABASE() AND referenced_table_name IS NOT NULL ORDER BY 1,2,3;
-SELECT table_name,index_name,seq_in_index,column_name FROM information_schema.statistics WHERE table_schema=DATABASE() ORDER BY 1,2,3;
+SELECT table_name,index_name,seq_in_index,column_name,non_unique,index_type,sub_part FROM information_schema.statistics WHERE table_schema=DATABASE() ORDER BY 1,2,3;
 SELECT id,name,order_number,active FROM language ORDER BY id;
 SELECT name FROM sf_guard_permission ORDER BY name;
 SELECT id,is_active,is_super_admin FROM sf_guard_user;
 '@
         if ($previous -and (Compare-Object $previous $summary -SyncWindow 0)) { throw 'Installations differ' }
         $previous = $summary
+        $reference = ($summary | Where-Object { $_ -notmatch '^\d+$' }) -join "`n"
+        $hash = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($reference))
+        "Schema and seed fingerprint $([Convert]::ToHexString($hash))"
+        $summary[0]
+        Invoke-Query 'SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE(); SELECT COUNT(DISTINCT table_name,index_name) FROM information_schema.statistics WHERE table_schema=DATABASE(); SELECT COUNT(*) FROM language; SELECT COUNT(*) FROM sf_guard_permission;'
         if ((Invoke-Query 'SELECT version FROM migration_version') -ne '250') { throw 'Wrong version' }
         Invoke-Query @'
 INSERT INTO campaign(name,created_at,updated_at) VALUES ('Test',NOW(),NOW());

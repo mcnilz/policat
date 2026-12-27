@@ -19,9 +19,8 @@
  * @property string                       $vat                                Type: string(40)
  * @property float                        $tax                                Type: decimal(5)
  * @property string                       $tax_note                           Type: clob
- * @property string                       $paypal_payment_id                  Type: string(80)
- * @property string                       $paypal_sale_id                     Type: string(80)
- * @property int                          $paypal_status                      Type: integer(4), default "1"
+ * @property string                       $created_at                         Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @property string                       $updated_at                         Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @property sfGuardUser                  $User                               
  * @property Campaign                     $activeCampaign                     
  * @property Doctrine_Collection|Quota[]  $Quotas                             
@@ -41,9 +40,8 @@
  * @method string                         getVat()                            Type: string(40)
  * @method float                          getTax()                            Type: decimal(5)
  * @method string                         getTaxNote()                        Type: clob
- * @method string                         getPaypalPaymentId()                Type: string(80)
- * @method string                         getPaypalSaleId()                   Type: string(80)
- * @method int                            getPaypalStatus()                   Type: integer(4), default "1"
+ * @method string                         getCreatedAt()                      Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @method string                         getUpdatedAt()                      Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @method sfGuardUser                    getUser()                           
  * @method Campaign                       getActiveCampaign()                 
  * @method Doctrine_Collection|Quota[]    getQuotas()                         
@@ -63,17 +61,16 @@
  * @method Order                          setVat(string $val)                 Type: string(40)
  * @method Order                          setTax(float $val)                  Type: decimal(5)
  * @method Order                          setTaxNote(string $val)             Type: clob
- * @method Order                          setPaypalPaymentId(string $val)     Type: string(80)
- * @method Order                          setPaypalSaleId(string $val)        Type: string(80)
- * @method Order                          setPaypalStatus(int $val)           Type: integer(4), default "1"
+ * @method Order                          setCreatedAt(string $val)           Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @method Order                          setUpdatedAt(string $val)           Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @method Order                          setUser(sfGuardUser $val)           
  * @method Order                          setActiveCampaign(Campaign $val)    
  * @method Order                          setQuotas(Doctrine_Collection $val) 
  * @method Order                          setBill(Bill $val)                  
  *  
- * @package    policat
+ * @package    symfony
  * @subpackage model
- * @author     Martin
+ * @author     Your name here
  * @version    SVN: $Id: Builder.php 7490 2010-03-29 19:53:27Z jwage $
  */
 abstract class BaseOrder extends myDoctrineRecord
@@ -142,22 +139,6 @@ abstract class BaseOrder extends myDoctrineRecord
              ));
         $this->hasColumn('tax_note', 'clob', null, array(
              'type' => 'clob',
-             ));
-        $this->hasColumn('paypal_payment_id', 'string', 80, array(
-             'type' => 'string',
-             'notnull' => false,
-             'length' => 80,
-             ));
-        $this->hasColumn('paypal_sale_id', 'string', 80, array(
-             'type' => 'string',
-             'notnull' => false,
-             'length' => 80,
-             ));
-        $this->hasColumn('paypal_status', 'integer', 4, array(
-             'type' => 'integer',
-             'notnull' => true,
-             'default' => 1,
-             'length' => 4,
              ));
 
         $this->option('symfony', array(

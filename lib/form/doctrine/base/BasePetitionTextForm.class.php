@@ -5,10 +5,9 @@
  *
  * @method PetitionText getObject() Returns the current form's model object
  *
- * @package    policat
+ * @package    symfony
  * @subpackage form
- * @author     Martin
- * @version    SVN: $Id$
+ * @author     Your name here
  */
 abstract class BasePetitionTextForm extends BaseFormDoctrine
 {
@@ -39,7 +38,6 @@ abstract class BasePetitionTextForm extends BaseFormDoctrine
       'privacy_policy_link_text'     => new sfWidgetFormTextarea(),
       'read_more_url'                => new sfWidgetFormTextarea(),
       'landing_url'                  => new sfWidgetFormTextarea(),
-      'landing2_url'                 => new sfWidgetFormTextarea(),
       'widget_id'                    => new sfWidgetFormDoctrineChoice(array('model' => $this->getRelatedModelName('DefaultWidget'), 'add_empty' => true)),
       'pledge_title'                 => new sfWidgetFormTextarea(),
       'pledge_comment'               => new sfWidgetFormTextarea(),
@@ -91,7 +89,6 @@ abstract class BasePetitionTextForm extends BaseFormDoctrine
       'privacy_policy_link_text'     => new sfValidatorString(array('required' => false)),
       'read_more_url'                => new sfValidatorString(array('required' => false)),
       'landing_url'                  => new sfValidatorString(array('required' => false)),
-      'landing2_url'                 => new sfValidatorString(array('required' => false)),
       'widget_id'                    => new sfValidatorDoctrineChoice(array('model' => $this->getRelatedModelName('DefaultWidget'), 'column' => 'id', 'required' => false)),
       'pledge_title'                 => new sfValidatorString(array('required' => false)),
       'pledge_comment'               => new sfValidatorString(array('required' => false)),

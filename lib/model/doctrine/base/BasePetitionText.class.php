@@ -29,7 +29,6 @@
  * @property string                                 $privacy_policy_link_text                    Type: string
  * @property string                                 $read_more_url                               Type: string
  * @property string                                 $landing_url                                 Type: string
- * @property string                                 $landing2_url                                Type: string
  * @property int                                    $widget_id                                   Type: integer(4)
  * @property string                                 $pledge_title                                Type: string
  * @property string                                 $pledge_comment                              Type: clob
@@ -51,6 +50,8 @@
  * @property string                                 $digest_body_intro                           Type: clob
  * @property string                                 $digest_body_outro                           Type: clob
  * @property string                                 $social_share_text                           Type: clob
+ * @property string                                 $created_at                                  Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @property string                                 $updated_at                                  Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @property Petition                               $Petition                                    
  * @property Language                               $Language                                    
  * @property Widget                                 $DefaultWidget                               
@@ -82,7 +83,6 @@
  * @method string                                   getPrivacyPolicyLinkText()                   Type: string
  * @method string                                   getReadMoreUrl()                             Type: string
  * @method string                                   getLandingUrl()                              Type: string
- * @method string                                   getLanding2Url()                             Type: string
  * @method int                                      getWidgetId()                                Type: integer(4)
  * @method string                                   getPledgeTitle()                             Type: string
  * @method string                                   getPledgeComment()                           Type: clob
@@ -104,6 +104,8 @@
  * @method string                                   getDigestBodyIntro()                         Type: clob
  * @method string                                   getDigestBodyOutro()                         Type: clob
  * @method string                                   getSocialShareText()                         Type: clob
+ * @method string                                   getCreatedAt()                               Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @method string                                   getUpdatedAt()                               Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @method Petition                                 getPetition()                                
  * @method Language                                 getLanguage()                                
  * @method Widget                                   getDefaultWidget()                           
@@ -135,7 +137,6 @@
  * @method PetitionText                             setPrivacyPolicyLinkText(string $val)        Type: string
  * @method PetitionText                             setReadMoreUrl(string $val)                  Type: string
  * @method PetitionText                             setLandingUrl(string $val)                   Type: string
- * @method PetitionText                             setLanding2Url(string $val)                  Type: string
  * @method PetitionText                             setWidgetId(int $val)                        Type: integer(4)
  * @method PetitionText                             setPledgeTitle(string $val)                  Type: string
  * @method PetitionText                             setPledgeComment(string $val)                Type: clob
@@ -157,6 +158,8 @@
  * @method PetitionText                             setDigestBodyIntro(string $val)              Type: clob
  * @method PetitionText                             setDigestBodyOutro(string $val)              Type: clob
  * @method PetitionText                             setSocialShareText(string $val)              Type: clob
+ * @method PetitionText                             setCreatedAt(string $val)                    Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @method PetitionText                             setUpdatedAt(string $val)                    Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @method PetitionText                             setPetition(Petition $val)                   
  * @method PetitionText                             setLanguage(Language $val)                   
  * @method PetitionText                             setDefaultWidget(Widget $val)                
@@ -164,9 +167,9 @@
  * @method PetitionText                             setPetitionSigning(Doctrine_Collection $val) 
  * @method PetitionText                             setPledgeTexts(Doctrine_Collection $val)     
  *  
- * @package    policat
+ * @package    symfony
  * @subpackage model
- * @author     Martin
+ * @author     Your name here
  * @version    SVN: $Id: Builder.php 7490 2010-03-29 19:53:27Z jwage $
  */
 abstract class BasePetitionText extends myDoctrineRecord
@@ -258,9 +261,6 @@ abstract class BasePetitionText extends myDoctrineRecord
              'type' => 'string',
              ));
         $this->hasColumn('landing_url', 'string', null, array(
-             'type' => 'string',
-             ));
-        $this->hasColumn('landing2_url', 'string', null, array(
              'type' => 'string',
              ));
         $this->hasColumn('widget_id', 'integer', 4, array(

@@ -5,10 +5,9 @@
  *
  * @method Widget getObject() Returns the current form's model object
  *
- * @package    policat
+ * @package    symfony
  * @subpackage form
- * @author     Martin
- * @version    SVN: $Id$
+ * @author     Your name here
  */
 abstract class BaseWidgetForm extends BaseFormDoctrine
 {
@@ -36,7 +35,6 @@ abstract class BaseWidgetForm extends BaseFormDoctrine
       'email'                    => new sfWidgetFormInputText(),
       'organisation'             => new sfWidgetFormInputText(),
       'landing_url'              => new sfWidgetFormTextarea(),
-      'landing2_url'             => new sfWidgetFormTextarea(),
       'donate_url'               => new sfWidgetFormInputText(),
       'donate_text'              => new sfWidgetFormTextarea(),
       'ref'                      => new sfWidgetFormTextarea(),
@@ -44,7 +42,6 @@ abstract class BaseWidgetForm extends BaseFormDoctrine
       'validation_data'          => new sfWidgetFormTextarea(),
       'validation_status'        => new sfWidgetFormInputText(),
       'edit_code'                => new sfWidgetFormInputText(),
-      'paypal_email'             => new sfWidgetFormInputText(),
       'share'                    => new sfWidgetFormInputText(),
       'user_id'                  => new sfWidgetFormDoctrineChoice(array('model' => $this->getRelatedModelName('User'), 'add_empty' => true)),
       'data_owner'               => new sfWidgetFormInputText(),
@@ -89,7 +86,6 @@ abstract class BaseWidgetForm extends BaseFormDoctrine
       'email'                    => new sfValidatorString(array('max_length' => 80, 'required' => false)),
       'organisation'             => new sfValidatorString(array('max_length' => 200, 'required' => false)),
       'landing_url'              => new sfValidatorString(array('required' => false)),
-      'landing2_url'             => new sfValidatorString(array('required' => false)),
       'donate_url'               => new sfValidatorString(array('max_length' => 200, 'required' => false)),
       'donate_text'              => new sfValidatorString(array('required' => false)),
       'ref'                      => new sfValidatorString(array('required' => false)),
@@ -97,7 +93,6 @@ abstract class BaseWidgetForm extends BaseFormDoctrine
       'validation_data'          => new sfValidatorString(array('required' => false)),
       'validation_status'        => new sfValidatorInteger(array('required' => false)),
       'edit_code'                => new sfValidatorString(array('max_length' => 40, 'required' => false)),
-      'paypal_email'             => new sfValidatorString(array('max_length' => 80, 'required' => false)),
       'share'                    => new sfValidatorInteger(array('required' => false)),
       'user_id'                  => new sfValidatorDoctrineChoice(array('model' => $this->getRelatedModelName('User'), 'column' => 'id', 'required' => false)),
       'data_owner'               => new sfValidatorInteger(array('required' => false)),

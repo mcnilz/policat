@@ -26,7 +26,6 @@
  * @property string                                     $email                                           Type: string(80)
  * @property string                                     $organisation                                    Type: string(200)
  * @property string                                     $landing_url                                     Type: string
- * @property string                                     $landing2_url                                    Type: string
  * @property string                                     $donate_url                                      Type: string(200)
  * @property string                                     $donate_text                                     Type: clob
  * @property string                                     $ref                                             Type: string
@@ -34,7 +33,6 @@
  * @property string                                     $validation_data                                 Type: string
  * @property int                                        $validation_status                               Type: integer(1)
  * @property string                                     $edit_code                                       Type: string(40)
- * @property string                                     $paypal_email                                    Type: string(80)
  * @property int                                        $share                                           Type: integer(1), default "1"
  * @property int                                        $user_id                                         Type: integer(4)
  * @property int                                        $data_owner                                      Type: integer(1)
@@ -52,6 +50,8 @@
  * @property string                                     $read_more_url                                   Type: string
  * @property string                                     $from_name                                       Type: string(80)
  * @property string                                     $from_email                                      Type: string(80)
+ * @property string                                     $created_at                                      Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @property string                                     $updated_at                                      Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @property Campaign                                   $Campaign                                        
  * @property Petition                                   $Petition                                        
  * @property PetitionText                               $PetitionText                                    
@@ -63,7 +63,6 @@
  * @property Doctrine_Collection|Widget[]               $OriginWidgetFor                                 
  * @property Doctrine_Collection|PetitionSigning[]      $PetitionSigning                                 
  * @property Doctrine_Collection|PetitionSigningWave[]  $PetitionSigningWave                             
- * @property Doctrine_Collection|FacebookTab[]          $FacebookTab                                     
  * @property Owner                                      $Owner                                           
  * @property WidgetOwner                                $WidgetOwner                                     
  * @property Doctrine_Collection|Ticket[]               $Tickets                                         
@@ -90,7 +89,6 @@
  * @method string                                       getEmail()                                       Type: string(80)
  * @method string                                       getOrganisation()                                Type: string(200)
  * @method string                                       getLandingUrl()                                  Type: string
- * @method string                                       getLanding2Url()                                 Type: string
  * @method string                                       getDonateUrl()                                   Type: string(200)
  * @method string                                       getDonateText()                                  Type: clob
  * @method string                                       getRef()                                         Type: string
@@ -98,7 +96,6 @@
  * @method string                                       getValidationData()                              Type: string
  * @method int                                          getValidationStatus()                            Type: integer(1)
  * @method string                                       getEditCode()                                    Type: string(40)
- * @method string                                       getPaypalEmail()                                 Type: string(80)
  * @method int                                          getShare()                                       Type: integer(1), default "1"
  * @method int                                          getUserId()                                      Type: integer(4)
  * @method int                                          getDataOwner()                                   Type: integer(1)
@@ -116,6 +113,8 @@
  * @method string                                       getReadMoreUrl()                                 Type: string
  * @method string                                       getFromName()                                    Type: string(80)
  * @method string                                       getFromEmail()                                   Type: string(80)
+ * @method string                                       getCreatedAt()                                   Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @method string                                       getUpdatedAt()                                   Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @method Campaign                                     getCampaign()                                    
  * @method Petition                                     getPetition()                                    
  * @method PetitionText                                 getPetitionText()                                
@@ -127,7 +126,6 @@
  * @method Doctrine_Collection|Widget[]                 getOriginWidgetFor()                             
  * @method Doctrine_Collection|PetitionSigning[]        getPetitionSigning()                             
  * @method Doctrine_Collection|PetitionSigningWave[]    getPetitionSigningWave()                         
- * @method Doctrine_Collection|FacebookTab[]            getFacebookTab()                                 
  * @method Owner                                        getOwner()                                       
  * @method WidgetOwner                                  getWidgetOwner()                                 
  * @method Doctrine_Collection|Ticket[]                 getTickets()                                     
@@ -154,7 +152,6 @@
  * @method Widget                                       setEmail(string $val)                            Type: string(80)
  * @method Widget                                       setOrganisation(string $val)                     Type: string(200)
  * @method Widget                                       setLandingUrl(string $val)                       Type: string
- * @method Widget                                       setLanding2Url(string $val)                      Type: string
  * @method Widget                                       setDonateUrl(string $val)                        Type: string(200)
  * @method Widget                                       setDonateText(string $val)                       Type: clob
  * @method Widget                                       setRef(string $val)                              Type: string
@@ -162,7 +159,6 @@
  * @method Widget                                       setValidationData(string $val)                   Type: string
  * @method Widget                                       setValidationStatus(int $val)                    Type: integer(1)
  * @method Widget                                       setEditCode(string $val)                         Type: string(40)
- * @method Widget                                       setPaypalEmail(string $val)                      Type: string(80)
  * @method Widget                                       setShare(int $val)                               Type: integer(1), default "1"
  * @method Widget                                       setUserId(int $val)                              Type: integer(4)
  * @method Widget                                       setDataOwner(int $val)                           Type: integer(1)
@@ -180,6 +176,8 @@
  * @method Widget                                       setReadMoreUrl(string $val)                      Type: string
  * @method Widget                                       setFromName(string $val)                         Type: string(80)
  * @method Widget                                       setFromEmail(string $val)                        Type: string(80)
+ * @method Widget                                       setCreatedAt(string $val)                        Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @method Widget                                       setUpdatedAt(string $val)                        Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @method Widget                                       setCampaign(Campaign $val)                       
  * @method Widget                                       setPetition(Petition $val)                       
  * @method Widget                                       setPetitionText(PetitionText $val)               
@@ -191,15 +189,14 @@
  * @method Widget                                       setOriginWidgetFor(Doctrine_Collection $val)     
  * @method Widget                                       setPetitionSigning(Doctrine_Collection $val)     
  * @method Widget                                       setPetitionSigningWave(Doctrine_Collection $val) 
- * @method Widget                                       setFacebookTab(Doctrine_Collection $val)         
  * @method Widget                                       setOwner(Owner $val)                             
  * @method Widget                                       setWidgetOwner(WidgetOwner $val)                 
  * @method Widget                                       setTickets(Doctrine_Collection $val)             
  * @method Widget                                       setDownloads(Doctrine_Collection $val)           
  *  
- * @package    policat
+ * @package    symfony
  * @subpackage model
- * @author     Martin
+ * @author     Your name here
  * @version    SVN: $Id: Builder.php 7490 2010-03-29 19:53:27Z jwage $
  */
 abstract class BaseWidget extends myDoctrineRecord
@@ -293,9 +290,6 @@ abstract class BaseWidget extends myDoctrineRecord
         $this->hasColumn('landing_url', 'string', null, array(
              'type' => 'string',
              ));
-        $this->hasColumn('landing2_url', 'string', null, array(
-             'type' => 'string',
-             ));
         $this->hasColumn('donate_url', 'string', 200, array(
              'type' => 'string',
              'notnull' => false,
@@ -325,10 +319,6 @@ abstract class BaseWidget extends myDoctrineRecord
         $this->hasColumn('edit_code', 'string', 40, array(
              'type' => 'string',
              'length' => 40,
-             ));
-        $this->hasColumn('paypal_email', 'string', 80, array(
-             'type' => 'string',
-             'length' => 80,
              ));
         $this->hasColumn('share', 'integer', 1, array(
              'type' => 'integer',
@@ -498,10 +488,6 @@ abstract class BaseWidget extends myDoctrineRecord
              'foreign' => 'widget_id'));
 
         $this->hasMany('PetitionSigningWave', array(
-             'local' => 'id',
-             'foreign' => 'widget_id'));
-
-        $this->hasMany('FacebookTab', array(
              'local' => 'id',
              'foreign' => 'widget_id'));
 
