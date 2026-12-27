@@ -1125,6 +1125,28 @@ Download:
       onDelete: CASCADE
       foreignAlias: Downloads
 
+DownloadFile:
+  options:
+    symfony: { form: false, filter: false }
+  columns:
+    id: { type: integer(4), primary: true, autoincrement: false }
+    filename: { type: string(80), notnull: true }
+    written_bytes: { type: integer(8), default: 0, notnull: true }
+    expires_at: { type: integer(8), notnull: true }
+  indexes:
+    file_expiry: { fields: [expires_at, id] }
+
+DownloadParticipation:
+  options:
+    symfony: { form: false, filter: false }
+  columns:
+    download_file_id: { type: integer(4), primary: true }
+    signing_id: { type: integer(8), primary: true }
+  relations:
+    DownloadFile: { local: download_file_id, onDelete: CASCADE }
+  indexes:
+    participation_file: { fields: [signing_id, download_file_id] }
+
 Product:
   options:
     symfony:

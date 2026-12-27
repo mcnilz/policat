@@ -74,9 +74,9 @@ class Download extends BaseDownload {
     }
   }
 
-  private static function buildFilepath($filename) {
+  public static function buildFilepath($filename) {
     $dir = sfConfig::get('sf_data_dir') . '/csv_downloads';
-    @mkdir($dir, 0777, true);
+    @mkdir($dir, 0700, true);
     return $dir . '/' . $filename;
   }
 
@@ -127,11 +127,70 @@ class Download extends BaseDownload {
     }
   }
 
-  public function writeCsv($page = 0) {
+  public function availableAt($now) {
+    if (!$this->getFilter() || strtotime($this->getCreatedAt() . ' UTC') + 86400 <= $now) {
+      return false;
+    }
+    $query = $this->getTable()->getConnection()->getDbh()->prepare(
+      'SELECT 1 FROM download_file WHERE id = ? AND expires_at > ?');
+    $query->execute([$this->getId(), $now]);
+    return (bool) $query->fetchColumn();
+  }
+
+  public function preparePage($page) {
+    $con = $this->getTable()->getConnection();
+    $db = $con->getDbh();
+    $rows = $this->executeQuery(self::PAGE_SIZE, self::PAGE_SIZE * $page);
+    $ids = array_map('intval', array_column($rows, 'id'));
+    $con->beginTransaction();
+    try {
+      // Lock the page's signings before the file, as on withdrawal. Reject
+      // stale results if a signing disappeared or consent changed meanwhile.
+      if ($ids) {
+        $list = implode(',', $ids);
+        $scope = $this->getSubscriber() ? ' AND subscribe = 1 AND verified = 1' : '';
+        $current = $db->query("SELECT id FROM petition_signing WHERE id IN ($list) AND status = 2$scope ORDER BY id FOR UPDATE");
+        if (count($current->fetchAll(PDO::FETCH_COLUMN)) !== count($ids)) {
+          $con->rollback();
+          return false;
+        }
+      }
+      $lock = $db->prepare('SELECT f.written_bytes FROM download_file f JOIN download d ON d.id = f.id
+        WHERE f.id = ? AND f.expires_at > UNIX_TIMESTAMP() AND d.pages_processed = ? AND d.pages > ? FOR UPDATE');
+      $lock->execute([$this->getId(), $page, $page]);
+      $offset = $lock->fetchColumn();
+      if ($offset === false) {
+        $con->rollback();
+        return false;
+      }
+      if (!$page) {
+        $db->prepare('DELETE FROM download_participation WHERE download_file_id = ?')->execute([$this->getId()]);
+        $offset = 0;
+      }
+      if ($ids) {
+        $tuples = array_map(fn($id) => '(' . (int)$this->getId() . ',' . $id . ')', $ids);
+        $db->exec('INSERT INTO download_participation (download_file_id, signing_id) VALUES ' . implode(',', $tuples));
+      }
+      $size = $this->writeCsv($page, $rows, (int)$offset);
+      $db->prepare('UPDATE download_file SET written_bytes = ? WHERE id = ?')->execute([$size, $this->getId()]);
+      $this->setPagesProcessed($page + 1);
+      $this->save();
+      $con->commit();
+      return true;
+    } catch (Throwable $e) {
+      $con->rollback();
+      throw $e;
+    }
+  }
+
+  private function writeCsv($page, $petition_signings, $offset) {
     $filename = $this->getFilepath();
     $subscribers = (bool) $this->getSubscriber();
     $petition = $this->getPetitionId() ? $this->getPetition() : null;
-    $out = fopen($filename, 'a+');
+    $out = fopen($filename, 'c+b');
+    if (!$out || fstat($out)['size'] < $offset || !ftruncate($out, $offset) || fseek($out, $offset) !== 0) {
+      throw new RuntimeException('Cannot resume export');
+    }
     $formfields = $petition ? $petition->getFormfields() : array_keys(Petition::$FIELD_SHOW);
     $exclude = self::$EXCLUDE[$subscribers];
     $used_fields = array(
@@ -154,7 +213,6 @@ class Download extends BaseDownload {
     ini_set('max_execution_time', 600);
     set_time_limit(120);
 
-    $petition_signings = $this->executeQuery(self::PAGE_SIZE, self::PAGE_SIZE * $page);
     $i = 0;
     foreach ($petition_signings as $petition_signing) { /* @var $petition_signing PetitionSigning */
       $widget_id = $petition_signing['widget_id'];
@@ -222,7 +280,11 @@ class Download extends BaseDownload {
 
     unset($petition_signings);
 
-    fclose($out);
+    $size = ftell($out);
+    if ($size === false || !fflush($out) || !fclose($out)) {
+      throw new RuntimeException('Cannot complete export');
+    }
+    return $size;
   }
 
 }

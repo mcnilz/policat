@@ -232,6 +232,7 @@ class dataActions extends policatActions {
     $download->createFilename();
     $download->save();
 
+    DownloadFile::register($download);
     return $download;
   }
 
@@ -398,7 +399,7 @@ class dataActions extends policatActions {
   }
 
   private function canAccessDownload($download) {
-    if (!$download || $download->getUserId() != $this->getGuardUser()->getId()
+    if (!$download || !$download->availableAt(time()) || $download->getUserId() != $this->getGuardUser()->getId()
         || $download->getType() !== $this->getRoute()->getParameters()['type']) {
       return false;
     }
@@ -443,7 +444,7 @@ class dataActions extends policatActions {
         header('Content-Disposition: attachment; filename="' . $download->getDownloadFilename() . '"');
         header('Content-Transfer-Encoding: binary');
         header('Expires: 0');
-        header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
+        header('Cache-Control: private, no-store');
 
         $out = fopen($download->getFilepath(), 'r');
         fpassthru($out);
@@ -456,9 +457,9 @@ class dataActions extends policatActions {
       return $this->renderJson(array('status' => 'fail'));
     }
 
-    $download->writeCsv($page);
-    $download->setPagesProcessed($page + 1);
-    $download->save();
+    if (!$download->preparePage($page)) {
+      return $this->renderJson(['status' => 'fail']);
+    }
     return $this->renderJson(array('status' => 'ok'));
   }
 

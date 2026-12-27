@@ -36,9 +36,20 @@ module.exports = async function increments(helpers, diagnostic = false) {
     const counts = [rows.length]
     await checkHistory(page, test, 0, counts)
     report(label + ' matched ' + rows.length + ' rows, second increment empty')
-    histories.push({ test, label, rows, counts })
+    histories.push({ test, label, rows, counts, file })
   }
 
+  const [expiring, unaffected] = histories.map(entry => entry.file)
+  const idFrom = file => Number(file.url.split('/').pop())
+  const expire = (seconds, run = false) => job('expire-download', { id: idFrom(expiring), seconds, run })
+  assert.deepEqual(await expire(86399, true), { available: true, exists: true })
+  assert.equal(await (await page.request.post(expiring.path)).text(), expiring.body)
+  assert.deepEqual(await expire(86400), { available: false, exists: true })
+  assert.equal((await page.request.post(expiring.path)).status(), 403)
+  assert.deepEqual(await expire(86400, true), { available: false, exists: false })
+  assert.deepEqual(await expire(86401, true), { available: false, exists: false })
+  assert.equal(await (await page.request.post(unaffected.path)).text(), unaffected.body)
+  report('Expiration denied before cleanup and unaffected increment retained')
   // Reverse the order to check for interference in both directions.
   const extra = ['fern', 'pine'].map(widget => ({
     ...fixtures.widgets[widget], widget, name: 'Late' + widget, email: 'late' + widget + '@example.test',

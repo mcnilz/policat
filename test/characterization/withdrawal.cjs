@@ -81,7 +81,7 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
   }
   const scope = { type: 'action', id: petition, requested: true }
   const fixtures = { ids: { widgets: { local: widget } } }
-  let original
+  let original, afterUnsubscribe
   async function observe(stage, participants, subscribers, queued) {
     const current = await state()
     report(stage + ' rows=' + current.rows.length + ', queue=' + current.queued)
@@ -109,8 +109,12 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
     const file = await download(admin, scope)
     checkExport(file.body, fixtures, true, subscribers)
     original ??= file
+    if (stage === 'Unsubscribe') afterUnsubscribe = file
+    if (stage.startsWith('Delete')) assert.equal((await admin.request.post(afterUnsubscribe.path)).status(), 403)
     const saved = await admin.request.post(original.path, { maxRedirects: 0 })
     const body = await saved.text()
+    assert.equal(saved.status(), stage === 'Before' ? 200 : 403)
+    if (stage !== 'Before') assert(!body.includes('@example.test'))
     report(stage + ' subscribers=' + subscribers.length + ', original file HTTP=' + saved.status() +
       ', unchanged=' + (body === original.body) + ', unsubscribe address present=' + body.includes(leave.email) +
       ', deletion address present=' + body.includes(erase.email))
