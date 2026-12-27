@@ -23,7 +23,7 @@ Use a focused change for each removal. Trace callers, data, configuration, route
 - [x] [07 · Remove OpenECI](issues/07-remove-openeci.md) (L7)
 - [x] [08 · Clean up unused routes, settings and assets](issues/08-clean-up-references.md) (L7)
 - [x] [09 · Remove unused dependencies and schema objects](issues/09-clean-up-dependencies-and-schema.md) (L7)
-- [ ] [10 · Verify the cleaned installation and retained workflows](issues/10-verify-clean-installation.md) (L7)
+- [x] [10 · Verify the cleaned installation and retained workflows](issues/10-verify-clean-installation.md) (L7)
 - [ ] [11 · Consolidate historical database migrations](issues/11-consolidate-migrations.md) (L8)
 
 ## Completion criteria

@@ -20,6 +20,8 @@ foreach ($run in 1,2) {
         [guid]::NewGuid().ToString('N') | docker compose -f "$root/docker-compose.yml" -p $project exec -T php php /probe/init.php
         if ($LASTEXITCODE) { throw 'Fixture load failed' }
         $ddl = (Invoke-Disposable exec -T php cat data/sql/schema.sql) -join "`n"
+        $snapshot = (Get-Content "$root/data/sql/schema.sql") -join "`n"
+        if ($ddl.Trim() -cne $snapshot.Trim()) { throw 'Generated SQL differs from the tracked schema' }
         $tables = Invoke-Query 'SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE()'
         $keys = Invoke-Query 'SELECT constraint_name FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE()'
         $indexes = Invoke-Query 'SELECT DISTINCT CONCAT(table_name,".",index_name) FROM information_schema.statistics WHERE table_schema=DATABASE()'
@@ -37,7 +39,6 @@ foreach ($run in 1,2) {
         }
         $summary = Invoke-Query @'
 SELECT VERSION(), @@sql_mode, @@character_set_database, @@collation_database;
-SELECT version FROM migration_version;
 SELECT table_name,column_name,ordinal_position,column_type,is_nullable,column_default,extra,collation_name FROM information_schema.columns WHERE table_schema=DATABASE() ORDER BY 1,3;
 SELECT table_name,constraint_name,update_rule,delete_rule FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE() ORDER BY 1,2;
 SELECT table_name,table_collation FROM information_schema.tables WHERE table_schema=DATABASE() ORDER BY 1;
@@ -49,10 +50,15 @@ SELECT id,is_active,is_super_admin FROM sf_guard_user;
 '@
         if ($previous -and (Compare-Object $previous $summary -SyncWindow 0)) { throw 'Installations differ' }
         $previous = $summary
-        $reference = ($summary | Where-Object { $_ -notmatch '^\d+$' }) -join "`n"
+        $reference = $summary -join "`n"
         $hash = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($reference))
         "Schema and seed fingerprint $([Convert]::ToHexString($hash))"
         $summary[0]
+        $permissions = Invoke-Query @'
+SELECT g.name,p.name FROM sf_guard_group g JOIN sf_guard_group_permission gp ON gp.group_id=g.id JOIN sf_guard_permission p ON gp.permission_id=p.id;
+SELECT p.name FROM sf_guard_user u JOIN sf_guard_user_permission up ON up.user_id=u.id JOIN sf_guard_permission p ON p.id=up.permission_id WHERE u.is_active=1 AND u.is_super_admin=1 ORDER BY p.name;
+'@
+        if (($permissions -join ',') -cne "admin`tadmin,admin,system,user") { throw 'Missing seed permissions' }
         Invoke-Query 'SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE(); SELECT COUNT(DISTINCT table_name,index_name) FROM information_schema.statistics WHERE table_schema=DATABASE(); SELECT COUNT(*) FROM language; SELECT COUNT(*) FROM sf_guard_permission;'
         if ((Invoke-Query 'SELECT version FROM migration_version') -ne '250') { throw 'Wrong version' }
         Invoke-Query @'
