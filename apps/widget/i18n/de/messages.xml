@@ -51,7 +51,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Trenne E-Mail-Adressen mit einem Komma</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Wir haben eine E-Mail mit Informationen über die Kampagne an die von Ihnen angegebene(n) E-Mail-Adresse(n) verschickt.</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Spenden</target></trans-unit>
-<trans-unit id="51"><source>Help us fund this campaign. Give whatever you can now using the safe and secure paypal form below.</source><target>Helfen Sie, diese Kampagne zu finanzieren. Spenden Sie so viel Ihnen möglich ist. Nutzen Sie das Formular hier für eine sichere Zahlung via Paypal.</target></trans-unit>
 <trans-unit id="52"><source>Amount</source><target>Betrag</target></trans-unit>
 <trans-unit id="53"><source>Last signers</source><target>Liste der Unterzeichner</target></trans-unit>
 <trans-unit id="54"><source>All signers</source><target>Alle Unterzeichner</target></trans-unit>

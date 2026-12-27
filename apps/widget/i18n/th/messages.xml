@@ -42,7 +42,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>แยกที่อยู่อีเมลด้วยเครื่องหมายจุลภาค</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>เราได้ส่งอีเมลที่มีข้อมูลเกี่ยวกับแคมเปญนี้ไปยังที่อยู่ (e) ระบุ</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>บริจาค</target></trans-unit>
-<trans-unit id="51"><source>Help us fund this campaign. Give whatever you can now using the safe and secure paypal form below.</source><target>ช่วยให้เรากองทุนแคมเปญนี้ ให้สิ่งที่คุณสามารถตอนนี้ใช้รูปแบบเพย์พาลปลอดภัยและการรักษาความปลอดภัยด้านล่าง</target></trans-unit>
 <trans-unit id="52"><source>Amount</source><target>จำนวน</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>กลับ</target></trans-unit>
 <trans-unit id="62"><source>Background</source><target>พื้นหลัง</target></trans-unit>

@@ -42,7 +42,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Adskil e-mailadresser med et komma</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Vi har sendt en e-mail med informationer om kampagnen til de af dig indtastede e-mailadresser.</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Doner </target></trans-unit>
-<trans-unit id="51"><source>Help us fund this campaign. Give whatever you can now using the safe and secure paypal form below.</source><target>Hjælp os med at finansiere denne kampagne. Giv hvad du kan nu ved hjælp af en sikker paypal nedenstående formular. </target></trans-unit>
 <trans-unit id="52"><source>Amount</source><target>beløb </target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>Tilbage</target></trans-unit>
 <trans-unit id="62"><source>Background</source><target>Baggrund </target></trans-unit>

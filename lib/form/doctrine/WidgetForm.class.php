@@ -38,7 +38,6 @@ class WidgetForm extends BaseWidgetForm {
       $this['object_version'],
       $this['parent_id'],
       $this['ref'],
-      $this['paypal_email'],
       $this['activity_at'],
       $this['last_ref'],
       $this['donate_url'],
@@ -48,7 +47,6 @@ class WidgetForm extends BaseWidgetForm {
       $this['social_share_text'],
       $this['cron_signings24'],
       $this['default_country'],
-      $this['landing2_url'],
       $this['subscribe_default'],
       $this['subscribe_text'],
       $this['privacy_policy_body'],
@@ -60,14 +58,6 @@ class WidgetForm extends BaseWidgetForm {
       $this['from_name'],
       $this['from_email']
     );
-    $petition = $this->getObject()->getPetition();
-
-    $petition_paypal_email = $petition->getPaypalEmail();
-    if ((is_string($petition_paypal_email) && strpos($petition_paypal_email, '@')) || !$this instanceof WidgetPublicForm) {
-      $this->setWidget('paypal_email', new WidgetFormInputInverseCheckbox(array('value_attribute_value' => 'ignore')));
-      $this->setValidator('paypal_email', new ValidatorInverseCheckbox(array('value_attribute_value' => 'ignore')));
-      $this->getWidgetSchema()->setLabel('paypal_email', 'Include fundraising form');
-    }
   }
 
   protected function getWidthChoices() {

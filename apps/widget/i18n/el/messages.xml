@@ -57,7 +57,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Διαχωρίστε τις διευθύνσεις ηλεκτρονικού ταχυδρομείου με κόμμα. </target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Έχουμε στείλει ένα email με πληροφορίες σχετικά με την εκστρατεία στη διεύθυνση(εις) που αναφέρεται(νται).</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Δωρεά</target></trans-unit>
-<trans-unit id="51"><source>Help us fund this campaign. Give whatever you can now using the safe and secure paypal form below.</source><target>Βοηθήστε μας να χρηματοδοτήσουμε αυτή την εκστρατεία. Δώστε ότι μπορείτε τώρα χρησιμοποιώντας την παρακάτω ασφαλή φόρμα paypal.</target></trans-unit>
 <trans-unit id="52"><source>Amount</source><target>ποσό που </target></trans-unit>
 <trans-unit id="53"><source>Last signers</source><target>Τελευταίοι υπογράφοντες</target></trans-unit>
 <trans-unit id="54"><source>All signers</source><target>Όλοι οι υπογράφοντες</target></trans-unit>

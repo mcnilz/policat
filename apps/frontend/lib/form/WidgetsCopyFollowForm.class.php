@@ -89,7 +89,7 @@ class WidgetsCopyFollowForm extends sfForm {
       $target_widget = new Widget();
       foreach (array('status', 'stylings', 'email', 'organisation',
         'landing_url', 'ref', 'validation_kind', 'validation_data', 'validation_status',
-        'edit_code', 'paypal_email', 'user_id', 'data_owner') as $field) {
+        'edit_code', 'user_id', 'data_owner') as $field) {
         $target_widget[$field] = $source_widget[$field];
       }
       $target_widget->setCampaignId($target_petition->getCampaignId());

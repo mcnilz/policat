@@ -50,7 +50,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Separa os endereços de e-mail com uma vírgula.</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Enviámos um e-mail com informação sobre esta campanha para o(s) endereço(s) especificado(s).</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Faz um donativo</target></trans-unit>
-<trans-unit id="51"><source>Help us fund this campaign. Give whatever you can now using the safe and secure paypal form below.</source><target>Ajuda-nos a financiar esta campanha. Dá agora o que puderes através do formulário seguro da paypal mais abaixo.</target></trans-unit>
 <trans-unit id="52"><source>Amount</source><target>Quantidade</target></trans-unit>
 <trans-unit id="53"><source>Last signers</source><target>Últimos signatários</target></trans-unit>
 <trans-unit id="54"><source>All signers</source><target>Todos os signatários</target></trans-unit>

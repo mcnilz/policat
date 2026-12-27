@@ -22,9 +22,6 @@ class StoreTable extends Doctrine_Table {
   const PORTAL_META_KEYWORDS = 'portal_keywords';
   const PORTAL_HOME_TITLE = 'portal_home_title';
   const PORTAL_HOME_MARKUP = 'portal_home_markup';
-  const INSTANT_CHAT_ENABLE = 'instant_chat_enable';
-  const INSTANT_CHAT_SITE_ID = 'instant_chat_site_id';
-  const INSTANT_CHAT_API_KEY = 'instant_chat_api_key';
   const BILLING_ENABLE = 'billing_enable';
   const BILLING_PACKAGE_UPGRADE_ENABLE = 'billing_package_upgrade_enable';
   const BILLING_SUBSCRIPTION_ENABLE = 'billing_subscription_upgrade_enable';
@@ -41,11 +38,6 @@ class StoreTable extends Doctrine_Table {
   const BILLING_OFFER = 'billing_offer';
   const BILLING_PRICING = 'billing_pricing';
   const BILLING_PRICING_MENU = 'billing_pricing_menu';
-  const BILLING_PAYPAL_MODE = 'billing_paypal_mode';
-  const BILLING_PAYPAL_CLIENT_ID = 'billing_paypal_client_id';
-  const BILLING_PAYPAL_SECRET = 'billing_paypal_secret';
-  const BILLING_PAYPAL_TRANSACTION_DESCRIPTION = 'billing_paypal_description';
-  const BILLING_PAYPAL_PRODUCT_PREFIX = 'billing_paypal_product_prefix';
   const EMAIL_ADDRESS = 'email_address';
   const EMAIL_NAME = 'email_name';
   const EMAIL_SENDER = 'email_sender';
@@ -95,7 +87,6 @@ class StoreTable extends Doctrine_Table {
   const PRIVACY_AGREEMENT = 'privacy_agreement';
   const PRIVACY_AGREEMENT_EMAIL = 'privacy_agreement_email';
   const PRIVACY_AGREEMENT_REPLY = 'privacy_agreement_reply';
-  const DONATIONS_PAYPAL = 'donations_paypal';
   const INTERNAL_CACHE_OPEN_ACTIONS = 'internal_cache_open_actions';
   const INTERNAL_LAST_TESTING_BOUNCE = 'internal_last_testing_bounce';
   const DIGEST_MAIL = 'digest_mail';
@@ -123,10 +114,6 @@ class StoreTable extends Doctrine_Table {
                   'widget' => array('sfWidgetFormInputText', array('label' => 'Keywords (Meta)')),
                   'validator' => array('sfValidatorString', array('max_length' => 80, 'required' => false)),
               ),
-              self::DONATIONS_PAYPAL => array(
-                  'widget' => array('WidgetBoolean', array('label' => 'Enable Donations via Paypal')),
-                  'validator' => array('sfValidatorBoolean')
-              ),
               self::PORTAL_HOME_TITLE => array(
                   'widget' => array('sfWidgetFormInputText', array('label' => 'Home title')),
                   'validator' => array('sfValidatorString', array('max_length' => 80, 'required' => false)),
@@ -135,23 +122,6 @@ class StoreTable extends Doctrine_Table {
                   'widget' => array('sfWidgetFormTextarea', array('label' => 'Home content'), array('class' => 'markdown')),
                   'validator' => array('sfValidatorString', array('required' => false)),
                   'help' => '#WIDGET-n# (Widget ID), #KEYVISUAL-n# (Action ID)'
-              ),
-          )
-      ),
-      'instant_chat' => array(
-          'name' => 'Instant Chat',
-          'fields' => array(
-              self::INSTANT_CHAT_ENABLE => array(
-                  'widget' => array('WidgetBoolean', array('label' => 'Enable Instant Chat')),
-                  'validator' => array('sfValidatorBoolean')
-              ),
-              self::INSTANT_CHAT_SITE_ID => array(
-                  'widget' => array('sfWidgetFormInputText', array('label' => 'Tawk.to Site ID'), array('class' => 'span7 elastic highlight')),
-                  'validator' => array('sfValidatorString', array('required' => false)),
-              ),
-              self::INSTANT_CHAT_API_KEY => array(
-                  'widget' => array('sfWidgetFormInputText', array('label' => 'Tawk.to API KEY'), array('class' => 'span7 elastic highlight')),
-                  'validator' => array('sfValidatorString', array('required' => false)),
               ),
           )
       ),
@@ -227,31 +197,6 @@ class StoreTable extends Doctrine_Table {
               self::BILLING_PRICING_MENU => array(
                   'widget' => array('WidgetBoolean', array('label' => 'Link in menu')),
                   'validator' => array('sfValidatorBoolean')
-              ),
-              self::BILLING_PAYPAL_MODE => array(
-                  'widget' => array('sfWidgetFormChoice', array('label' => 'Paypal mode', 'choices' => array(
-                              '' => 'disabled', 'sandbox' => 'sandbox', 'live' => 'live'
-                          ))),
-                  'validator' => array('sfValidatorChoice', array('required' => false, 'choices' => array('', 'sandbox', 'live')))
-              ),
-              self::BILLING_PAYPAL_CLIENT_ID => array(
-                  'widget' => array('sfWidgetFormInputText', array('label' => 'Paypal client id'), array('class' => 'span7')),
-                  'validator' => array('sfValidatorString', array('max_length' => 100)),
-                  'help' => 'https://developer.paypal.com/developer/applications'
-              ),
-              self::BILLING_PAYPAL_SECRET => array(
-                  'widget' => array('sfWidgetFormInputText', array('label' => 'Paypal secret'), array('class' => 'span7')),
-                  'validator' => array('sfValidatorString', array('max_length' => 100)),
-              ),
-              self::BILLING_PAYPAL_TRANSACTION_DESCRIPTION => array(
-                  'widget' => array('sfWidgetFormInputText', array('label' => 'Paypal transaction description'), array('class' => 'span7')),
-                  'validator' => array('sfValidatorString', array('max_length' => 100, 'required' => false)),
-                  'help' => 'Free text'
-              ),
-              self::BILLING_PAYPAL_PRODUCT_PREFIX => array(
-                  'widget' => array('sfWidgetFormInputText', array('label' => 'Paypal product name prefix'), array('class' => 'span7')),
-                  'validator' => array('sfValidatorString', array('max_length' => 100, 'required' => false, 'trim' => false)),
-                  'help' => 'Prefix the product names with this text. Can be empty.'
               ),
           )
       ),

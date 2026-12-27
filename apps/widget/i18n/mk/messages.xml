@@ -42,7 +42,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Одвоете ги електронските адреси со запирка.</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Електроснска порака со информации за оваа кампања е испратена на наведената/ите адреса/и.</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Донирај</target></trans-unit>
-<trans-unit id="51"><source>Help us fund this campaign. Give whatever you can now using the safe and secure paypal form below.</source><target>Помогнете ни во финансирањето на оваа кампања. Донирајте колку можете преку Paypal (сигурен сервис за плаќање преку интернет) со тоа што ќе го пополните формуларот подолу.</target></trans-unit>
 <trans-unit id="52"><source>Amount</source><target>Износ</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>Назад</target></trans-unit>
 <trans-unit id="62"><source>Background</source><target>Позадина</target></trans-unit>

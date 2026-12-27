@@ -50,7 +50,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Adresy e-mail oddziel przecinkami</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Wysłaliśmy e-mail z informacją o tej kampanii na podane adresy.</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Dorzuć się</target></trans-unit>
-<trans-unit id="51"><source>Help us fund this campaign. Give whatever you can now using the safe and secure paypal form below.</source><target>Nazwa</target></trans-unit>
 <trans-unit id="52"><source>Amount</source><target>Kwota</target></trans-unit>
 <trans-unit id="53"><source>Last signers</source><target>Ostatnio podpisy</target></trans-unit>
 <trans-unit id="54"><source>All signers</source><target>Wszystkie podpisy</target></trans-unit>

@@ -42,7 +42,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Розділяйте адреси коми.</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Ми відправили лист з інформацією про цю кампанію на адресу ( а ) зазначеного .</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>жертвувати</target></trans-unit>
-<trans-unit id="51"><source>Help us fund this campaign. Give whatever you can now using the safe and secure paypal form below.</source><target>Допоможіть нам фінансувати цю кампанію. Дайте все , що тепер ви можете за допомогою безпечної та надійної форму Paypal нижче.</target></trans-unit>
 <trans-unit id="52"><source>Amount</source><target>кількість</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>назад</target></trans-unit>
 <trans-unit id="62"><source>Background</source><target>фон</target></trans-unit>
