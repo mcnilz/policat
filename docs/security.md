@@ -146,3 +146,14 @@ Media uploads accept decoded web images up to 16 million pixels within existing 
 API v2 status 1 grants counter updates only. Statuses 3, 4 and 5 add signer lists, email hashes or both. Status 2 blocks access while retaining offsets. Status 0 also excludes offsets. Use the action's Counter & API settings and a separate credential per partner. Never place tokens in query strings. The isolated `partners` gateway only opens the action API inside its disposable network. The local default still blocks it. Partner list and hash grants are independent. The public display route is intentionally readable by anyone when name display is enabled. Published names can be collected automatically. Disabling name display also closes the list API. Hashes remain sensitive even without names.
 
 Both production entry points default to private, no-store and suppress referrers. Only successful anonymous GET or HEAD requests to the numeric widget script without query, cookies, authorization or response cookies may be shared for ten seconds. The example FastCGI key includes scheme, host and request URI. The Symfony view cache has its own lifetimes. The `isolation` gateway imports the example FastCGI location and maps into the portless local test. Normal local scenarios do not run that FastCGI cache. Check reverse proxies, TLS, log collection and error pages independently before deployment.
+
+### Response isolation measurements
+
+All four signing workloads passed without HTTP errors, measured rollbacks or cache tag version advances. Both competitors overlapped 18 submissions and 18 confirmations cold, and 17 submissions and 14 confirmations warm. Peak PHP allocations reached 3697 and 2379 KiB. Compared with the preceding series, mixed submission p99 rose by 40 ms cold and fell by 23 ms warm. These small batches do not isolate causality. Doctrine excludes direct PDO and separate worker work. The measurements use the standard local gateway. The isolation scenario separately required real FastCGI misses, hits and bypasses across two hosts and English and German widget scripts.
+
+| Workload | Submit p50/p99 ms | Confirm p50/p99 ms | Submit reads/writes/ms SQL | Confirm reads/writes/ms SQL | CPU % | Used MiB | Disk in/out KiB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Solo cold | 125/174 | 30/66 | 13/7.74/20.21 | 6.72/1.5/8.18 | 14.67 | 2653 | 0/38164 |
+| Solo warm | 97/124 | 20/53 | 13.11/7.74/13.89 | 6.72/1.5/5.23 | 13.42 | 2645 | 0/37844 |
+| Mixed cold | 157/195 | 23/72 | 13/7.74/24.86 | 6.67/1.5/7.14 | 22.81 | 2691 | 0/61492 |
+| Mixed warm | 133/163 | 26/64 | 13.11/7.74/18.77 | 6.72/1.5/5.93 | 23.08 | 2693 | 0/52616 |
