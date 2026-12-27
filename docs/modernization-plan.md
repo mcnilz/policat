@@ -27,13 +27,17 @@ The target is a self-hosted open-source platform. [Keep the full billing workflo
 - [x] **[Epic 1 · Local Development](../.scratch/local-development/spec.md)** (L1, L2, L3, L4, L5, L6)
 - [x] **[Epic 2 · Characterization Tests](../.scratch/characterization-tests/spec.md)** (T1, T2, T3)
 - [x] **[Epic 3 · PHP Modernization](../.scratch/php-modernization/spec.md)** (R1)
-- [ ] **[Epic 4 · Legacy Removal & Simplification](../.scratch/legacy-removal/spec.md)** (L7, L8)
+- [x] **[Epic 4 · Legacy Removal & Simplification](../.scratch/legacy-removal/spec.md)** (L7, L8)
 - [ ] **Epic 5 · Frontend Modernization** (A1)
 - [ ] **Epic 6 · Security and Privacy** (R2, R3, R4)
 - [ ] **Epic 7 · Database and Performance** (D1)
 - [ ] **Epic 8 · Operational Readiness** (O1)
 
 Link each epic title to its spec when published. Track partial progress in the [individual tickets](agents/issue-tracker.md). Check an epic in the same commit that closes its verified spec. Reopen the checkbox if an outcome becomes outstanding again.
+
+## Epic 4 installation baseline
+
+The [clean installation](local-development.md#database-baseline) now starts at version 0. [Ticket 11](../.scratch/legacy-removal/issues/11-consolidate-migrations.md#resolution) records the verified migration, restoration and functional results. Independent sharing and the internal contact workflow remain available. Configurable controls belong to Epic 5.
 
 ## Epic 2 findings to address
 

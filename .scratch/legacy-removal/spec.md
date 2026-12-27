@@ -24,13 +24,17 @@ Use a focused change for each removal. Trace callers, data, configuration, route
 - [x] [08 · Clean up unused routes, settings and assets](issues/08-clean-up-references.md) (L7)
 - [x] [09 · Remove unused dependencies and schema objects](issues/09-clean-up-dependencies-and-schema.md) (L7)
 - [x] [10 · Verify the cleaned installation and retained workflows](issues/10-verify-clean-installation.md) (L7)
-- [ ] [11 · Consolidate historical database migrations](issues/11-consolidate-migrations.md) (L8)
+- [x] [11 · Consolidate historical database migrations](issues/11-consolidate-migrations.md) (L8)
 
 ## Completion criteria
 
-- [ ] Retired integrations have no remaining runtime entry points, scheduled jobs or required credentials. Each retained feature has recorded regression evidence.
-- [ ] A clean checkout builds reproducibly. Fresh installations agree before and after consolidation on the retained schema and required data.
-- [ ] The final ticket demonstrates a forward migration and restoration from the new baseline. Both applications and CLI checks pass on the final installation.
-- [ ] Record evidence in each ticket and update the roadmap when closing this epic.
+- [x] Retired integrations have no remaining runtime entry points, scheduled jobs or required credentials. Each retained feature has recorded regression evidence.
+- [x] A clean checkout builds reproducibly. Fresh installations agree before and after consolidation on the retained schema and required data.
+- [x] The final ticket demonstrates a forward migration and restoration from the new baseline. Both applications and CLI checks pass on the final installation.
+- [x] Record evidence in each ticket and update the roadmap when closing this epic.
 
 Historical installation upgrades, deployment, broad refactoring and unrelated behavior changes are outside this epic. Retain historical measurements as evidence and record any fixture changes that affect comparison.
+
+## Resolution
+
+Tickets 01–09 document the removals and retained behavior. [Ticket 10](issues/10-verify-clean-installation.md#resolution) records the cleaned reference. [Ticket 11](issues/11-consolidate-migrations.md#resolution) verifies version 0 against it and records the remaining characterization findings.

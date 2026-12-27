@@ -6,11 +6,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] Inventory the 250 historical migrations and identify required schema and seed effects. Compare config/doctrine/schema.yml, generated models and SQL with the verified installation from ticket 10. Document the baseline version and the next migration number.
-- [ ] Replace the historical chain with the agreed baseline. Align migration metadata, fixtures, initializers, schema checks and contributor instructions. Retire obsolete files only after verifying that no runtime or setup path requires them. Preserve history in Git.
-- [ ] Install twice from empty isolated volumes without replaying historical migrations. Compare both installations to ticket 10, including required data, constraints, indexes and collations. Explain any intentional metadata differences.
-- [ ] Adapt `docker/local/check-database.ps1` to the new versions. Replace the manual SQL version update with a disposable forward migration through the Doctrine migration runner. Verify schema and data changes, automatic version tracking and a no-op second run. Restore the baseline and compare schema and data. Keep dumps local.
-- [ ] Repeat smoke, browser, statistics and functional checks on the final baseline. Document the next migration workflow and record evidence before closing the epic.
+- [x] Inventory the 250 historical migrations and identify required schema and seed effects. Compare config/doctrine/schema.yml, generated models and SQL with the verified installation from ticket 10. Document the baseline version and the next migration number.
+- [x] Replace the historical chain with the agreed baseline. Align migration metadata, fixtures, initializers, schema checks and contributor instructions. Retire obsolete files only after verifying that no runtime or setup path requires them. Preserve history in Git.
+- [x] Install twice from empty isolated volumes without replaying historical migrations. Compare both installations to ticket 10, including required data, constraints, indexes and collations. Explain any intentional metadata differences.
+- [x] Adapt `docker/local/check-database.ps1` to the new versions. Replace the manual SQL version update with a disposable forward migration through the Doctrine migration runner. Verify schema and data changes, automatic version tracking and a no-op second run. Restore the baseline and compare schema and data. Keep dumps local.
+- [x] Repeat smoke, browser, statistics and functional checks on the final baseline. Document the next migration workflow and record evidence before closing the epic.
 
 See the [Epic 4 scope and safeguards](../spec.md#scope-and-safeguards).
 
@@ -27,3 +27,9 @@ The last pre-consolidation commit `ccc3839` contains 250 files numbered 1 throug
 | Required initial records | `001_roles.yml` supplies system, admin and user permissions plus the admin group. `002_language.yml` supplies 20 languages. `fixtures.yml` sets version 0. The isolated initializer creates an active administrator with all three permissions. |
 
 The old chain did not supply additional required seed records. The version row changes from 250 to 0 so Doctrine can number the next migration 1. Only the disposable container receives the example migration.
+
+## Resolution
+
+Clean checkout e3d0a7e and the reviewed checker at 763a758 both passed twice on empty volumes. The reference flag matched ticket 10 exactly for both installs. The generated DDL matched the tracked SQL. The seed group, administrator permissions, statistics totals and version row passed. Doctrine generated Version1 in a disposable copy with a sample column. The migration runner added the probe column, stored 42, renamed the synthetic campaign and advanced to 1. Its second run left the dump unchanged. Restoring version 0 reproduced the initial dump hash. The initial comparison tried an unavailable cmp binary. Both comparisons now use sha256sum inside MySQL. See [the workflow](../../../docs/local-development.md#database-baseline).
+
+Smoke, both Symfony routers, browser assets, signing, Mailpit and the empty-provider task passed. All twelve regular scenarios, retained, both export diagnostics, the single JMeter check and expected forced failure passed. Parallel submissions still created two pending rows in each simultaneous pair. Verification counted one. Withdrawal still observed no owner notification. These historical findings remain open outside this epic. No performance comparison was made.
