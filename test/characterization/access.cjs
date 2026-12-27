@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const { actors, ownership, login, accessCases } = require('./ownership.cjs')
-const { download, checkDeniedFiles } = require('./export-helpers.cjs')
+const { download, checkDeniedFiles, checkExport } = require('./export-helpers.cjs')
 
 const headers = { 'X-Requested-With': 'XMLHttpRequest' }
 
@@ -72,43 +72,43 @@ module.exports = async helpers => {
     if (!test.rows.length) continue
     const page = sessions[test.actor]
     await page.goto(test.path + '?_[s]=')
-    const file = await checkDownload(page, test, fixtures.widgets, report)
-    if (file) files.push(file)
+    try {
+      files.push(await checkDownload(page, test, fixtures, report))
+    } catch (error) {
+      report('Browser download mismatch for ' + test.actor + ' on ' + test.type +
+        (test.requested ? ' subscribers' : ' participants'))
+      throw error
+    }
   }
-  assert(files.length > 0)
   await checkDeniedFiles(job, sessions, files)
   report(files.length + ' files matched their scope and denied processing and retrieval by all other accounts')
 }
 
-async function checkDownload(page, test, widgets, report) {
+async function checkDownload(page, test, fixtures, report) {
   const { actor, type, rows, subscriber } = test
   const created = page.waitForResponse(r => r.url().includes('/data/download/'))
-  const preparation = subscriber && type === 'campaign'
-    ? page.waitForResponse(r => r.url().includes('/data/prepare/')) : null
+  const preparation = page.waitForResponse(r => r.url().includes('/data/prepare/')).catch(() => null)
   await page.locator('#data').getByText('Download', { exact: true }).first().click()
   const response = await created
-  if (response.status() === 500 && !subscriber) {
-    checkRows(await response.text(), widgets, [])
-    report('Defect: participant export creation returned HTTP 500 for ' + type)
-    return false
-  }
+  if (response.status() !== 200) report(type + ' export creation returned HTTP ' + response.status())
   assert.equal(response.status(), 200)
   const prepare = page.locator('#prepare-download .download-prepare')
   const url = await prepare.getAttribute('href')
   assert.match(url, /^\/(campaign|action|widget)\/data\/prepare\/\d+$/)
   const ready = page.locator('.download-ready[href]')
-  if (preparation && (await preparation).status() === 500) {
-    checkRows(await (await preparation).text(), widgets, [])
-    report('Defect: campaign subscriber CSV preparation returned HTTP 500')
-    return false
-  }
+  const prepared = await preparation
+  assert(prepared, 'Missing CSV preparation response')
+  if (prepared.status() !== 200) report(type + ' export preparation returned HTTP ' + prepared.status())
+  assert.equal(prepared.status(), 200)
+  assert.deepEqual(await prepared.json(), { status: 'ok' })
   await ready.waitFor()
   const path = await ready.getAttribute('href')
   assert(path.startsWith(url + '?'))
   const file = await page.request.post(path)
   assert.equal(file.status(), 200)
   assert.match(file.headers()['content-type'], /csv/)
-  checkRows(await file.text(), widgets, rows, subscriber)
+  const expected = rows.map(widget => ({ ...fixtures.widgets[widget], widget, verified: true }))
+  checkExport(await file.text(), fixtures, subscriber, expected)
   const [download] = await Promise.all([page.waitForEvent('download'), ready.click()])
   assert.equal(await download.failure(), null)
   const chunks = []

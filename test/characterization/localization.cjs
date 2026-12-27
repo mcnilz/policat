@@ -17,9 +17,9 @@ module.exports = async ({ browser, session, create, publish, serve, report }) =>
   await capture(admin, 'translations')
   report('Observed two active translations.')
   serve(path => path === '/de' ? german : embed)
-  for (const [lang, text, count, button] of [
-    ['en', 'Protect our local park', '0 participants', 'Sign'],
-    ['de', 'Schützt unseren Stadtpark', '0 Teilnehmer*innen', 'Unterzeichnen']
+  for (const [lang, text, count, button, germany] of [
+    ['en', 'Protect our local park', '0 participants', 'Sign', 'Germany'],
+    ['de', 'Schützt unseren Stadtpark', '0 Teilnehmer*innen', 'Unterzeichnen', 'Deutschland']
   ]) {
     report('Visitor: expect localized ' + lang + ' form and zero participants.')
     const page = await session(browser, options)
@@ -32,6 +32,13 @@ module.exports = async ({ browser, session, create, publish, serve, report }) =>
     await frame.getByText(button, { exact: true }).first().waitFor()
     for (const key of ['fullname', 'email', 'country', 'privacy']) {
       await frame.locator('[name="petition_signing[' + key + ']"]:visible').first().waitFor()
+    }
+    const countries = frame.locator('select[name="petition_signing[country]"]:visible').first()
+    assert.equal(await countries.locator('option[value="DE"]').textContent(), germany)
+    assert.equal(await countries.locator('option[value="XK"]').textContent(), 'Kosova')
+    if (lang === 'de') {
+      const englishConsent = await frame.getByText('I accept the privacy policy', { exact: true }).count()
+      report('German embed with blank consent link text has English fallback: ' + (englishConsent > 0))
     }
     report('Checking required widget assets.')
     for (const asset of ['/css/dist/policat_widget.css', '/js/dist/policat_widget.js', '/js/dist/jquery-1.10.2.min.js']) {

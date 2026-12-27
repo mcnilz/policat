@@ -160,7 +160,7 @@ class dataActions extends policatActions {
     }
 
     $download = new Download();
-    $download->setSubscriber($subscriptions ? true : false);
+    $download->setSubscriber($subscriptions ? 1 : 0);
     $download->setUser($this->getGuardUser());
 
     if ($type === 'petition' && $request->getGetParameter('incremental')) {

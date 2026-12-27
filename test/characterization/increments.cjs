@@ -28,17 +28,13 @@ module.exports = async function increments(helpers, diagnostic = false) {
     const label = test.subscriber ? 'Subscribers' : 'Participants'
     const expected = eligible(fixtures, test)
     report(label + ' initial availability')
-    await checkHistory(page, test, expected.length, [])
+    await checkHistory(page, test, test.subscriber ? 2 : 12, [])
     const file = await download(page, test, { incremental: true })
-    if (file.error && !diagnostic && !test.subscriber) {
-      assert.equal(file.error, 'creation')
-      report('Strict participant creation HTTP 500')
-      await checkHistory(page, test, expected.length, [])
-      continue
-    }
+    if (file.error) report(label + ' HTTP 500 during ' + file.error)
+    assert.equal(file.error, undefined)
     report(label + ' initial file')
     const rows = checkExport(file.body, fixtures, test.subscriber, expected)
-    assert(rows.every(row => row['"thank you page shown"'] === 'no'))
+    assert(rows.every(row => row['thank you page shown'] === 'no'))
     const counts = [rows.length]
     await checkHistory(page, test, 0, counts)
     report(label + ' matched ' + rows.length + ' rows, second increment empty')
@@ -55,16 +51,18 @@ module.exports = async function increments(helpers, diagnostic = false) {
   for (const { test, label, rows, counts } of histories.reverse()) {
     const expected = eligible({ records: extra }, test)
     report(label + ' checking new rows')
-    await checkHistory(page, test, expected.length, counts)
+    await checkHistory(page, test, test.subscriber ? 1 : 2, counts)
     const file = await download(page, test, { incremental: true })
+    if (file.error) report(label + ' HTTP 500 during ' + file.error)
+    assert.equal(file.error, undefined)
     const added = checkExport(file.body, fixtures, test.subscriber, expected)
     counts.push(added.length)
     const full = await download(page, test)
     const all = checkExport(full.body, fixtures, test.subscriber, eligible(fixtures, test))
-    const names = records => records.map(row => row.fullname).sort()
-    const combined = names(rows.concat(added))
-    assert.equal(new Set(combined).size, combined.length)
-    assert.deepEqual(combined, names(all))
+    const combined = rows.concat(added)
+    assert.equal(new Set(combined.map(row => row.fullname)).size, combined.length)
+    const byName = (a, b) => a.fullname.localeCompare(b.fullname)
+    assert.deepEqual(combined.sort(byName), all.sort(byName))
     await checkHistory(page, test, 0, counts)
     report(label + ' disjoint increments matched all ' + all.length + ' full rows')
   }
@@ -83,13 +81,13 @@ module.exports = async function increments(helpers, diagnostic = false) {
       const update = await download(page, test, { incremental: true })
       const changed = eligible(fixtures, test).filter(row => row.name === target.name)
       const [row] = checkExport(update.body, fixtures, test.subscriber, changed)
-      assert.equal(row['"thank you page shown"'], 'yes')
+      assert.equal(row['thank you page shown'], 'yes')
       await checkHistory(page, test, 0, [...counts, 1])
     }
     const full = await download(page, test)
     const rows = checkExport(full.body, fixtures, test.subscriber, eligible(fixtures, test))
     for (const row of rows) {
-      assert.equal(row['"thank you page shown"'], row.fullname === target.name ? 'yes' : 'no')
+      assert.equal(row['thank you page shown'], row.fullname === target.name ? 'yes' : 'no')
     }
     report(label + ' matched the referral change in the full CSV')
   }

@@ -35,22 +35,30 @@ function eligible({ records }, { rows, subscriber }) {
   return records.filter(row => rows.includes(row.widget) && row.counted && (!subscriber || row.optIn))
 }
 
-// These synthetic forms have no multiline fields. PHP quotes cells with spaces.
+// These synthetic forms have no multiline fields.
+function csvCells(line) {
+  const cells = [...(line + ';').matchAll(/(?:"((?:[^"]|"")*)"|([^";]*));/g)]
+  assert.equal(cells.map(cell => cell[0]).join(''), line + ';')
+  return cells.map(cell => cell[1]?.replaceAll('""', '"') ?? cell[2])
+}
+
 function parseCsv(body) {
-  const lines = body.replace(/^\uFEFF/, '').trimEnd().split(/\r?\n/)
-  const fields = lines.shift().split(';')
+  assert(body.startsWith('\uFEFF'))
+  const lines = body.slice(1).trimEnd().split(/\r?\n/)
+  const fields = csvCells(lines.shift())
   assert.equal(new Set(fields).size, fields.length)
-  return lines.map(line => {
-    const cells = [...(line + ';').matchAll(/(?:"((?:[^"]|"")*)"|([^";]*));/g)]
-    assert.equal(cells.map(cell => cell[0]).join(''), line + ';')
+  const rows = lines.map(line => {
+    const cells = csvCells(line)
     assert.equal(cells.length, fields.length)
-    return Object.fromEntries(fields.map((field, i) =>
-      [field, cells[i][1]?.replaceAll('""', '"') ?? cells[i][2]]))
+    return Object.fromEntries(fields.map((field, i) => [field, cells[i]]))
   })
+  return { fields, rows }
 }
 
 function checkExport(body, fixtures, subscriber, expected) {
-  const actual = parseCsv(body)
+  const { fields, rows: actual } = parseCsv(body)
+  assert.equal(fields.includes('email'), subscriber)
+  assert.equal(fields.includes('hash'), !subscriber)
   assert.deepEqual(actual.map(row => row.fullname).sort(), expected.map(row => row.name).sort())
   for (const row of actual) {
     const fixture = expected.find(record => record.name === row.fullname)
@@ -64,7 +72,7 @@ function checkExport(body, fixtures, subscriber, expected) {
   return actual
 }
 
-async function download(page, test, { incremental = false, denied = false } = {}) {
+async function download(page, test, { incremental = false, denied = false, beforePrepare } = {}) {
   const { type, id, requested } = test
   const params = { s: Number(requested), '_[s]': '' }
   if (incremental) params.incremental = 1
@@ -85,11 +93,13 @@ async function download(page, test, { incremental = false, denied = false } = {}
   const url = modal.match(/\/(?:action|campaign|widget)\/data\/prepare\/\d+/)[0]
   const path = modal.match(/\/(?:action|campaign|widget)\/data\/prepare\/\d+\?page=-1&amp;batch=\d+/)[0].replace('&amp;', '&')
   assert(path.startsWith(url + '?'))
+  if (beforePrepare) await beforePrepare(url)
   const prepared = await page.request.post(url, { headers, form: { page: 0 } })
   if (prepared.status() === 500) {
     assert.doesNotMatch(await prepared.text(), /Fixture|@example.test/)
     return { error: 'preparation' }
   }
+  assert.equal(prepared.status(), 200)
   assert.equal((await prepared.json()).status, 'ok')
   const file = await page.request.post(path)
   assert.equal(file.status(), 200)
@@ -114,13 +124,13 @@ async function fullExports(helpers, diagnostic) {
   for (const test of tests.filter(test => test.rows.length)) {
     const { actor, type, subscriber } = test
     const label = actor + ' ' + type + (subscriber ? ' subscribers' : ' participants')
-    const file = await download(pages[actor], test).catch(error => {
+    const beforePrepare = url => checkDeniedFiles(job, pages, [{ actor, url }])
+    const file = await download(pages[actor], test, { beforePrepare }).catch(error => {
       report('Unexpected response for ' + label)
       throw error
     })
     if (file.error) {
       report(label + ' HTTP 500 during ' + file.error)
-      assert.equal(file.error, !subscriber && !diagnostic ? 'creation' : type === 'campaign' ? 'preparation' : null)
       continue
     }
     const expected = eligible(fixtures, test)
@@ -133,9 +143,7 @@ async function fullExports(helpers, diagnostic) {
     files.push({ ...file, actor })
     report(label + ' matched ' + expected.length + ' rows')
   }
-  const expectedFiles = tests.filter(test => test.rows.length && (diagnostic || test.subscriber) &&
-    test.type !== 'campaign')
-  assert(files.length >= expectedFiles.length)
+  assert.equal(files.length, tests.filter(test => test.rows.length).length)
   await checkDeniedFiles(job, pages, files)
   report(files.length + ' files rejected processing and retrieval by all other accounts')
 }
@@ -144,7 +152,7 @@ async function checkDeniedFiles(job, pages, files) {
   const prepared = await job('access-state')
   for (const { actor, url, path } of files) {
     for (const other of actors.filter(other => other !== actor)) {
-      for (const target of [url, path]) {
+      for (const target of [url, path].filter(Boolean)) {
         const denied = await pages[other].request.post(target, { headers })
         assert.equal(denied.status(), 200)
         assert.deepEqual(await denied.json(), { status: 'fail' })

@@ -129,8 +129,9 @@ class Download extends BaseDownload {
 
   public function writeCsv($page = 0) {
     $filename = $this->getFilepath();
-    $subscribers = (boolean) $this->getSubscriber();
+    $subscribers = (bool) $this->getSubscriber();
     $petition = $this->getPetitionId() ? $this->getPetition() : null;
+    $show_referral = $petition && $petition->getKind() == Petition::KIND_OPENECI;
     $out = fopen($filename, 'a+');
     $formfields = $petition ? $petition->getFormfields() : array_keys(Petition::$FIELD_SHOW);
     $exclude = self::$EXCLUDE[$subscribers];
@@ -151,7 +152,7 @@ class Download extends BaseDownload {
       $used_fields['bounce_related_to'] = count($used_fields);
     }
 
-    if ($petition->getKind() == Petition::KIND_OPENECI) {
+    if ($show_referral) {
       $used_fields['thank you page shown'] = count($used_fields);
     }
 
@@ -177,7 +178,7 @@ class Download extends BaseDownload {
         $cell[$used_fields['bounce_related_to']] = $petition_signing['bounce_error'];
       }
 
-      if ($petition->getKind() == Petition::KIND_OPENECI) {
+      if ($show_referral) {
         $cell[$used_fields['thank you page shown']] = $petition_signing['ref_shown'] ? 'yes' : 'no';
       }
 
@@ -220,10 +221,10 @@ class Download extends BaseDownload {
 
       if ($i === 0 && $page === 0) {
         fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, array_keys($used_fields), ';');
+        fputcsv($out, array_keys($used_fields), ';', '"', '\\');
       }
 
-      fputcsv($out, $cell, ';');
+      fputcsv($out, $cell, ';', '"', '\\');
       $i++;
     }
 
