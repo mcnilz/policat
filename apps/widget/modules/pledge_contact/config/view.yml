@@ -3,4 +3,4 @@ all:
   metas:
     robots: noindex, nofollow
 
-  javascripts:    ["dist/jquery-dashboard.min.js", "dist/tether.min.js", "dist/popper.min.js", "dist/bootstrap4.min.js", "dist/frontend"]
+  javascripts:    ["dist/jquery-dashboard.min.js", "dist/popper.min.js", "dist/bootstrap4.min.js", "dist/frontend"]

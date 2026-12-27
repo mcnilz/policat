@@ -148,7 +148,7 @@ async function run() {
   try {
     const admin = await session(browser)
     stage = 'shared dashboard and pledge assets'
-    for (const asset of ['js/jquery-dashboard.min.js','js/tether.min.js','js/popper.min.js',
+    for (const asset of ['js/jquery-dashboard.min.js','js/popper.min.js',
       'js/bootstrap4.min.js','js/frontend.js','css/bootstrap4.min.css','css/bootstrap-custom.css',
       'css/frontend4.css','css/frontend_print.css','js/jquery-widget.min.js','js/policat_widget.js',
       'css/policat_widget.css']) {

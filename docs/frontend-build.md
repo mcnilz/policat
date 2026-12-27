@@ -96,3 +96,7 @@ Then remove Showdown and use the application's existing sanitized Markdown rende
 Use native color fields for the action, widget, public customization form and counter generator. Preserve the hash-prefixed six-digit contract and server validators. The distinct six-digit pledge text inputs have no hash and remain text fields. No picker script is required by the signing frame. Removing the GPL-3.0 jscolor package and both compiled copies leaves 8 direct + 19 transitive plus the compiler.
 
 The colors scenario saved and reopened the action swatch. Changing the action alone did not override the existing widget's individual design. Saving the widget override produced the expected RGB value in the anonymous signing frame. Signing passed through verification and counter refresh.
+
+## 12 · Bootstrap and positioning
+
+Both active view configurations loaded Tether before Popper. There were no Tether calls. Bootstrap 4 dropdowns, tooltips and popovers require Popper. Remove Tether alone. Localization passed with identical captures. 7 direct + 19 transitive plus the standalone compiler.

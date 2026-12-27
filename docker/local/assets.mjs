@@ -67,5 +67,4 @@ for (const [source, target] of Object.entries({
   'jquery/dist/jquery.min.js': 'jquery-dashboard.min.js',
   'bootstrap/dist/js/bootstrap.min.js': 'bootstrap4.min.js',
   'popper.js/dist/umd/popper.min.js': 'popper.min.js',
-  'tether/dist/js/tether.min.js': 'tether.min.js',
 })) copyFileSync('node_modules/' + source, js + target)
