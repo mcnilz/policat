@@ -14,5 +14,10 @@ class Version1 extends Doctrine_Migration_Base
         }
         $pdo->exec('UPDATE petition_signing SET subscription_requested_at = created_at
             WHERE status = 2 AND subscribe = 1 AND verified = 0');
+        $pdo->exec("UPDATE petition_signing SET subscription_requested_at =
+            COALESCE(TIMESTAMPADD(SECOND, CAST(JSON_UNQUOTE(JSON_EXTRACT(
+                IF(JSON_VALID(fields), fields, '{}'), '$.subscription_requested_at')) AS UNSIGNED),
+                '1970-01-01 00:00:00'), updated_at)
+            WHERE subscribe = 2");
     }
 }

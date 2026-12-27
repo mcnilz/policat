@@ -93,13 +93,16 @@ module.exports = async ({ browser, session, create, serve, publicForm, job, repo
     const script = await guest.request.get('/api/js/widget/' + widget)
     const url = (await script.text()).replaceAll('\\/', '/').match(/"url"\s*:\s*"([^"]+)"/)[1]
     assert(url.startsWith('http://127.0.0.1/sign/' + widget + '/'))
-    const labels = ['plain', 'early', 'edge', 'due', 'expires', 'equal', 'late'].map(label => mode + label)
+    const labels = ['plain', 'early', 'edge', 'due', 'expires', 'equal', 'late', 'approved', 'cancelled'].map(label => mode + label)
     const choices = ages => job('choice-clock', { petition: action.petition, now, ages })
+    async function send(fields) {
+      const form = Object.fromEntries(Object.entries(fields).map(([k, v]) => ['petition_signing[' + k + ']', v]))
+      assert((await (await guest.request.post(url, { form })).json()).isValid)
+    }
     for (const [index, label] of labels.entries()) {
       const fields = { email: address(label), fullname: 'Test Supporter', country: 'DE', privacy: '1' }
-      if (index === 6) {
-        const firstForm = Object.fromEntries(Object.entries(fields).map(([k, v]) => ['petition_signing[' + k + ']', v]))
-        assert((await (await guest.request.post(url, { form: firstForm })).json()).isValid)
+      if (index === 6 || index === 8) {
+        await send(fields)
         if (mode === '0') {
           console.log('PROCESS_QUEUE')
           await choices()
@@ -108,21 +111,28 @@ module.exports = async ({ browser, session, create, serve, publicForm, job, repo
         }
       }
       if (index) fields.subscribe = '1'
-      const form = Object.fromEntries(Object.entries(fields).map(([k, v]) => ['petition_signing[' + k + ']', v]))
-      assert((await (await guest.request.post(url, { form })).json()).isValid)
+      await send(fields)
     }
     console.log('PROCESS_QUEUE')
+    await choices({ [labels[7]]: recall + 1, [labels[8]]: recall + 1 })
+    await reviewLink(guest, await confirmationLink((await confirmations(address(labels[7]), 1))[0]))
+    const messagesForChoice = await confirmations(address(labels[8]), mode === '0' ? 2 : 1)
+    const bodies = await Promise.all(messagesForChoice.map(m => mail('message/' + encodeURIComponent(m.ID))))
+    const cancel = bodies.find(m => m.HTML.includes('/unsubscribe/')).HTML.match(/href="(http:\/\/127\.0\.0\.1\/unsubscribe\/[^"]+)"/)[1]
+    await reviewLink(guest, cancel)
     const rows = await choices()
-    assert.equal(rows.length, 7)
+    assert.equal(rows.length, 9)
+    assert.equal(rows[7].subscribe, 1)
+    assert.equal(rows[8].subscribe, 0)
     for (const [index, row] of rows.entries()) {
       assert.equal(row.status, 2)
-      assert.equal(row.verified, Number(mode === '0' && index === 6))
+      assert.equal(row.verified, Number(index === 7 || (mode === '0' && [6, 8].includes(index))))
       assert.equal(row.terms, 3)
-      assert.equal(row.outstanding, Number(index > 0))
+      assert.equal(row.outstanding, Number(index > 0 && index < 7))
     }
     const original = (await confirmations(address(labels[4]), 1))[0]
     const stale = await confirmationLink(original)
-    await choices(Object.fromEntries(labels.slice(1).map((label, index) =>
+    await choices(Object.fromEntries(labels.slice(1, 7).map((label, index) =>
       [label, [recall - 1, recall, recall + 1, deletion + 1, deletion, deletion - 1][index]])))
     await state('delete')
     rows[4].subscribe = 0
