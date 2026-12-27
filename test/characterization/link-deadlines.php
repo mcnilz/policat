@@ -4,7 +4,7 @@ $mailer = sfContext::createInstance($config)->getMailer();
 $now = time();
 $results = [];
 foreach (['validate', 'unsubscribe', 'delete'] as $purpose) {
-    $request = SupporterLink::requestId();
+    $request = $purpose === 'validate' ? SupporterLink::requestId() : SupporterLink::withdrawalId();
     $placeholder = SupporterLink::pending($purpose, 1, $request);
     $mail = $mailer->compose();
     $mail->setBody($placeholder);
@@ -12,19 +12,19 @@ foreach (['validate', 'unsubscribe', 'delete'] as $purpose) {
     SupporterLink::dispatch($mail, $dispatch);
     $parts = SupporterLink::parse($mail->getBody());
     $results[$purpose] = [
-        'seconds' => (int) $parts[2] - ($purpose === 'validate' ? $now : $dispatch),
+        'seconds' => (int) $parts['expires'] - ($purpose === 'validate' ? $now : $dispatch),
         'valid' => SupporterLink::valid($purpose, $parts, $request),
         'otherRequest' => SupporterLink::valid($purpose, $parts, SupporterLink::requestId()),
         'otherPurpose' => SupporterLink::valid($purpose === 'delete' ? 'unsubscribe' : 'delete', $parts, $request),
         'queued' => SupporterLink::parse($placeholder) !== null,
     ];
-    $parts[1] = '2';
+    $parts['id'] = '2';
     $results[$purpose]['otherSigning'] = SupporterLink::valid($purpose, $parts, $request);
-    $parts[1] = '1';
-    $parts[2]++;
+    $parts['id'] = '1';
+    $parts['expires']++;
     $results[$purpose]['extended'] = SupporterLink::valid($purpose, $parts, $request);
     $old = $now - 366 * 86400;
-    $request = base64_encode(pack('N', $old) . random_bytes(8));
+    $request = base64_encode(substr(pack('J', $old), 3) . random_bytes(7));
     $mail->setBody(SupporterLink::pending($purpose, 1, $request));
     SupporterLink::dispatch($mail, $old);
     $results[$purpose]['expired'] = SupporterLink::valid($purpose, SupporterLink::parse($mail->getBody()), $request);

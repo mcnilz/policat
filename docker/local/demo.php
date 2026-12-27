@@ -47,7 +47,7 @@ function prepareDemoSigning(PetitionSigning $signing): void
 {
     $signing->setEmailHash(UtilEmailHash::hash($signing->getEmail()));
     $signing->setValidationData(PetitionSigning::genCode());
-    $signing->setDeleteCode(PetitionSigning::genCode());
+    $signing->setDeleteCode(SupporterLink::withdrawalId());
     $signing->save();
     PetitionSigningSearchTable::getInstance()->savePetitionSigning($signing, false);
 }

@@ -17,25 +17,26 @@ class UtilLink
       ), true);
   }
 
+  private static function supporterLink($purpose, $id, $request) {
+    $route = $purpose === 'validate' ? $purpose : $purpose . '_signing';
+    return sfContext::getInstance()->getRouting()->generate($route, [
+      'code' => SupporterLink::pending($purpose, $id, $request)
+    ], true);
+  }
+
   public static function signValidation($id, $code)
   {
-    return sfContext::getInstance()->getRouting()->generate('validate', [
-      'code' => SupporterLink::pending('validate', $id, $code)
-    ], true);
+    return self::supporterLink('validate', $id, $code);
   }
 
   public static function deleteSigning($id, $code)
   {
-    return sfContext::getInstance()->getRouting()->generate('delete_signing', [
-      'code' => SupporterLink::pending('delete', $id, $code)
-    ], true);
+    return self::supporterLink('delete', $id, $code);
   }
 
   public static function unsubscribeSigning($id, $code)
   {
-    return sfContext::getInstance()->getRouting()->generate('unsubscribe_signing', [
-      'code' => SupporterLink::pending('unsubscribe', $id, $code)
-    ], true);
+    return self::supporterLink('unsubscribe', $id, $code);
   }
 
   public static function widgetValidation($id, $code)

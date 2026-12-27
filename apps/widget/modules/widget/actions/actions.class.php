@@ -281,14 +281,14 @@ class widgetActions extends policatActions
       return;
     }
 
-    $this->id = $parts[1];
-    $cookieName = 'review_' . substr(hash('sha256', $parts[0]), 0, 20);
+    $this->id = $parts['id'];
+    $cookieName = 'review_' . substr(hash('sha256', $parts['code']), 0, 20);
     $cookie = $request->getCookie($cookieName);
     $post = $request->isMethod('post');
     $connection = Doctrine_Manager::connection();
     if ($post) {
       $approval = $request->getPostParameter('approval');
-      if (!$cookie || !is_string($approval) || !hash_equals(SupporterLink::formToken($purpose, $parts[0], $cookie), $approval)) {
+      if (!$cookie || !is_string($approval) || !hash_equals(SupporterLink::formToken($purpose, $parts['code'], $cookie), $approval)) {
         $response->setStatusCode(403);
         return;
       }
@@ -335,7 +335,7 @@ class widgetActions extends policatActions
           $cookie = bin2hex(random_bytes(32));
           setcookie($cookieName, $cookie, ['httponly' => true, 'secure' => $request->isSecure(), 'samesite' => 'Strict']);
         }
-        $this->approval = SupporterLink::formToken($purpose, $parts[0], $cookie);
+        $this->approval = SupporterLink::formToken($purpose, $parts['code'], $cookie);
         $this->actionTitle = (string) $text->getTitle();
         $labels = ['validate' => 'Confirm participation', 'delete' => 'Delete my signing', 'unsubscribe' => 'Unsubscribe'];
         $this->purposeLabel = $this->getContext()->getI18N()->__($labels[$purpose]);

@@ -312,7 +312,7 @@ class PetitionSigningForm extends BasePetitionSigningForm {
       case PetitionSigning::VALIDATION_KIND_EMAIL:
         $values['validation_data'] = $code;
         $values['validation_kind'] = PetitionSigning::VALIDATION_KIND_EMAIL;
-        $values['delete_code'] = PetitionSigning::genCode();
+        $values['delete_code'] = SupporterLink::withdrawalId();
         break;
       case PetitionSigning::VALIDATION_KIND_NONE:
       default:

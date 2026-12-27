@@ -32,7 +32,7 @@ class UtilEmailValidation {
 
     $validation = UtilLink::signValidation($signing->getId(), $signing->getValidationData());
     if (!$signing->getDeleteCode()) { // migrate old signings on the fly
-      $signing->setDeleteCode(PetitionSigning::genCode());
+      $signing->setDeleteCode(SupporterLink::withdrawalId());
       $signing->save();
     }
     $delete = UtilLink::deleteSigning($signing->getId(), $signing->getDeleteCode());
