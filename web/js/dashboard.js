@@ -1,5 +1,3 @@
-/* global showdown */
-
 function highlightKeywords(field) {
 	if (field.parentElement.classList.contains('keyword-editor')) return;
 	const help = field.closest('.form-group')?.querySelector('.help-block');
@@ -157,19 +155,6 @@ var tryEdits = function (prefix) {
 		prefix = '';
 	}
 
-	function previewParser(template) {
-		return function (content) {
-			showdown.setOption('smoothLivePreview', true);
-			var converter = new showdown.Converter();
-			var html = converter.makeHtml(content);
-			if (template === 'email') {
-				html = '<link type="text/css" rel="stylesheet" href="/css/email.css" /><div class="spacer10"></div><div class="main-out"><div class="main-in"><div class="main-start"></div>' + html + '</div></div><div class="spacer10"></div>';
-			} else {
-				html = '<style>body { font-family: "Helvetica Neue",Helvetica,Arial,sans-serif; font-size: 14px; }</style>' + html;
-			}
-			return html;
-		};
-	}
 
 	$(prefix + 'textarea.markdown').each(function () {
 		const field = this;
@@ -237,10 +222,36 @@ var tryEdits = function (prefix) {
 		preview.className = 'w-100';
 		preview.setAttribute('sandbox', 'allow-same-origin');
 		preview.hidden = true;
-		const parse = previewParser(field.classList.contains('email-template') ? 'email' : null);
+		let timer;
+		let request;
 		function update() {
-			if (!preview.hidden) preview.srcdoc = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' 'self'; img-src 'self'">` + parse(field.value);
+			clearTimeout(timer);
+			request?.abort();
+			if (preview.hidden) return;
+			timer = setTimeout(async () => {
+				const controller = new AbortController();
+				request = controller;
+				try {
+					const response = await fetch('/action/markdown-preview', {
+						method: 'POST',
+						headers: { 'X-Requested-With': 'XMLHttpRequest' },
+						body: new URLSearchParams({ text: field.value }),
+						signal: controller.signal,
+						redirect: 'error'
+					});
+					if (!response.ok) throw Error();
+					const { html } = await response.json();
+					if (controller.signal.aborted) return;
+					const content = field.classList.contains('email-template')
+						? '<link rel="stylesheet" href="/css/email.css"><div class="main-out"><div class="main-in">' + html + '</div></div>'
+						: '<style>body{font:14px Arial,sans-serif}</style>' + html;
+					preview.srcdoc = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' 'self'; img-src 'self'">` + content;
+				} catch (error) {
+					if (!controller.signal.aborted) preview.srcdoc = 'Preview unavailable';
+				}
+			}, 250);
 		}
+
 		const toggle = button('Preview', 'Preview', () => {
 			if (!preview.isConnected) field.after(preview);
 			preview.hidden = !preview.hidden;

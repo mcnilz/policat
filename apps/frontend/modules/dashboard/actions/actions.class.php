@@ -62,7 +62,6 @@ class dashboardActions extends policatActions {
 
     $this->form = $form;
 
-    $this->includeMarkdown();
   }
 
 }

@@ -16,6 +16,14 @@
  */
 class d_actionActions extends policatActions {
 
+  public function executeMarkdownPreview(sfWebRequest $request) {
+    $text = $request->getPostParameter('text');
+    $this->forward404Unless($request->isXmlHttpRequest() && is_string($text));
+    $this->getResponse()->setContentType('application/json');
+    $this->getResponse()->setHttpHeader('Cache-Control', 'private, no-store');
+    return $this->renderText(json_encode(array('html' => UtilMarkdown::transform($text))));
+  }
+
   public function executeIndex(sfWebRequest $request) {
     $this->getResponse()->setSlot('fluid', true);
     $this->includeSelectFilter();
@@ -540,7 +548,6 @@ class d_actionActions extends policatActions {
       $this->topLanguages = PetitionTextTable::getInstance()->fetchTopLanguage();
     }
 
-    $this->includeMarkdown();
     $this->includeSelectFilter();
   }
 

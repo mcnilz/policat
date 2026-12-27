@@ -1,3 +1,5 @@
+markdown_preview: { url: '/action/markdown-preview', param: { module: d_action, action: markdownPreview }, requirements: { sf_method: [post] } }
+
 # fake routes from widget ####
 validate:                  { url: '/validate/:code',                   param: { module: default, action: error404 } }
 delete_signing:            { url: '/delete/:code',                     param: { module: default, action: error404 } }

@@ -217,14 +217,6 @@ class policatActions extends sfActions {
     }
   }
 
-  public function includeMarkdown() {
-    $response = $this->getResponse();
-    if ($response instanceof sfWebResponse) {
-      $response->addJavascript('dist/showdown.js', 'last');
-    }
-  }
-
-
   public function includeSelectFilter() {
     $response = $this->getResponse();
     if ($response instanceof sfWebResponse) {

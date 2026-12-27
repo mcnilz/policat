@@ -86,3 +86,7 @@ Then remove highlightTextarea. Use the existing help text as the allowlist. Mirr
 ## 10 · Markdown
 
 Replace markItUp first with a local toolbar using textarea selection ranges, native buttons and menus populated from the existing link, block and media metadata. Preview uses a lazy sandboxed frame with scripting disabled. Eager opaque frames produced browser SecurityErrors. The lazy same-origin sandbox passed selection formatting, numbered lists, reopening and preview in localization. No browser archives remain. Counts stay at 10 direct + 68 transitive plus the standalone compiler.
+
+Then remove Showdown and use the application's existing sanitized Markdown renderer via an authenticated, read-only POST with a private no-store JSON response. Only open previews send draft text to the local application. Cancel outdated requests and debounce input. This avoids shipping a second Markdown parser. The preview intentionally excludes external resources and is not a mail delivery or provider test.
+
+9 direct + 19 transitive and one compiler. npm reported zero known vulnerabilities after dropping the 50-entry Showdown subtree. This says nothing about the standalone compiler, the image or server dependencies. Localization passed including preview, stored text and script error assertions. For the current negative control replace the compiler SHA-256 with zeros in a temporary Dockerfile copy paired with its ignore file. The historical archive manifest is available at 22393ca.

@@ -483,7 +483,6 @@ class d_campaignActions extends policatActions {
       return $this->ajax()->form($this->form)->render();
     }
 
-    $this->includeMarkdown();
   }
 
   public function executeDelete(sfWebRequest $request) {
