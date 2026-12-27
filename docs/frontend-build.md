@@ -26,6 +26,15 @@ The extended local Chromium run also confirmed the German signing through Mailpi
 
 Earlier runs included concurrent container startup failures, a missing standalone Popper license file, an obsolete cached sharing selection, a contact editor error and an absent logo request. Reruns used disposable stacks, the packaged Popper header, versioned frame URLs and the corrected forms. Tests use synthetic data, loopback origins and the local mail sink.
 
+The JMeter smoke check and one cold and one warm [mixed burst](matched-measurements.md) completed without errors. Each burst made 19 submissions and 18 confirmations during search and export. The cold run overlapped both background workloads for 18 submissions and 18 confirmations, the warm run for 19 and 14. No cache version advances were observed. One burst per state cannot establish a capacity or regression threshold.
+
+| Mixed burst | Script / frame mean SQL reads | Submit / confirm mean SQL reads | Submit / confirm p95 ms | Linux CPU | Generator peak MiB |
+|---|---|---|---|---|---|
+| Cold | 1.58 / 2.47 | 8.79 / 5.67 | 183 / 63 | 22.57% | 516 |
+| Warm | 0 / 0 | 8.79 / 5.72 | 189 / 73 | 23.97% | 522 |
+
+The first standalone bursts without search or export failed. In the cold run, one of 17 attempted confirmations returned HTTP 500 and one planned confirmation was skipped. The database retained one pending signing and 18 verified including the setup control. In the warm run, two of 14 attempted submissions returned HTTP 500. The database retained 12 pending signings and the verified control. Other characterization stacks were running at the same time. The earlier baseline also records a failed confirmation. There is no evidence that these failures share a cause.
+
 ## 01 · Baseline at d7eb92b, 2026-12-27
 
 Use the [two-build procedure](local-development.md#asset-baseline). Both no-cache Linux amd64 builds produced identical relative paths and SHA-256 values for 92 files including 24 maps. For a negative control, copy the asset Dockerfile **and its matching .dockerignore** to a temporary pair under .local, assign hash to 64 zeros immediately after the archive loop's do and build with the same context. SHA-256 rejected the first archive before mkdir, extraction or compilation.
@@ -134,3 +143,5 @@ Upgrade the Bootstrap 4 Sass and scripts together to 4.6.2. This retains the cur
 ### Playwright comparison
 
 Use ./characterize.ps1 -Scenario localization -Engine chromium, firefox or webkit. The optional image is pinned to the Playwright 1.66.1 distribution. The default local engine remains available for baseline comparisons and is required by the Alpine JMeter image. Test tools are separate from the application lock. On 2026-12-27 Firefox 162.0.1 and WebKit 27.2 passed localization after the Popper upgrade. Repeat on the combined revision. The intended coverage is desktop Chrome, Edge, Firefox and Safari plus Chrome Android and Safari iOS. Use Playwright engines and narrow viewports without a device emulator. These are engine checks, not measurements on branded mobile browsers.
+
+Both standalone retries passed when run sequentially after the browser checks. Each completed 19 submissions and 18 confirmations with zero errors. The earlier HTTP 500 responses remain unexplained. Keep this failure mode in the operational readiness investigation.
