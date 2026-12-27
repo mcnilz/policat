@@ -2,6 +2,12 @@
 
 Use the [local test prerequisites](characterization.md) and run `./characterize.ps1 -Scenario increments`. Both participant and subscriber increments must succeed on strict MySQL. The optional `increments-diagnostic` scenario applies the [isolated SQL override](export-characterization.md) from Epic 2. Each run starts from fresh synthetic fixtures.
 
+## Incremental CSV rule
+
+Include only newly eligible records that have not appeared in a previous increment for that action and export type. Keep participant and subscriber histories independent. A participant who later confirms a newsletter opt-in belongs in the next eligible subscriber increment without repeating the participant row. Apply the [subscriber verification rule](export-characterization.md#subscriber-export-rule).
+
+Changes to previously exported records, including referral updates, do not trigger another CSV increment. Full exports reflect the current eligible data. Automatic newsletter exports have separate delivery state.
+
 ## Unchanged rows and additions
 
 The North manager opens the Park action. The fixture uses the OpenECI kind to expose the referral column locally. Incremental downloads are offered at action level. A zero in the table means the page reports no new downloads and offers no incremental link. The test makes no unsupported request for an empty CSV.
@@ -19,4 +25,4 @@ Each parsed increment must match its expected identities and multiplicities. Wit
 
 Only after reconciliation, the test posts the local referral display event for one already exported subscriber. Its previous mail export was marked complete in the fixture. The full CSV changes the "thank you page shown" field for that row alone. Neither available download history offers another increment. Only that signing becomes pending for mail export. No external OpenECI interaction or mailing list delivery is exercised.
 
-Commit `4a22099` (#148) deliberately requeues a completed mail export on display. The separate CSV marks introduced by the incremental download work (`5b8b211`, `007b74f`) remain in effect. This explains the repeat eligibility for mail. Whether organizers should also receive an updated CSV increment is unresolved.
+Commit `4a22099` (#148) deliberately requeues a completed mail export on display. The separate CSV marks introduced by the incremental download work (`5b8b211`, `007b74f`) remain in effect. The maintainer confirmed that this update must not trigger another CSV increment.

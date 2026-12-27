@@ -19,9 +19,13 @@ The form rejects the malformed inputs and the duplicate. Each accepted submissio
 
 Both rejected and successful links return HTTP 200. A replaced row's link shows a missing-data message. A current link renders the widget again even on replay. The [validation action](../apps/widget/modules/widget/actions/actions.class.php) gates the status change on a pending or unverified signing. Replays of the current link leave the observed state unchanged.
 
-## Intent and open question
+## Later opt-in decision
 
-Commit `2e3e885` (#142) explicitly permits later subscription in [email validation](../lib/validator/ValidatorUniqueEmail.class.php) and replaces the previous signing in the [form](../lib/form/doctrine/PetitionSigningForm.class.php). That explains the temporary loss of a confirmed participant. The maintainer left the temporary loss of participation on later opt-in open for a product decision. The observed count is a baseline only.
+Commit `2e3e885` (#142) explicitly permits later subscription in [email validation](../lib/validator/ValidatorUniqueEmail.class.php) and replaces the previous signing in the [form](../lib/form/doctrine/PetitionSigningForm.class.php). That explains the temporary loss of a confirmed participant.
+
+The maintainer confirmed that an already verified signing must remain counted even if the supporter never confirms the later opt-in. Only the new subscription needs confirmation. Keep the address out of [subscriber exports](export-characterization.md#subscriber-export-rule) until then. Check that the public and administrative counts stay at one through submission, confirmation and replay. In a separate run without confirmation, verify that [pending cleanup](maintenance-characterization.md) preserves the original signing.
+
+Apply the [maintenance deadlines](maintenance-characterization.md#agreed-maintenance-rules) to the later opt-in. Check for one reminder after three days and removal of only the outstanding opt-in after fourteen days. Confirm that the address stays out of subscriber exports after cleanup.
 
 ## Search fixture
 

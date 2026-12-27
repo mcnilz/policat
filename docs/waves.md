@@ -17,4 +17,8 @@ The organizer creates two English actions and widgets with required verification
 
 The fixture moves only the scheduled signing's update time back three minutes to pass the geo worker's two-minute delay. The run checks stored participation counts, contact identities by wave, schedule, sent markers, quota, queue and cumulative Mailpit recipients at each step. The campaign balance and signing charges never changed. Across both actions the sink received four distinct target deliveries and eight supporter confirmations. No target was missed or received a duplicate.
 
-Repeated supporter confirmations are an observation pending review. The check allows their omission while still requiring any queued message to reach the right supporter and any repeated confirmation to leave the schedule unchanged. See [ticket 05](../.scratch/characterization-tests/issues/05-characterize-targeted-actions-and-waves.md).
+## Repeat recipient selection
+
+The maintainer confirmed that an email-to-list or pledge submission should trigger a new wave confirmation only when it adds at least one new recipient. Silently ignore a selection consisting entirely of previously contacted recipients. For a mixed selection, send one confirmation to the supporter and deliver only to the new recipients after confirmation. Keep one counted participation across waves.
+
+The [historical scenario](../.scratch/characterization-tests/issues/05-characterize-targeted-actions-and-waves.md) tolerated extra supporter confirmations. In Epic 5, require their absence for repeated selections and test a mixed selection for both action types.

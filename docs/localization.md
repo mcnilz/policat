@@ -1,5 +1,19 @@
 # Localized publishing and embeds
 
+## Widget defaults and site setup
+
+The maintainer confirmed that a custom privacy link label takes precedence. Without one, show the standard label in the widget language. Use English only if the catalog lacks that translation. The German label observed in [issue 08](../.scratch/characterization-tests/issues/08-capture-localized-administration-and-widget-workflows.md#comments) lacks a catalog entry. The general visibility check below does not verify the wording.
+
+Operators historically supplied site content such as the Terms title and body through the administration interface. The project did not ship fixtures for these texts. During setup, enter at least an English version of essential site content so a baseline is available. The [Terms action](../apps/frontend/modules/d_home/actions/actions.class.php#L92) uses empty strings for missing entries.
+
+## Make the fallback visible in administration
+
+When organizers edit the privacy link label, show which text visitors will see if the field stays blank and where it comes from. At widget level, account for any inherited action translation. For a standard label, show the widget language and flag an English fallback when the translation is missing. Verify the preview against the rendered widget.
+
+During site setup, tell administrators which essential texts they need to supply in English and flag missing entries. For example, an empty Terms entry can leave the page blank.
+
+## Reproduce the localization checks
+
 With the [characterization prerequisites](characterization.md), run from the checkout root in PowerShell 7.
 
 ```powershell

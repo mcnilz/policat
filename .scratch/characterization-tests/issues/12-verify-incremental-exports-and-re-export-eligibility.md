@@ -17,4 +17,4 @@ Implemented in 692c02a. Both `./characterize.ps1 -Scenario increments` and `./ch
 
 The strict participant attempt returned HTTP 500 without consuming rows. In the diagnostic run the participant increments (12 + 2) matched all 14 full rows. Subscriber increments (2 + 1) matched all three full rows in both runs. No identities repeated within either history. Without changes the interface offered no new download.
 
-Displaying the referral page changed one full CSV row and requeued only its previously completed mail export, consistent with 4a22099. Neither CSV history gained a new increment. Whether CSV recipients should receive updates remains open.
+Displaying the referral page changed one full CSV row and requeued only its previously completed mail export, consistent with 4a22099. Neither CSV history gained a new increment. The maintainer confirmed the [incremental CSV rule](../../../docs/incremental-exports.md#incremental-csv-rule). Later changes do not trigger another increment.

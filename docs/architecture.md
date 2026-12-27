@@ -16,7 +16,9 @@ A `Campaign` groups actions (`Petition`). Each action can have localized `Petiti
 
 ## Caches and invalidation
 
-Martin confirmed on 26 December 2026 that production used Varnish and Memcached. The exact production rules, cache sizes and topology remain unknown.
+The maintainer confirmed the production strategy. Varnish was intended to serve as many cacheable public widget requests as possible without invoking PHP. For requests that reached PHP, Memcached helped minimize MySQL queries. The exact production rules, cache sizes and hit rates remain unknown.
+
+Evaluate these goals separately. Measure how many public widget reads reach PHP, then measure SQL queries per request reaching PHP. Check [counter freshness](verification.md#counter-feedback) alongside both metrics. Local runs without Varnish cannot establish production HTTP cache hit rates.
 
 | Layer | Evidence and consequence |
 | --- | --- |
@@ -26,7 +28,9 @@ Martin confirmed on 26 December 2026 that production used Varnish and Memcached.
 | Doctrine | `sfCacheTaggingPluginConfiguration` installs a result cache proxy, custom query and collection classes and DQL callbacks. The widget query cache uses the proxy with prefix `WI_DQ_`. Frontend uses SQLite `query_cache_fe.sqlite`. Both query lifetimes are 3,600 s. Check clearing explicitly since frontend attempts `TRUNCATE` on SQLite and catches exceptions (history `a3cd401`). |
 | Counts | `Petition::getCount` adds counted rows, API offsets and `addnum`. Outer frame requests 60 s instead of the default 600 s. Email and OpenECI counters can follow other paths. Measure freshness across layers. |
 
-`Widget::getLastHash` uses the last sorted object version across widget, campaign, action and text. The outer frame embeds a versioned sign URL. `isValidLastHash` checks the supplied prefix against the widget ID and configured secret before fetching the widget. It does not compare the current version. Old URLs may still pass. Tag invalidation, URL changes, private authorization and signer confirmation serve separate purposes.
+`Widget::getLastHash` uses the last sorted object version across widget, campaign, action and text. The outer frame embeds a versioned sign URL. `isValidLastHash` checks the supplied prefix against the widget ID and configured secret before fetching the widget. It does not compare the current version.
+
+The maintainer confirmed that versioning was designed for Varnish cache busting. After an edit, new embeds use a fresh URL. Visitors who already opened the form should still be able to submit it. A version change alone must not invalidate their form. The usual [submission checks](security.md) still apply.
 
 ## Database and performance history
 

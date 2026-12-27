@@ -4,6 +4,16 @@ Run `./characterize.ps1 -Scenario maintenance` using the [functional test prereq
 
 The fixture sets UTC creation and update timestamps relative to a single reference second. Only the PHP CLI children for deletion and recall use [the test clock](../test/characterization/maintenance-clock.php) for `time()`. Mail delivery, web requests, database time and recorded wall-clock timestamps continue normally. Both jobs use their default durations and a two-row limit so that three eligible records require multiple batches. This tests bounded processing, not the throughput of the default 1,000-row batch.
 
+## Agreed maintenance rules
+
+Keep the existing deadlines for pending signings. Send one reminder after three days since the last update and delete the pending signing after fourteen days since creation.
+
+For a counted signing, lack of email verification alone triggers neither a reminder nor deletion. Keep the signing counted. The separate [hard bounce policy](local-integrations.md#bounce-handling) still applies.
+
+If a counted participant requests a newsletter subscription, send one reminder after three days only if the opt-in remains unconfirmed. After fourteen days, discard only the outstanding opt-in. Apply these deadlines from the opt-in request, whether submitted with the original signing or as a [later opt-in](retries.md#later-opt-in-decision). Confirmation or withdrawal stops follow-up. Neither expiry nor confirmation changes the participation count.
+
+The scenario below covers pending signings. Epic 5 still needs to implement and test the separate opt-in lifecycle. Check both immediate-count modes with and without an opt-in. Verify that expiry reduces the [outstanding confirmation total](search-characterization.md#subscriber-visibility-decision) without adding a subscriber to lists, searches or exports.
+
 ## Expected selection and observed results
 
 [PetitionSigningTable](../lib/model/doctrine/PetitionSigningTable.class.php) compares timestamps strictly. The creation-based query dates back to ae0215e. The [deletion](../lib/task/policatDeletePendingTask.class.php) and [recall](../lib/task/policatRecallPendingTask.class.php) tasks run silently in cron order.

@@ -2,7 +2,13 @@
 
 Use the [functional test prerequisites](characterization.md) and run `./characterize.ps1 -Scenario exports` from the repository root. The fixture checks for STRICT_TRANS_TABLES and requires every authorized creation, preparation and retrieval to succeed. The optional `exports-diagnostic` scenario applies the isolated [SQL override](../test/characterization/exports-diagnostic.yaml) used to reproduce the Epic 2 findings.
 
-## Expected sets
+## Subscriber export rule
+
+The maintainer corrected the earlier decision after reviewing the verification settings. An authorized subscriber export requires a counted signing, an opt-in and a verified email address in every mode. A signing can count immediately while the address remains unavailable. Exporting it before verification is a privacy bug.
+
+The [fixture filter](../test/characterization/export-helpers.cjs#L35) currently reproduces the bug. When fixing it, check full and incremental exports before and after confirmation, including an intervening download. An eligible address should first appear after verification, once in the next increment. Check campaign, action and widget ownership separately. Preserve participation counts.
+
+## Historical fixture expectations
 
 The [six accounts and grants](access-characterization.md) stay the same. The fixture represents distinct people at the stages observed in [verification](verification.md). It seeds those states directly. Each cell below counts records **per widget**.
 
@@ -18,7 +24,7 @@ North covers 14 participants and three campaign-owned subscribers. Park covers 1
 
 The [historical baseline](characterization-baseline.md) returned HTTP 500 for nine participant creation requests and two campaign subscriber preparations. All five action and widget subscriber downloads matched. With the diagnostic overlay, seven participant downloads also matched, including the limited member's fallback when requesting subscriptions. All four campaign preparations then returned HTTP 500. The Epic 2 scenario allowed the reported errors and could not inspect any campaign CSV. See [issue 09](../.scratch/characterization-tests/issues/09-verify-campaign-and-widget-access-boundaries.md) for the integer conversion and missing action findings.
 
-Each successful file matched the sorted multiset of synthetic names, widget assignments, counted status and verification flags. Participant files contained hashes without raw synthetic email addresses. Subscriber files included the matching addresses even for counted, unverified opt-ins, both for campaign-owned actions and independently owned widgets. The pending Lake opt-in was absent. The maintainer confirmed that counted opt-ins belong in authorized subscriber exports even before verification. The pending opt-in is a separate case.
+Each successful file matched the sorted multiset of synthetic names, widget assignments, counted status and verification flags. Participant files contained hashes without raw synthetic email addresses. Subscriber files included the matching addresses even for counted, unverified opt-ins, both for campaign-owned actions and independently owned widgets. The pending Lake opt-in was absent.
 
 ## Reuse
 

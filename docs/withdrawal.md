@@ -21,4 +21,43 @@ Unsubscribe returned success twice. Only the subscription flag changed among the
 - **Possible delivery failure.** Deletion added one queue entry. After the worker drained all three entries, Mailpit held six messages (three confirmation and three thank-you), with no owner notification during the ten-second observation window. [Ticket::notifyAdmin](../lib/model/doctrine/Ticket.class.php) attempts notification. [The spool](../lib/mailer/policatDoctrineSpool.class.php) deletes before sending and catches delivery exceptions. This run does not establish a cause. The scenario reports missing delivery separately and checks recipient and multiplicity if delivery succeeds.
 - Both links act on GET and use the same deletion code. See `executeUnsubscribe` and `executeDelete` in the [widget controller](../apps/widget/modules/widget/actions/actions.class.php), and the history of the unsubscribe link (`a76e5b9`) and deletion ticket (`60f870f`).
 
-These checks describe current behavior. Whether queued mail should be cancelled, earlier files revoked and identity retained for owner follow-up remains open. Ticket closure, file expiry, external copies and backups were outside this run.
+## Export retention decision
+
+Delete server-side export files after 24 hours. Unsubscribe or deletion must immediately invalidate affected exports, even within that window. Deny further access through existing links and allow fresh exports under current permissions. Preserve incremental download history separately. Whether a production cleanup job existed is unknown.
+
+Epic 5 should verify revoked and unaffected downloads, repeated requests, the 24-hour boundary and incremental exports. The original run did not cover file expiry, ticket closure, external copies or backups.
+
+## Deletion ticket follow-up
+
+Commit `60f870f` (#161) introduced a task for the data owner. The maintainer confirmed the purpose described in the [ticket text](../lib/model/doctrine/TicketTable.class.php#L148). The owner needs to remove the supporter's data from existing exports, downloads and mailing lists outside PoliCAT.
+
+Keep only the supporter's email address as an identifier in the ticket. Omit the name. Preserve the [close handler](../apps/frontend/modules/ticket/actions/actions.class.php#L216) that deletes the ticket. Send the owner a generic notice linking to the authenticated dashboard. Include no personal data in the subject, body or link. The [current notification code](../lib/model/doctrine/Ticket.class.php#L36) includes the ticket text. Delivery was not observed in the test.
+
+In Epic 5, verify the ticket contents, removal on closure and delivery of a notice without personal data.
+
+The [optional duplicate check](../lib/model/doctrine/TicketTable.class.php#L223) prevents creation of a matching open ticket before notification. It defaults to off and the [deletion path](../apps/widget/modules/widget/actions/actions.class.php#L582) does not enable it. [Pledge digests](../lib/task/geoCronTask.class.php#L126) group target emails separately. Neither mechanism explains a missing notice after a ticket was created. Trace the queued message through transport acceptance before attributing the failure to suppression.
+
+## Deletion notification schedule
+
+Create a separate ticket immediately for each deletion request. Notify the responsible data owner immediately about the first ticket. Group further tickets for that owner during the next 24 hours and send one summary at the end of the window only if additional tickets arrived. Keep each ticket visible in the dashboard from creation. Both notices must omit personal data.
+
+Verify that a second owner receives an independent immediate notice, a single ticket produces no summary, and additional tickets do not postpone the first owner's deadline.
+
+## Unresolved deletion tickets
+
+Configure these deadlines centrally in the administration backend. The defaults below run from the creation of each ticket, independently of notification batching.
+
+| Ticket age | Action while unresolved |
+| --- | --- |
+| 7 days | Remind the data owner. |
+| 14 days | Remind the data owner again. |
+| 21 days | Escalate to the platform administrator without disclosing personal data. |
+| 30 days | Remove all personal data from the ticket, including the email address. Retain the unresolved, escalated status. |
+
+Keep personal data out of all reminders. Closing the ticket deletes it and stops follow-up. Verify that repeated maintenance runs do not duplicate reminders and that removal of identifying data does not mark the request as fulfilled.
+
+## Mail cancellation decision
+
+Deleting a signing cancels all unsent messages for that participation, including confirmations, reminders, thank-you messages and action emails to target recipients. This includes confirmed actions awaiting a [scheduled wave](waves.md) and messages already in the mail queue. Preserve the separate deletion ticket notification to the data owner.
+
+Unsubscribing alone cancels only outstanding newsletter-related messages. Keep the signing and its other deliveries intact. Test both operations twice, before scheduling and after queuing, with an unaffected signing as a control.

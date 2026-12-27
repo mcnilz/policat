@@ -15,4 +15,4 @@
 
 `./characterize.ps1 -Scenario withdrawal` passed against the application at `7bbd2d8`. See [the reproduction and privacy findings](../../../docs/withdrawal.md). All three verified opt-ins remained counted after unsubscribe. Deletion removed one signing and three search terms. New subscriber files dropped from three rows to two and then one. The untouched control remained eligible. Replays produced no further observed changes.
 
-The original file remained retrievable. One deletion ticket retained identity, and a queued thank-you reached Mailpit after deletion. Mailpit captured no owner notification despite the additional queue entry. Retention and delivery policy remain undecided.
+The original file remained retrievable. One deletion ticket retained identity, and a queued thank-you reached Mailpit after deletion. Mailpit captured no owner notification despite the additional queue entry. See the subsequent decisions on [export retention](../../../docs/withdrawal.md#export-retention-decision) and [deletion ticket contents and notification](../../../docs/withdrawal.md#deletion-ticket-follow-up).

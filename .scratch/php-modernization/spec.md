@@ -31,7 +31,7 @@ Make the proven PHP 8.5 stack the single supported installation for administrati
 15. As a widget owner, I want participant and subscriber files limited to my widget, so that I can use my own data independently.
 16. As a supporter, I want participant files to omit raw email addresses, so that participation alone does not disclose my address.
 17. As a data owner, I want only the opt-ins I own in subscriber files, so that I can respect the scope of consent.
-18. As a data owner, I want counted opt-ins included even before verification and pending signings excluded, so that exports follow the agreed eligibility rule.
+18. Epic 3 reproduced the historical inclusion of counted unverified opt-ins and exclusion of pending signings. The maintainer subsequently classified pre-verification disclosure as a [bug](../../docs/export-characterization.md#subscriber-export-rule).
 19. As a limited campaign member, I want to download permitted participant data, so that I can report results without subscriber access.
 20. As an organizer, I want only my account to process and retrieve files I requested, so that another session belonging to a different user cannot take over a download.
 21. As an action manager, I want separate participant and subscriber download histories, so that taking one increment leaves the other available.

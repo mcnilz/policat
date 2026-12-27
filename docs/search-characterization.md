@@ -2,11 +2,17 @@
 
 Run `./characterize.ps1 -Scenario search` with the [functional test prerequisites](characterization.md). The [scenario](../test/characterization/search.cjs) signs in through Chromium and reads the regular AJAX pager in each actor's own session. It compares visible names as a multiset and checks the total and the presence of the subscriber email column. Synthetic names are unique. [Access](access-characterization.md) separately covers the Filter button and denied requests.
 
-## Expected scopes and observations
+## Subscriber visibility decision
+
+Only confirmed newsletter opt-ins may appear in the subscriber list and its search results, within the data owner's scope. Apply the same [eligibility rule as subscriber exports](export-characterization.md#subscriber-export-rule). Show the number of outstanding opt-in confirmations separately from confirmed subscriber totals. Keep counted signings visible in the participant list with their verification status.
+
+Verify that an unconfirmed opt-in appears only in the separate subscriber tally, including when a previously verified participant opts in later. After confirmation, the subscriber becomes searchable and the outstanding count decreases without counting the participation again.
+
+## Historical observations
 
 The [export fixtures](export-characterization.md) supply 19 signings and the expected sets for 16 authorized routes. The normalized prefix matches all fixture names. The campaign data owners see 14 North participants and three North subscribers, or three South participants and two South subscribers. Each independent widget owner sees four participants and two subscribers. The limited member sees 12 Park participants even when requesting subscribers, without the email column.
 
-Counted unverified opt-ins appear within each owner's subscriber scope. The pending opt-in stays out of the rows. The maintainer confirmed [export eligibility](export-characterization.md) for these opt-ins. Visibility in search is recorded separately as an observation.
+Counted unverified opt-ins appeared within each owner's subscriber scope. The pending opt-in stayed out of the rows. The historical search expectations need updating to enforce the decision above.
 
 Adding 41 distinct campaign-owned verified opt-ins to Park yields pages of 20, 20 and one for the matching prefix and action in both views. The scenario checks every name exactly once across each set of pages, including the later pages with fast filter validation. The original filter still returns its 12 participants.
 

@@ -8,7 +8,7 @@
 
 - [x] Reproduce the participant creation failure on the existing PHP 8.5 stack. Trace boolean conversion through Doctrine and persist both download modes unambiguously without relaxing SQL modes or changing the schema.
 - [x] Require successful creation, preparation and retrieval for authorized action and widget files in the access and full export scenarios. Keep campaign preparation failures distinguishable from creation failures.
-- [x] Compare identities, multiplicities, widget assignments, status and verification. Expect 12 participants and two owned subscribers for Park and four and two per independent widget. Exclude pending records and include counted unverified opt-ins in authorized subscriber files.
+- [x] Compare identities, multiplicities, widget assignments, status and verification. Expect 12 participants and two owned subscribers for Park and four and two per independent widget. Exclude pending records and include counted unverified opt-ins in authorized subscriber files. This historical expectation includes a [confirmed bug](../../../docs/export-characterization.md#subscriber-export-rule).
 - [x] Verify participant hashes and absence of raw addresses, including the limited member fallback. Compare browser and direct downloads. Deny other accounts processing and retrieval without disclosures or state changes.
 
 ## Resolution

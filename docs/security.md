@@ -16,13 +16,19 @@ Static observations at `5c64998`. These describe code paths and review prioritie
 | Only if subscribing | Counted | Skips validation without opt-in, requests it with opt-in |
 | No requirement | Counted | Controller still passes email validation. Verify actual delivery before changing semantics. |
 
-Counting, verification and subscription are independent. `PetitionSigningTable::andQuerySubscriber` filters by opt-in and widget ownership. `updateByDownload` selects counted rows. Test eligibility for unverified opt-ins explicitly before allowing export.
+Counting, verification and subscription are independent. `PetitionSigningTable::andQuerySubscriber` filters by opt-in and widget ownership. `updateByDownload` selects counted rows. [Subscriber exports](export-characterization.md#subscriber-export-rule) must also require verification. The current CSV path exposes unverified addresses.
 
 ## Time and failure behavior
 
-- Every 20 minutes cron runs deletion then recall, each limited to 1,000 pending signings. `queryPendingSignings` defaults to one reminder after three days since **update**, with `mailed_at` null. Recall records that timestamp. `queryPendingSigningsSinceCreation` selects pending rows older than fourteen days since **creation** and deletion increments a petition counter. Counted but unverified rows fall outside both filters. These jobs do not establish token expiry.
-- Both factory examples declare `delivery_strategy` twice. Verify the parsed strategy. The spool serializes Swift messages into `MailMessage` via `messagePlain`. `policat:send-emails` runs every minute with a timestamp file lock, 100-message and five-second limits per flush and 11 repeats configured. `policatDoctrineSpool::flushQueue` deletes before sending and catches delivery exceptions without requeueing. Simulate failure and overlapping workers locally. Decide a bounded recovery policy before relying on delivery.
+- Every 20 minutes cron runs deletion then recall, each limited to 1,000 pending signings. `queryPendingSignings` defaults to one reminder after three days since **update**, with `mailed_at` null. Recall records that timestamp. `queryPendingSigningsSinceCreation` selects pending rows older than fourteen days since **creation** and deletion increments a petition counter. Counted but unverified rows fall outside both filters. Apply the [separate opt-in deadlines](maintenance-characterization.md#agreed-maintenance-rules) for counted signings in Epic 5. These jobs do not establish token expiry.
+- Both factory examples declare `delivery_strategy` twice. Verify the parsed strategy. The spool serializes Swift messages into `MailMessage` via `messagePlain`. `policat:send-emails` runs every minute with a timestamp file lock, 100-message and five-second limits per flush and 11 repeats configured. These repeats poll the queue. The [spool](../lib/mailer/policatDoctrineSpool.class.php#L107) deletes before sending and catches delivery exceptions without requeueing. The historical reason for deleting first is unknown.
 - `crontab` also schedules geo processing, digest and open actions every ten minutes, OpenECI every five, and scheduling, quotas, mail export and 24-hour totals hourly. Search and email hash maintenance tasks exist outside that schedule.
+
+## Mail retry decision
+
+Keep the database queue and cron worker. After the initial attempt, retry temporary failures at most five times. Wait 1, 5, 15, 60 and 240 minutes respectively after each failed attempt. Remove the queued message on transport acceptance. Record permanent rejection or exhaustion of all five retries as a visible terminal failure.
+
+Recover interrupted work without letting concurrent workers send the same message. If transport acceptance is uncertain, flag the outcome separately and avoid blind resends. Apply [mail cancellation rules](withdrawal.md#mail-cancellation-decision) before retries. Test refusal, recovery, cancellation, overlap and uncertain acceptance with an isolated local transport.
 
 ## Required safeguards before exposure
 

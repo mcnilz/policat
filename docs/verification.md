@@ -2,6 +2,10 @@
 
 Run `./characterize.ps1 -Scenario verification` under the [functional test prerequisites](characterization.md). This uses six independent English petitions and supporter sessions. Every public counter starts at zero. The organizer selects the setting before submission. The supporter accepts the privacy notice and sets the subscription checkbox explicitly.
 
+## Counter feedback
+
+Prompt public counter updates matter because they give participants feedback. Measure the time from count eligibility to the visible change. The 90-second test allowance below is not a product target. Where signing counts immediately, keep that feedback independent of [subscriber export verification](export-characterization.md#subscriber-export-rule).
+
 ## Observations
 
 | Verification setting | Opt-in | After submission and worker | Queued → delivered | After following the link |

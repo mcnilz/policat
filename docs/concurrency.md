@@ -21,6 +21,16 @@ Both requests in every pair returned HTTP 200 with a valid form response or the 
 
 Outcomes were consistent within each set of three. Each surviving row matched all three normalized terms. No orphan terms remained. Searches returned only counted rows and reported pending matches separately. Public counts agreed. Each submission pair queued two messages. Confirmations retained the original row and queued nothing further. Workers emptied the queue without changing the rows. No case consumed quota.
 
-## Suspected defect
+## Participation rule
 
-Two simultaneous submissions for one address can leave two pending signing IDs, each with opt-in. The [form](../lib/form/doctrine/PetitionSigningForm.class.php) can replace an existing signing found during [validation](../lib/validator/ValidatorUniqueEmail.class.php), as seen in the [sequential retry](retries.md) and history at `2e3e885`. The [petition and email index](architecture.md) permits duplicates. Both requests could pass validation before either saves. Whether both separate links would count is untested. No loss or duplicate confirmation effect was observed with a single link in this configuration. The scenario reports duplicate rows without requiring them, pending a product decision.
+The maintainer confirmed that each email address may participate only once per action, across widgets and languages. Concurrent requests must preserve a single participation. A [later opt-in](retries.md#later-opt-in-decision) or [additional recipient wave](waves.md) must not add another participant. The historical reason for the non-unique index remains unknown.
+
+The [validator](../lib/validator/ValidatorUniqueEmail.class.php) currently reports a previous participation to the submitter for ordinary counted duplicates. This can disclose whether someone participated. The maintainer agreed to silently ignore an unchanged repeat of a confirmed participation. Return the same neutral public response as for a new submission, preserve the confirmed data and count, and send no further mail.
+
+Several confirmation links may coexist for the same unchanged pending request. Only the first successful confirmation takes effect. Issuing another link must leave earlier valid links usable until one succeeds. Apply the transition atomically so concurrent use of different links and replay of the same link cannot repeat any effects. A separate opt-in or recipient wave is a distinct request.
+
+Verify simultaneous identical submissions produce one pending participation and one initial message. Test a legitimate resend separately, using both link orders and concurrent confirmation. Check counts, deliveries, quota and export eligibility after replay.
+
+## Observed duplicate submissions
+
+Two simultaneous submissions for one address can leave two pending signing IDs, each with opt-in. The [form](../lib/form/doctrine/PetitionSigningForm.class.php) can replace an existing signing found during [validation](../lib/validator/ValidatorUniqueEmail.class.php), as seen in the [sequential retry](retries.md) and history at `2e3e885`. The [petition and email index](architecture.md) permits duplicates. Both requests could pass validation before either saves. Whether both separate links would count is untested. No loss or duplicate confirmation effect was observed with a single link in this configuration. The scenario currently reports duplicate rows without failing.

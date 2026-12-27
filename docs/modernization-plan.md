@@ -6,6 +6,22 @@ See [local development](local-development.md) for executable checks and results 
 
 Martin confirmed there is no installed system to migrate and no mandatory legacy integration. Prefer clean installation and pragmatic removal. Keep campaign creation, localized actions, embedding, signing, verification, ownership, search and export as the proposed first working path. Preserve the monolith and efficient implementation. Evaluate other features individually. No historical database replay, credential conversion, queue conversion or external client compatibility project is required.
 
+The target is a self-hosted open-source platform. [Keep the full billing workflow and retain manual bank transfer as the only payment method](local-integrations.md#billing-and-payment-decision). Preserve [external donation links, translations and widget owner settings](local-integrations.md#external-donation-links).
+
+[Remove Facebook page tabs and preserve sharing](local-integrations.md#facebook-page-tabs-and-sharing). Administrators configure channels centrally and organizers select which ones to show per action.
+
+[Remove OpenECI completely](local-integrations.md#openeci-removal) and preserve general referral functionality.
+
+[Remove Rapidmail and keep the general newsletter export interface](local-integrations.md#newsletter-export-providers) for future providers.
+
+[Retain and modernize API v2](local-integrations.md#api-v2-and-collaboration) to support collaboration between organizations, a core PoliCAT use case.
+
+[Keep bounce webhooks optional](local-integrations.md#bounce-handling). When hard-bounce deletion is enabled, remove unverified signings even if already counted and adjust the counter accordingly. Preserve verified signings.
+
+[Replace Google reCAPTCHA with self-hosted bot protection](local-integrations.md#self-hosted-bot-protection). Keep additional CAPTCHA checks configurable in administration.
+
+[Remove Tawk.to](local-integrations.md#support-and-contact). Preserve internal contact and ticket handling and add an optional support link configurable in the backend.
+
 ## Epic checklist
 
 - [x] **[Epic 1 · Local Development](../.scratch/local-development/spec.md)** (L1, L2, L3, L4, L5, L6)
@@ -24,13 +40,31 @@ The following work remains open. Epic 2 recorded the behavior, including failure
 
 | Epic and work package | Finding | Follow-up and verification |
 | --- | --- | --- |
-| 4 · Frontend Modernization · A1 | The [German widget](../.scratch/characterization-tests/issues/08-capture-localized-administration-and-widget-workflows.md#comments) showed English consent text when the organizer left the privacy link text blank. | Agree on the localized fallback. Check the English and German embeds with blank and custom text, including the consent label and link. |
-| 5 · Security and Privacy · R2 | [Simultaneous submissions](concurrency.md) for one identity created two pending records and two messages. | Exercise both distinct links as well as replay of one link. Prevent duplicate participation and duplicate side effects under overlap while preserving legitimate sequential retries. |
-| 5 · Security and Privacy · R2 | With mandatory verification, [later opt-in](retries.md) temporarily removed a verified participant from the count. | **Open product decision.** Decide whether participation should stay counted until the new opt-in is confirmed. Record the decision beside the finding before asserting a rule. Check verification, subscription and both counters independently. |
-| 5 · Security and Privacy · R4 and R3 | [Deletion](withdrawal.md) left an earlier CSV accessible and identity data in a ticket. A queued thank-you message was delivered afterwards. | R4 owns the retention and file-access decision. R3 owns queued mail handling and investigation of the missing owner notification. Agree what to retain, revoke or cancel, then verify repeated deletion against unsubscribe and an unaffected control. |
+| 4 · Frontend Modernization · A1 | The [German widget](../.scratch/characterization-tests/issues/08-capture-localized-administration-and-widget-workflows.md#comments) showed English consent text when the organizer left the privacy link text blank. | Add the missing German translation. [Explain the fallback in administration](localization.md#make-the-fallback-visible-in-administration) and flag missing site content during setup. Verify the preview, label and link in English and German embeds with blank and custom text. |
+| 5 · Security and Privacy · R4 | **Confirmed bug.** [Subscriber CSVs](export-characterization.md#subscriber-export-rule) expose counted opt-ins before email verification. | Require verification for subscriber addresses in all modes. Update full, incremental and concurrent export checks. Preserve [prompt counter feedback](verification.md#counter-feedback) independently. |
+| 5 · Security and Privacy · R4 | Counted unconfirmed opt-ins appeared in subscriber searches. | [Show only confirmed opt-ins in subscriber lists and searches](search-characterization.md#subscriber-visibility-decision). Report outstanding confirmations separately and preserve counted participant visibility. |
+| 5 · Security and Privacy · R2 | [Simultaneous submissions](concurrency.md) created two pending records and two messages. The validator can disclose prior participation. | [Silently ignore confirmed duplicates](concurrency.md#participation-rule). Allow only the first successful confirmation per request to take effect across all links. Test concurrent submission, resend, replay and distinct links. |
+| 5 · Security and Privacy · R2 | [Repeat recipient selections](waves.md#repeat-recipient-selection) triggered redundant confirmation emails. | Require at least one new recipient for a new wave confirmation. Test mixed selections and deliver only to new recipients. |
+| 5 · Security and Privacy · R2 | With mandatory verification, [later opt-in](retries.md) temporarily removed a verified participant from the count. | Keep the verified signing counted. Require confirmation only for the new opt-in. [Remind once after three days and discard only the unconfirmed opt-in after fourteen days](maintenance-characterization.md#agreed-maintenance-rules). Check both counters and subscriber exports through confirmation or cleanup. |
+| 5 · Security and Privacy · R2 | Maintenance skips signings that count immediately, including outstanding newsletter opt-ins. | [Keep the signing counted](maintenance-characterization.md#agreed-maintenance-rules). Only an outstanding opt-in triggers one reminder after three days and removal of that opt-in after fourteen days. Test both immediate-count modes. |
+| 5 · Security and Privacy · R4 | A limited member requesting subscribers received participant data instead. | [Hide unauthorized subscriber controls and return HTTP 403](access-characterization.md#subscriber-access-decision) on direct requests. Verify no substitute file or download state changes. Preserve authorized participant access. |
+| 5 · Security and Privacy · R4 | An earlier subscriber CSV remained accessible after unsubscribe and deletion. | [Delete server-side export files after 24 hours](withdrawal.md#export-retention-decision). Immediately revoke affected exports on unsubscribe or deletion. Preserve incremental history and test unaffected files. |
+| 5 · Security and Privacy · R4 and R3 | The [deletion ticket](withdrawal.md#deletion-ticket-follow-up) retained the supporter's name and email. The owner notification did not arrive during the test. | R4 should keep only the email address to identify the supporter and verify ticket deletion on closure. R3 should investigate delivery and [notify each owner immediately, then summarize additional tickets after 24 hours](withdrawal.md#deletion-notification-schedule). Omit personal data from both notices. |
+| 5 · Security and Privacy · R3 | A queued thank-you message was delivered after deletion. | [Cancel unsent signing mail](withdrawal.md#mail-cancellation-decision), including confirmed target deliveries, on deletion. Preserve the owner notice. Unsubscribe cancels only newsletter-related mail. |
+| 5 · Security and Privacy · R4 | Unresolved deletion tickets retain the supporter's email address. | [Configure deadlines centrally](withdrawal.md#unresolved-deletion-tickets). Default to reminders on days 7 and 14, escalation on day 21 and removal of personal data on day 30. |
 | 6 · Database and Performance · D1 | Intermittent HTTP 500 responses occurred during [submission](signing-measurements.md) and [confirmation](matched-measurements.md) under load. | Diagnose before tuning. Repeat cold and warm runs with and without concurrent search and export. Keep failed attempts, reconcile durable counts and trace the failing request with redacted diagnostics. The cause is unknown. |
 
 **Epic 7 · Operational Readiness · O1** should rerun the agreed checks in CI and review unresolved failures and privacy risks before release. A successful rerun must not hide a failed attempt.
+
+## Epic 6 failure investigation and profiling
+
+The maintainer could not recall comparable intermittent HTTP 500 responses in production. Investigate the three failed warm signing-only attempts in Epic 6 before tuning. Two returned HTTP 500 and the third lacked a recorded HTTP status. The observations do not establish a cache fault. Capture redacted diagnostics for the failed request and compare the resulting signing, queue and counter state with successful controls.
+
+Remove the legacy XHProf and XHGui integration. [Evaluate self-hosted profiling alternatives](local-integrations.md#profiling-in-production) in Epic 6 and preserve the ability to profile production traffic without a cloud service.
+
+## Epic 3 export follow-up
+
+Keep the [bounce information in subscriber exports](php-modernization.md#remaining-observations). Correct the swapped values without changing the CSV headers or their order. Verify both columns with distinct, nonempty values.
 
 ## Work packages
 
@@ -49,7 +83,7 @@ Each row is separately reviewable. The prerequisite column identifies the minimu
 | P1 T3 · Measurement baseline | L6 | Adapt `test/stresstest/signing-workflow.jmx` and `widgets.csv` to synthetic local widget IDs. Verify JS, page, POST and confirmation with database assertions. Capture the measurement set below. Prove normal environments never return stress codes. |
 | P1 R1 · Supported runtime | L3, T1, T2 | Promote the tested FriendsOfSymfony1 stack and lockfile, fixing only demonstrated incompatibilities. If L6 already required PHP 8.5, finish hardening that build. Verify clean install, platform requirements, audit, CLI, both apps, Guard, locale data, tagging, mail, generated models and tests. Record any unresolved advisories. |
 | P1 R2 · Verification safety | T1 | Separate confirmation, unsubscribe and deletion credentials. Verify safe previews, explicit consent, expiry, atomic replay handling and redacted logs via real local routing. No duplicate side effects under concurrency. |
-| P1 R3 · Mail reliability | T1 | Exercise transport rejection, worker interruption and overlap. Verify bounded retries, observable terminal failures, no silent loss and documented handling of uncertain delivery. Keep cron unless evidence requires more. |
+| P1 R3 · Mail reliability | T1 | Keep the database queue and cron worker. Verify [five retries for temporary failures](security.md#mail-retry-decision), cancellation, observable terminal failures and handling of uncertain delivery. Exercise rejection, interruption and overlap. |
 | P1 R4 · Privacy and access | T2 | Run the security checklist against session, permission, cache, HTML, CSRF, export and retention boundaries. Prove isolation across users and hosts, including private error responses. Record remaining risks and block release on unresolved sensitive exposure. |
 | P2 A1 · Modern assets | L5, T2 | Replace Node Sass and napa in separate changes, retain Grunt where practical, then update one browser library at a time. Compare screenshots and embed behavior on a separate host page. Review dependency audits and licenses. |
 | P2 D1 · Measured optimization | T3, R1 | Compare baseline and candidate under identical limits. Capture query plans for search, counts, downloads and pending jobs. Change one measured bottleneck per experiment. Keep only changes with equivalent results and acceptable write, storage and tail latency costs. |

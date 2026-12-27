@@ -1,6 +1,6 @@
 # Characterization baseline at bf26aff
 
-Use the [post-review comparison](matched-measurements.md) for performance. It supersedes the timing comparison below with identical starting fixtures, separate cache creation and invalidation counts, and a final database check after a failed batch. The current runner reports retained identity fields, earlier file access, delivery after deletion and the count after later opt-in as observations. Their product policies remain open.
+Use the [post-review comparison](matched-measurements.md) for performance. It supersedes the timing comparison below with identical starting fixtures, separate cache creation and invalidation counts, and a final database check after a failed batch. The current runner reports retained identity fields, earlier file access, delivery after deletion and the count after later opt-in as observations. See the decisions on [later opt-in](retries.md#later-opt-in-decision), [export retention](withdrawal.md#export-retention-decision) and [mail cancellation](withdrawal.md#mail-cancellation-decision).
 
 This is the repeat run for [Epic 2](../.scratch/characterization-tests/spec.md). A passing scenario can reproduce a defect. Compare the observed outcomes and the reported failures when evaluating a later revision.
 
@@ -23,7 +23,7 @@ All twelve regular scenarios, both diagnostics and the single JMeter check passe
 
 ## Confirmed requirements
 
-The maintainer confirmed that **counted opt-ins are eligible for authorized subscriber exports even before verification** ([decision](export-characterization.md), a45f7cf). This does not decide eligibility for pending signings or search visibility. The epic also requires disjoint increments for unchanged records and reconciliation with a full file at the same cutoff.
+The earlier decision at a45f7cf was superseded. Exporting counted but unverified addresses is a [confirmed bug](export-characterization.md#subscriber-export-rule). [Subscriber lists and searches](search-characterization.md#subscriber-visibility-decision) also require confirmed opt-ins. The epic also requires disjoint increments for unchanged records and reconciliation with a full file at the same cutoff.
 
 ## Observed behavior
 
@@ -86,6 +86,6 @@ Throughput was lower with competing work. Two short bursts per state cannot isol
 
 ## Unresolved decisions and limits
 
-Decide whether [later opt-in](retries.md) should temporarily remove participation, whether repeat selections should trigger confirmation, how to handle concurrent duplicates, and what to retain or cancel after deletion. The limited member's subscriber request falls back to participant data. Whether to deny that request and whether a [referral update](incremental-exports.md) should reopen CSV eligibility remain open.
+The [duplicate submission rule](concurrency.md#participation-rule), [repeat recipient selection](waves.md#repeat-recipient-selection), [denial of unauthorized subscriber requests](access-characterization.md#subscriber-access-decision), [incremental CSV rule](incremental-exports.md#incremental-csv-rule) and [unresolved deletion ticket deadlines](withdrawal.md#unresolved-deletion-tickets) are settled.
 
 Strict participant files and campaign CSV contents remain unverified. Diagnostic success cannot close that product gap. Billing, providers and external OpenECI are disabled. The wave check covers list and pledge selection on the server. Fixed-target email enters the measurement mix through confirmation only. These observations establish a local regression baseline without certifying production readiness.

@@ -18,7 +18,7 @@ At cd9667a with the scenario from 9b0e0e2, run `./characterize.ps1 -Scenario acc
 - All nine effective participant attempts returned HTTP 500 while creating the download, including the limited member's fallback view. In an isolated diagnostic run MySQL reported error 1366 for the integer subscriber column. `dataActions::buildDownloadByRequest` passes boolean false for participant downloads (history b913223).
 - Both campaign subscriber downloads returned HTTP 500 during CSV preparation. `Download::writeCsv` calls `getKind()` on a missing petition for campaign downloads (history 94e02ee). Action and widget subscriber downloads completed.
 
-These failures are reported observations. No participant or campaign file was available to verify retrieval. No product fix or policy decision is implied. The member's subscriber route showed the authorized participant list without raw addresses. Whether the UI should instead reject that request remains open.
+These failures are reported observations. No participant or campaign file was available to verify retrieval. The member's subscriber route showed the authorized participant list without raw addresses. The maintainer subsequently decided to [deny unauthorized subscriber requests with HTTP 403](../../../docs/access-characterization.md#subscriber-access-decision).
 
 ## Resolution
 

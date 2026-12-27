@@ -15,6 +15,8 @@
 
 Implemented in fcf5c48. `./characterize.ps1 -Scenario search` passed on the strict isolated schema at 9bd12d1 with the new scenario. See [search observations and the reusable filtered request](../../../docs/search-characterization.md).
 
-All 16 authorized routes matched the expected identities for the 19-record fixture. Counted unverified opt-ins appeared within their owner's subscriber scope. The maintainer confirmed export eligibility in ticket 11. Search visibility remains an observation. Both participant and subscriber searches returned 41 additional identities exactly once across pages of 20, 20 and one. The combined campaign filter returned the same 12 participants before and after the additions.
+All 16 authorized routes matched the expected identities for the 19-record fixture. Counted unverified opt-ins appeared within their owner's subscriber scope. Both participant and subscriber searches returned 41 additional identities exactly once across pages of 20, 20 and one. The combined campaign filter returned the same 12 participants before and after the additions.
+
+The maintainer subsequently confirmed that [subscriber lists and searches](../../../docs/search-characterization.md#subscriber-visibility-decision) must exclude unconfirmed opt-ins and report their count separately.
 
 A public retry replaced the pending signing. Six searches per stage matched the pending totals and visible rows before replacement, after replacement and after confirmation via Mailpit. The original surname stopped matching on replacement. All three current terms were present at each stage, with no orphan terms.

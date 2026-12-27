@@ -15,7 +15,11 @@ Run `./characterize.ps1 -Scenario access` from the repository root with the [fun
 
 All unlisted resources are denied. Campaign administration alone does not grant access to another owner's widget endpoint. Participant data includes names and subscription flags, with no raw email addresses. Subscriber lists mask addresses. Subscriber files contain the eligible addresses. Only the preparing account may process or retrieve an export, even if another account has equivalent access to the underlying rows.
 
-The member's subscriber request is expected to fall back to participant data under `dataComponents::executeList` and `dataActions::buildQuery`. This is a source-derived hypothesis, not a decision on consent. The fixture distinguishes the views with two independently owned subscriptions.
+## Subscriber access decision
+
+The maintainer agreed to remove the participant fallback in `dataComponents::executeList` and `dataActions::buildQuery`. Its historical rationale is unknown. Hide subscriber controls from users without subscriber rights. Return HTTP 403 for direct subscriber list and export requests without those rights. Do not return participant rows, create a download or generate a substitute file. Keep explicit participant requests available within the user's existing permissions.
+
+The [access fixture](../test/characterization/ownership.cjs#L57) currently accepts either denial or fallback. In Epic 5, require denial and verify that download records, incremental marks and files remain unchanged. Check authorized participant access separately.
 
 ## Reuse
 
