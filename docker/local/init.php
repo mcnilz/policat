@@ -36,4 +36,4 @@ foreach (Doctrine_Core::getTable('sfGuardPermission')->findAll() as $permission)
     $user->link('Permissions', [$permission->getId()]);
 }
 $user->save();
-echo "Initialized schema 250 and local administrator.\n";
+echo "Initialized schema 0 and local administrator.\n";

@@ -31,7 +31,7 @@ try {
     $revision = git -C $PSScriptRoot rev-parse --short HEAD
     if ($LASTEXITCODE) { throw 'Missing revision.' }
     "Scenario $Scenario at $revision"
-    "Expected starting state: fresh schema 250 and synthetic administrator."
+    "Expected starting state: fresh schema 0 and synthetic administrator."
     $null = New-Item -ItemType Directory -Path "$run/exchange"
     foreach ($name in 'root','database','application','admin') {
         $bytes = [byte[]]::new(32)

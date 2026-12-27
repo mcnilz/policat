@@ -49,9 +49,6 @@ Other tasks must be called for some features:
     docker-compose exec php php symfony policat:action-schedule --utc-hour=00 --silent=1
     docker-compose exec php php symfony policat:quota-check
 
-## common development tasks
+## Database changes
 
-    docker-compose exec php php symfony doctrine:generate-migrations-diff --application=frontend --env=dev
-    docker-compose exec php php symfony doctrine:build --all-classes --sql
-    docker-compose exec php php symfony doctrine:migrate
-    nano data/fixtures/fixtures.yml
+Use the [current database baseline and migration workflow](../docs/local-development.md#database-baseline).

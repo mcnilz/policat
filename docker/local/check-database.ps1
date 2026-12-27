@@ -60,7 +60,7 @@ SELECT p.name FROM sf_guard_user u JOIN sf_guard_user_permission up ON up.user_i
 '@
         if (($permissions -join ',') -cne "admin`tadmin,admin,system,user") { throw 'Missing seed permissions' }
         Invoke-Query 'SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE(); SELECT COUNT(DISTINCT table_name,index_name) FROM information_schema.statistics WHERE table_schema=DATABASE(); SELECT COUNT(*) FROM language; SELECT COUNT(*) FROM sf_guard_permission;'
-        if ((Invoke-Query 'SELECT version FROM migration_version') -ne '250') { throw 'Wrong version' }
+        if ((Invoke-Query 'SELECT GROUP_CONCAT(version) FROM migration_version') -ne '0') { throw 'Wrong version' }
         Invoke-Query @'
 INSERT INTO campaign(name,created_at,updated_at) VALUES ('Test',NOW(),NOW());
 INSERT INTO petition(campaign_id,name,created_at,updated_at) VALUES (1,'Test',NOW(),NOW());
@@ -73,8 +73,15 @@ INSERT INTO petition_signing(petition_id,widget_id,status,created_at,updated_at)
         if ($counts -ne '1,1') { throw 'Unexpected 24-hour totals' }
         $dump = 'export MYSQL_PWD=$(cat /run/secrets/password); mysqldump --skip-comments --no-tablespaces --set-gtid-purged=OFF -upolicat policat'
         Invoke-Disposable exec -T mysql sh -ec "$dump > /tmp/initial.sql"
-        Invoke-Query 'ALTER TABLE campaign ADD migration_probe INT DEFAULT 1; UPDATE migration_version SET version=251; UPDATE campaign SET name="Changed"'
-        if ((Invoke-Query 'SELECT migration_probe+version FROM campaign,migration_version') -ne '252') { throw 'Migration failed' }
+        Invoke-Disposable cp "$PSScriptRoot/1000000000_version1.php" php:/app/lib/migration/doctrine/
+        foreach ($attempt in 1,2) {
+            Invoke-Disposable exec -T php php symfony doctrine:migrate --application=frontend --env=prod
+            $state = Invoke-Query "SELECT CONCAT_WS(',',version,migration_probe,name) FROM campaign,migration_version"
+            if ($state.Count -ne 1 -or $state -cne '1,42,Changed') { throw "Migration attempt $attempt failed" }
+            Invoke-Disposable exec -T mysql sh -ec "$dump > /tmp/after-$attempt.sql"
+        }
+        $migrated = Invoke-Disposable exec -T mysql sha256sum /tmp/after-1.sql /tmp/after-2.sql
+        if ($migrated[0].Split(' ')[0] -ne $migrated[1].Split(' ')[0]) { throw 'Second migration changed the database' }
         Invoke-Disposable exec -T mysql sh -ec 'MYSQL_PWD=$(cat /run/secrets/password) mysql -upolicat policat < /tmp/initial.sql'
         Invoke-Disposable exec -T mysql sh -ec "$dump > /tmp/restored.sql"
         $hashes = Invoke-Disposable exec -T mysql sha256sum /tmp/initial.sql /tmp/restored.sql
