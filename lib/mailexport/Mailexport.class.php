@@ -2,7 +2,7 @@
 
 abstract class MailExport {
 
-  const SERVICES = ['Rapidmail'];
+  const SERVICES = [];
 
   public static $services = [];
 

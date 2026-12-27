@@ -11,7 +11,7 @@
 class mailexportComponents extends policatComponents {
 
   public function executeSetting() {
-    if (!$this->getGuardUser()->isDataOwnerOfCampaign($this->petition->getCampaign())) {
+    if (!MailExport::SERVICES || !$this->getGuardUser()->isDataOwnerOfCampaign($this->petition->getCampaign())) {
       $this->show = false;
       return;
     }
