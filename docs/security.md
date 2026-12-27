@@ -93,3 +93,14 @@ With the optional challenge off, all four workloads passed without HTTP errors, 
 | Solo warm | 162/190 | 26/74 | 13.05/7.74/27.4 | 6.72/1.5/7.26 | 14.87 | 2600 | 0/25216 |
 | Mixed cold | 150/194 | 32/74 | 13.11/7.74/20.92 | 6.61/1.5/9.52 | 23.44 | 2689 | 0/54404 |
 | Mixed warm | 231/321 | 37/93 | 13/7.74/43.87 | 6.61/1.5/8.18 | 25.28 | 2623 | 0/53992 |
+
+### Queue recovery measurements
+
+With the due index and atomic mail claims, all four workloads passed without HTTP errors, rollbacks or cache tag version advances. Mixed cold and warm runs overlapped 19 and 16 submissions with both competitors respectively, plus 18 confirmations each. PHP peaked at 3695 KiB on submission and 2376 KiB on confirmation. Successful dispatch now uses a conditional update and a delete in the worker, outside HTTP SQL measurements. Disk output increased in all four runs. Warm mixed submission p99 returned to 170 ms. Host load varied between series.
+
+| Workload | Submit p50/p99 ms | Confirm p50/p99 ms | Submit reads/writes/ms SQL | Confirm reads/writes/ms SQL | CPU % | Used MiB | Disk in/out KiB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Solo cold | 118/139 | 22/66 | 13.05/7.74/15.71 | 6.61/1.5/6.15 | 14.19 | 2685 | 0/35580 |
+| Solo warm | 99/142 | 19/66 | 13.05/7.74/15.11 | 6.67/1.5/5.59 | 13.36 | 2584 | 0/32512 |
+| Mixed cold | 153/213 | 23/68 | 13/7.74/22.26 | 6.72/1.5/6.81 | 22.93 | 2694 | 0/61536 |
+| Mixed warm | 132/170 | 24/75 | 13.11/7.74/18.02 | 6.72/1.5/7.88 | 22.94 | 2691 | 0/61716 |

@@ -65,6 +65,9 @@ try {
     $started = $true
     Invoke-DockerCheck @compose up -d --wait --build > $null
     $stage = 'initialization'
+    if ($Scenario -eq 'mail-recovery') {
+        Invoke-DockerCheck @compose exec -T php php /checks/queue-smtp.php
+    }
     Invoke-DockerCheck @compose exec -T php php symfony doctrine:build-sql > $null
     Get-Content -Raw "$run/admin" | docker @compose exec -T php php /probe/init.php 2>$null
     if ($LASTEXITCODE) { throw 'Initialization failed.' }

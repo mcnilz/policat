@@ -13,12 +13,6 @@ class QueueTestTransport extends Swift_SmtpTransport {
 
     public function send(Swift_Mime_SimpleMessage $message, &$failedRecipients = null) {
         $mode = $_SERVER['argv'][1];
-        if ($mode === 'permanent') {
-            throw new Swift_TransportException('Rejected', 550);
-        }
-        if ($mode === 'temporary' || $mode === 'retry') {
-            throw new Swift_TransportException('Unavailable', 451);
-        }
         if ($mode === 'overlap') {
             usleep(500000);
         }

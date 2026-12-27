@@ -30,7 +30,7 @@ module.exports = async ({ job, report }) => {
   const final = await run('poll')
   assert.equal(final.length, 3)
   assert.equal(await count(), 3)
-  await run('temporary')
+  assert.deepEqual((await run('refusal'))[3].slice(0, 2), [1, 'temporary'])
   assert.deepEqual(await run('recover'), final)
   assert.equal(await count(), 4)
   assert.equal(await job('mail-recovery', { mode: 'status' }), true)

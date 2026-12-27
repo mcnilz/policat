@@ -111,9 +111,7 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
         }
       } catch (Swift_TransportException $error) {
         // No envelope was submitted. A connection failure can safely be retried.
-        if ($this->claim($pdo, $id, $attempt)) {
-          $this->failure($pdo, $id, $attempt, $error->getCode() ?: 421);
-        }
+        $this->failure($pdo, $id, $attempt, $error->getCode() ?: 421, true);
         continue;
       }
 
@@ -158,13 +156,15 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
     return $claim->rowCount() === 1;
   }
 
-  private function failure(PDO $pdo, $id, $attempt, $code) {
+  private function failure(PDO $pdo, $id, $attempt, $code, $beforeSend = false) {
     if ($code < 400 || $code >= 600) {
       return;
     }
     $delay = $code < 500 ? (self::RETRY_SECONDS[$attempt - 1] ?? null) : null;
     $outcome = $code >= 500 ? 'permanent' : ($delay ? 'temporary' : 'exhausted');
-    $pdo->prepare('UPDATE mail_message SET outcome = ?, due_at = UNIX_TIMESTAMP() + ?,
-        updated_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$outcome, $delay, $id]);
+    $condition = $beforeSend ? 'due_at <= UNIX_TIMESTAMP()' : "outcome = 'uncertain'";
+    $pdo->prepare("UPDATE mail_message SET outcome = ?, due_at = UNIX_TIMESTAMP() + ?,
+        attempts = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND attempts = ? AND $condition")
+      ->execute([$outcome, $delay, $attempt, $id, $beforeSend ? $attempt - 1 : $attempt]);
   }
 }

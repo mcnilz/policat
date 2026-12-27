@@ -1,6 +1,6 @@
 <?php
 $mode = $params['mode'];
-if (in_array($mode, ['before', 'control', 'uncertain', 'temporary', 'permanent'], true)) {
+if (in_array($mode, ['refusal', 'before', 'control', 'uncertain', 'temporary', 'permanent'], true)) {
     $spool = new policatDoctrineSpool('MailMessage', 'messagePlain', 'getSpooledMessages');
     $message = (new Swift_Message('Queue check'))->setFrom('sender@example.test')
         ->setTo('queue@example.test')->setBody('Synthetic queue check');
@@ -16,10 +16,48 @@ if ($mode === 'status') {
         && str_contains($report, 'uncertain: 1') && str_contains($report, 'permanent: 1')
         && str_contains($report, 'exhausted: 1');
 }
+$reject = in_array($mode, ['temporary', 'permanent', 'retry'], true);
+if ($reject) {
+    $fixture = stream_socket_server('tcp://127.0.0.1:1026');
+}
 $workers = [];
 foreach (in_array($mode, ['overlap', 'retry', 'recover'], true) ? [$mode, $mode] : [$mode] as $behavior) {
-    $workers[] = proc_open([PHP_BINARY, '/checks/queue-worker.php', $behavior],
+    $command = $reject || $mode === 'refusal'
+        ? [PHP_BINARY, 'symfony', 'policat:send-emails', '--repeats=1']
+        : [PHP_BINARY, '/checks/queue-worker.php', $behavior];
+    $workers[] = proc_open($command,
         [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+}
+if ($reject) {
+    // Both workers must reach SMTP startup before either can attempt the envelope.
+    $clients = [];
+    foreach ($workers as $worker) {
+        $client = stream_socket_accept($fixture, 8);
+        stream_set_timeout($client, 5);
+        $clients[] = $client;
+    }
+    $envelopes = 0;
+    foreach ($clients as $client) {
+        fwrite($client, "220 test ready\r\n");
+    }
+    foreach ($clients as $client) {
+        while (($line = fgets($client)) !== false) {
+            $verb = strtoupper(substr($line, 0, 4));
+            if ($verb === 'RCPT') {
+                $envelopes++;
+            }
+            $response = match ($verb) {
+                'RCPT' => $mode === 'permanent' ? '550 rejected' : '451 temporary',
+                'QUIT' => '221 bye',
+                default => '250 ok',
+            };
+            fwrite($client, $response . "\r\n");
+            if ($verb === 'QUIT') break;
+        }
+        fclose($client);
+    }
+    fclose($fixture);
+    if ($envelopes !== 1) throw new RuntimeException('Unexpected SMTP envelope count');
 }
 foreach ($workers as $worker) {
     $expected = in_array($mode, ['before', 'uncertain'], true) ? 73 : 0;
