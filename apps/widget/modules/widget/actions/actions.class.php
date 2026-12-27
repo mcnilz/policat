@@ -362,7 +362,7 @@ class widgetActions extends policatActions
 
   private function deleteSigning($petition_signing) {
     $widget = $petition_signing->getWidget();
-    $text = $petition_signing->getComputedName() . ' ' . $petition_signing->getEmail();
+    $text = $petition_signing->getEmail();
 
     $petition_signing->delete();
 
@@ -370,6 +370,7 @@ class widgetActions extends policatActions
     if ($data_owner) {
       $ticket = TicketTable::getInstance()->generate(array(
         TicketTable::CREATE_KIND => TicketTable::KIND_SIGNING_DELETED,
+        TicketTable::CREATE_AUTO_FROM => false,
         TicketTable::CREATE_WIDGET => $widget,
         TicketTable::CREATE_TEXT => $text,
         TicketTable::CREATE_TO => $data_owner

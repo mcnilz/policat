@@ -18,7 +18,7 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
     name: 'Test ' + label, email: label.toLowerCase() + '@example.test', widget: 'local', verified: true
   }))
   const [leave, control, erase] = people
-  const state = () => job('withdrawal-state', { petition, widget, identity: erase.name + ' ' + erase.email })
+  const state = () => job('withdrawal-state', { petition, widget, identity: erase.email })
   report('Submitting three opt-ins')
   for (const person of people) {
     const guest = await session(browser)
@@ -90,7 +90,7 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
     assert.equal(current.rows.length, participants.length)
     assert.equal(current.terms, participants.length * 3)
     if (participants.includes(erase)) assert.deepEqual(current.tickets, [])
-    for (const ticket of current.tickets) assert.equal(ticket.correct_owner, 1)
+    else assert.deepEqual(current.tickets, [{ correct_owner: 1, contains_identity: 1 }])
     for (const [index, person] of people.entries()) {
       const expected = participants.includes(person)
       const result = await search(admin, { ...scope, requested: false }, { s: person.email })
@@ -118,19 +118,33 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
   await waitForCount(visitor, 3)
   report('Public count reached three')
   await observe('Before', people, people, 2)
+  async function race(link, success) {
+    await visitor.goto(link)
+    const approval = await visitor.locator('input[name=approval]').inputValue()
+    const responses = await Promise.all([1, 2].map(() => visitor.request.post(link, { form: { approval } })))
+    const bodies = await Promise.all(responses.map(response => response.text()))
+    assert.equal(bodies.filter(body => success.test(body)).length, 1)
+    assert.equal(bodies.filter(body => body.includes("couldn't find your data")).length, 1)
+    await visitor.goto(link)
+    assert.equal(await visitor.locator('form').count(), 0)
+  }
   for (const attempt of [1, 2]) {
-    assert.equal((await visitor.goto(unsubscribe)).status(), 200)
-    if (attempt === 1) await visitor.locator('form button').click()
-    assert.match(await visitor.innerText('body'), attempt === 1 ? /successfully unsubscribed/ : /couldn't find your data/)
+    if (attempt === 1) await race(unsubscribe, /successfully unsubscribed/)
+    else await visitor.goto(unsubscribe)
     await publicForm(visitor, 3)
     await observe('Unsubscribe ' + attempt, people, [control, erase], 2)
   }
   for (const attempt of [1, 2]) {
-    assert.equal((await visitor.goto(deletion)).status(), 200)
-    if (attempt === 1) await visitor.locator('form button').click()
-    assert.match(await visitor.innerText('body'), attempt === 1 ? /data has been deleted/ : /couldn't find your data/)
+    if (attempt === 1) await race(deletion, /data has been deleted/)
+    else await visitor.goto(deletion)
     await observe('Delete ' + attempt, [leave, control], [control])
   }
+  assert.equal((await state()).queued, 3)
+  assert.equal((await admin.goto('/dashboard')).status(), 200)
+  const task = admin.locator('#todo .card').filter({ hasText: erase.email })
+  assert.equal(await task.count(), 1)
+  assert(!(await task.innerText()).includes(erase.name))
+  assert.match(await task.innerText(), /mailing lists/)
   console.log('PROCESS_QUEUE')
   assert.equal((await state()).queued, 0)
   let supporterMessages = 0
@@ -154,16 +168,31 @@ module.exports = async ({ browser, session, create, publicForm, serve, job, repo
   report('Captured=' + mailbox.total + ', matching tickets=' + tickets.length)
   const notifications = await Promise.all(tickets.map(m => mail('message/' + encodeURIComponent(m.ID))))
   assert.equal(mailbox.total, supporterMessages + notifications.length)
-  assert(notifications.length <= 1)
-  if (notifications.length) {
-    const [notice] = notifications
-    assert.equal(notice.To.length, 1)
-    assert.equal(notice.To[0].Address, 'admin@example.test')
-    report('Owner notification contains name=' + notice.HTML.includes(erase.name) +
-      ', email=' + notice.HTML.includes(erase.email))
-  } else {
-    report('Finding: no owner notification captured after queue processing')
+  assert.equal(notifications.length, 1)
+  const [notice] = notifications
+  assert.equal(notice.To.length, 1)
+  assert.equal(notice.To[0].Address, 'admin@example.test')
+  for (const value of [erase.name, erase.email, encodeURIComponent(erase.email)]) {
+    assert(![notice.Subject, notice.Text, notice.HTML].join(' ').includes(value))
   }
+  assert.match(notice.HTML, /href="http:\/\/127\.0\.0\.1:18080\/dashboard"/)
+  const { ownership, login } = require('./ownership.cjs')
+  const context = { browser, session, job }
+  const outsider = await login(context, 'outsider', await ownership(context))
+  const unrelated = await outsider.request.get('/ticket/todo/1', {
+    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+  })
+  report('Unrelated todo response HTTP ' + unrelated.status())
+  assert.equal(unrelated.status(), 200)
+  assert(!(await unrelated.text()).includes(erase.email))
+  const form = await task.locator('form').evaluate(node => Object.fromEntries(new FormData(node)))
+  await outsider.request.post('/ticket/action', { form: { ...form, method: 'decline' } })
+  assert.equal((await state()).tickets.length, 1)
+  await Promise.all([
+    admin.waitForResponse(r => r.url().endsWith('/ticket/action')),
+    task.getByText('Close', { exact: true }).click()
+  ])
+  assert.deepEqual((await state()).tickets, [])
   await waitForCount(visitor, 2)
   report('Public count reached two')
 }

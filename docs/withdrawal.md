@@ -8,6 +8,14 @@ Three supporters opt in through separate embedded forms and confirm using Mailpi
 
 The [supporter link controls](security.md#supporter-links-in-epic-6) now apply. The test checks HEAD, GET, missing form proof and swapped purposes before approving each operation. Replays show the generic unavailable page. The original file and mail observations below remain separate release checks.
 
+### Owner follow-up
+
+Two concurrent protected requests and a replay for each purpose left two counted signings, six keywords, one current subscriber and one deletion ticket. The dashboard displayed only the deleted address as the identifier and instructed the owner to clean up external copies. The unrelated account could neither see the task in its feed nor close it. The owner closed it through the dashboard and the ticket row disappeared.
+
+The generic first notice uses the configured installation URL plus the dashboard path. Set the global mail sender and site URL before use. If no global sender is available the notice uses the widget sender, subject to normal mail policy. One ticket increased the queue from two to three and exactly one notice reached the intended owner in Mailpit, without the supporter name or address. This confirms acceptance for the new path. It does not isolate the historical transport failure. Scheduling additional notices and enforcing retention remain separate work.
+
+The original file still returned both withdrawn addresses and the worker still delivered the deleted signing's queued thank-you message. These are release blockers.
+
 ## Historical observations
 
 | Stage | Public count | Verified and searchable | Search terms | Fresh subscriber CSV | Deletion tickets | Queued messages |
