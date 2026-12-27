@@ -286,7 +286,10 @@ class d_actionActions extends policatActions {
         $con->beginTransaction();
         try {
           $form->save();
-          SharingChannels::save($petition->getId(), $form->getValue('channels'));
+          // A site restriction can temporarily hide part or all of an action's selection.
+          if ($form->getValue('channels') !== $form->getDefault('channels')) {
+            SharingChannels::save($petition->getId(), $form->getValue('channels'));
+          }
           PetitionSigningTable::getInstance()->updatePetitionStatus($petition, $old_status);
 
           $con->commit();

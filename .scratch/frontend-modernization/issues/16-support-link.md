@@ -12,4 +12,4 @@
 
 ## Resolution
 
-The support and support-dashboard scenarios verified the four states, unsafe URLs, anonymous denial and assigned internal tickets. The second runs the retired layout on Contact through a test-only view override. An empty logo initially triggered an invalid image request. The layout now omits that image.
+The support and support-dashboard scenarios verified the four states, unsafe URLs, denied anonymous and non-admin changes with unchanged destination and assigned internal tickets. The second runs the retired layout on Contact through a test-only view override. An empty logo initially triggered an invalid image request. The layout now omits that image.

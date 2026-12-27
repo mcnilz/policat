@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict')
 
-module.exports = async ({ browser, session, create, publish, serve, report }) => {
+module.exports = async context => {
+  const { browser, session, create, publish, serve, report } = context
   const admin = await session(browser)
   const first = await create(admin)
   const second = await create(await session(browser))
@@ -11,13 +12,17 @@ module.exports = async ({ browser, session, create, publish, serve, report }) =>
   const action = item => '/action/edit/' + item.petition
   const guest = await session(browser)
   const all = ['facebook', 'whatsapp', 'twitter', 'mailto']
-  async function configure(item, chosen) {
+  const choices = admin.locator('input[type="checkbox"][name*="[channels]"]')
+  async function verify(item, chosen) {
+    await admin.goto(item ? action(item) : central)
+    assert.deepEqual(await choices.evaluateAll(boxes => boxes.filter(box => box.checked).map(box => box.value)), chosen)
+  }
+  async function configure(item, chosen, available = all) {
     await admin.goto(item ? action(item) : central)
     if (item) await admin.locator('a[href="#sec6"]').click()
-    const choices = admin.locator('input[type="checkbox"][name*="[channels]"]')
-    assert.equal(await choices.count(), 4)
+    assert.equal(await choices.count(), available.length)
     for (const box of await choices.all()) await box.setChecked(chosen.includes(await box.inputValue()))
-    if (item && !chosen.length) {
+    if (item && !chosen.length && available.length) {
       await admin.locator('[name="edit_petition[show_embed]"]').selectOption('1')
       await admin.locator('a[href="#sec4"]').click()
       await admin.locator('[name="edit_petition[donate_url]"]').fill('https://example.test/donate')
@@ -25,8 +30,7 @@ module.exports = async ({ browser, session, create, publish, serve, report }) =>
     await admin.getByRole('button', { name: 'Save', exact: true }).click()
     await admin.waitForURL(item ? '**/action/' + item.petition : '**/admin/store')
     report('Saved ' + chosen.join(', '))
-    await admin.goto(item ? action(item) : central)
-    assert.deepEqual(await choices.evaluateAll(boxes => boxes.filter(box => box.checked).map(box => box.value)), chosen)
+    await verify(item, chosen)
   }
   async function check(lang, expected) {
     const url = 'http://127.0.0.1:18081/' + lang + '?a=1&b=2'
@@ -64,14 +68,21 @@ module.exports = async ({ browser, session, create, publish, serve, report }) =>
   await configure(second, ['twitter', 'mailto'])
   await check('en', ['facebook', 'twitter'])
   await check('de', ['twitter', 'mailto'])
-  for (const path of [central, action(first)]) {
-    const denied = await guest.request.post(path, { form: { [(path === central ? 'store' : 'edit_petition') + '[channels][]']: 'whatsapp' }, maxRedirects: 0 })
-    assert(denied.status() >= 300 || (await denied.text()).includes('Login'))
-  }
+  await require('./denied-settings.cjs')(context, guest, [
+    [central, { 'store[channels][]': 'whatsapp' }],
+    [action(first), { 'edit_petition[channels][]': 'whatsapp' }]
+  ])
+  await verify(null, all)
+  await verify(first, ['facebook', 'twitter'])
   await configure(null, ['facebook', 'whatsapp', 'mailto'])
   await check('en', ['facebook'])
   await check('de', ['mailto'])
+  await configure(first, ['facebook'], ['facebook', 'whatsapp', 'mailto'])
+  await configure(null, [])
+  await configure(second, [], [])
   await configure(null, all)
+  await verify(first, ['facebook', 'twitter'])
+  await verify(second, ['twitter', 'mailto'])
   await configure(first, [])
   await check('en', [])
 }

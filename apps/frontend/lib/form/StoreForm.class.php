@@ -34,6 +34,8 @@ class StoreForm extends BaseForm {
       }
 
       list($class, $options, $messages) = self::getTriple($field['validator']);
+      if (($meta['json'] ?? null) === SharingChannels::CENTRAL)
+        $options['choices'] = array_keys(SharingChannels::LABELS);
       $this->setValidator($key, new $class($options, $messages));
     }
 

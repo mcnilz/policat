@@ -13,4 +13,4 @@
 
 ## Resolution
 
-Run the sharing scenario. Playwright Chromium verified the unconfigured defaults, saved selections on two actions, denied anonymous posts, localized share destinations and central removal after normal refresh. With an explicit empty selection, the donation and embed controls remained. A query parameter did not vary the cached form reliably. The existing frame version now includes the effective channels. See [frontend evidence](../../../docs/frontend-build.md).
+Run the sharing scenario. Playwright Chromium verified the unconfigured defaults, saved selections on two actions, denied anonymous and unrelated campaign manager posts with unchanged selections, localized share destinations and central removal after normal refresh. With an explicit empty selection, the donation and embed controls remained. A query parameter did not vary the cached form reliably. The existing frame version now includes the effective channels. Saving unrelated settings during partial and complete site restrictions preserves the original selection. See [frontend evidence](../../../docs/frontend-build.md).

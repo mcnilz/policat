@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict')
 
-module.exports = async ({ browser, session, create, job, report }, dashboard = false) => {
+module.exports = async (context, dashboard = false) => {
+  const { browser, session, create, job, report } = context
   const probe = step => job('retained', { step })
   await probe('setup')
   const admin = await session(browser)
@@ -45,8 +46,7 @@ module.exports = async ({ browser, session, create, job, report }, dashboard = f
   report('Internal contact works with support.')
   const next = 'https://support.example.test/help'
   await save(next)
-  const denied = await guest.request.post(path, { form: { 'store[support_url]': first }, maxRedirects: 0 })
-  assert(denied.status() >= 300 || (await denied.text()).includes('Login'))
+  await require('./denied-settings.cjs')(context, guest, [[path, { 'store[support_url]': first }]])
   await check(next)
   await save('')
   await check('')
