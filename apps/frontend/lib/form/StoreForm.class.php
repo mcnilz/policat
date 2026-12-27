@@ -40,7 +40,7 @@ class StoreForm extends BaseForm {
     }
 
     if (isset($meta['fields']['first_reminder_days'])) {
-      $days = array_keys($meta['fields']);
+      $days = array_values(DeletionNotices::DEADLINES);
       for ($i = 1; $i < count($days); ++$i) {
         $this->mergePostValidator(new sfValidatorSchemaCompare(
           $days[$i - 1], sfValidatorSchemaCompare::LESS_THAN, $days[$i],

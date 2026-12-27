@@ -120,6 +120,7 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
       }
 
       if (($message instanceof ParticipationMessage && !$message->eligible($pdo))
+          || ($message instanceof TicketNoticeMessage && !$message->isOpen($pdo))
           || !MailSuppression::filterRecipients($message)) {
         $pdo->prepare('DELETE FROM mail_message WHERE id = ? AND due_at IS NOT NULL')->execute([$id]);
         continue;

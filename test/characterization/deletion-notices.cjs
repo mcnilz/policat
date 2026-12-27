@@ -70,5 +70,15 @@ module.exports = async ({ browser, session, create, job, report }) => {
   }
   await flush('owner', [first, first, reminder, reminder])
   await flush('admin', [...history, escalation])
+  await createTicket(6, 40 * day)
+  await createTicket(7, 40 * day + 60)
+  await check(41 * day - 1, 1)
+  await check(41 * day, 3)
+  await check(41 * day + 59, 3)
+  await check(41 * day + 60, 4)
+  assert.equal(await job('delay-mail'), 4)
+  await state(41 * day + 61, { close: 6 })
+  await job('delay-mail', { release: true })
+  await flush('admin', [...history, escalation, first, summary, reminder])
   report('Default and custom cutoffs, early closure, escalation and redaction reconciled')
 }

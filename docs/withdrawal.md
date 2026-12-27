@@ -2,7 +2,7 @@
 
 Run `./characterize.ps1 -Scenario withdrawal` with the [functional test prerequisites](characterization.md). Allow up to 90 seconds per public counter refresh. The runner reports its Git revision. The scenario starts from an empty petition requiring verification. The fixture enables subscriber downloads and thank-you mail, sets the administrator as campaign data owner and configures both mail templates.
 
-Three supporters opt in through separate embedded forms and confirm using Mailpit messages. One uses the unsubscribe link from the thank-you message. A second uses the deletion link from the verification message. The third takes no further action. Two thank-you messages deliberately remain queued until both operations and their replays finish.
+Three supporters opt in through separate embedded forms and confirm using Mailpit messages. One uses the unsubscribe link from the thank-you message. A second uses the deletion link from the verification message. The third takes no further action. Two thank-you messages initially remain queued. Deletion cancels one during retry delay.
 
 ## Epic 6 link behavior
 
@@ -12,7 +12,7 @@ The [supporter link controls](security.md#supporter-links-in-epic-6) now apply. 
 
 Two concurrent protected requests and a replay for each purpose left two counted signings, six keywords, one current subscriber and one deletion ticket. The dashboard displayed only the deleted address as the identifier and instructed the owner to clean up external copies. The unrelated account could neither see the task in its feed nor close it. The owner closed it through the dashboard and the ticket row disappeared.
 
-The generic first notice uses the configured installation URL plus the dashboard path. Set the global mail sender and site URL before use. If no global sender is available the notice uses the widget sender, subject to normal mail policy. One ticket increased the queue from two to three and exactly one notice reached the intended owner in Mailpit, without the supporter name or address. This confirms acceptance for the new path. It does not isolate the historical transport failure. Scheduling additional notices and enforcing retention remain separate work.
+The generic first notice uses the configured installation URL plus the dashboard path. Set the global mail sender and site URL before use. If no global sender is available the notice uses the widget sender, subject to normal mail policy. The deletion replaced the pending thank-you message with an owner notification. Exactly one notice reached the intended owner in Mailpit, without the supporter name or address. This confirms acceptance for the new path. It does not isolate the historical transport failure. See [deletion task maintenance](#deletion-task-maintenance) for grouping and retention.
 
 The original file still returned both withdrawn addresses and the worker still delivered the deleted signing's queued thank-you message. These are release blockers.
 

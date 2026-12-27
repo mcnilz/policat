@@ -1,6 +1,14 @@
 <?php
 
 final class DeletionNotices {
+  public const ESCALATED = 3;
+  public const REDACTED = 4;
+  public const DEADLINES = [
+    1 => 'first_reminder_days',
+    2 => 'second_reminder_days',
+    self::ESCALATED => 'escalation_days',
+    self::REDACTED => 'redaction_days',
+  ];
   private const PREFIX = 'deletion.window.';
   private const SUMMARY = 'Deletion request summary';
   private const REMINDER = 'Deletion request reminder';
@@ -46,7 +54,7 @@ final class DeletionNotices {
     }
   }
 
-  private static function send($user, $widgetId, $subject) {
+  private static function send($user, $widgetId, $subject, $ticketId = null) {
     if (!$user || !$user->getIsActive() || !($recipient = $user->getSwiftEmail())) {
       return;
     }
@@ -62,7 +70,8 @@ final class DeletionNotices {
       $widget = Doctrine_Core::getTable('Widget')->find($widgetId);
       $from = $widget ? $widget->getFrom() : $user->getSwiftEmail();
     }
-    UtilMail::send('Ticket', 'User-' . $user->getId(), $from, $recipient, $subject, $body, null, null, [], null, [], true);
+    UtilMail::send('Ticket', 'User-' . $user->getId(), $from, $recipient, $subject, $body, null, null, [], null, [], true,
+      $ticketId ? new TicketNoticeMessage($ticketId) : null);
   }
 
   public static function run($limit) {
@@ -76,10 +85,10 @@ final class DeletionNotices {
 
     $cutoffs = [];
     $conditions = [];
-    foreach (StoreTable::$meta['deletion_deadlines']['fields'] as $key => $field) {
+    foreach (self::DEADLINES as $stage => $key) {
+      $field = StoreTable::$meta['deletion_deadlines']['fields'][$key];
       $setting = StoreTable::getInstance()->findByKey($key);
       $days = $setting ? $setting->getValue() : $field['default'];
-      $stage = count($cutoffs) + 1;
       $cutoffs[$stage] = gmdate('Y-m-d H:i:s', $now - 86400 * $days);
       $conditions[] = "(created_at <= ? AND COALESCE(JSON_EXTRACT(data_json, '$.stage'), 0) < $stage)";
     }
@@ -109,16 +118,16 @@ final class DeletionNotices {
         $stage = $step;
       }
     }
-    if ($stage >= 3 && $previous < 3) {
+    if ($stage >= self::ESCALATED && $previous < self::ESCALATED) {
       $admins = Doctrine_Core::getTable('sfGuardUser')->createQuery('u')
         ->where('u.is_active = 1 AND u.is_super_admin = 1')->execute();
       foreach ($admins as $admin) {
-        self::send($admin, $ticket['widget_id'], self::ESCALATION);
+        self::send($admin, $ticket['widget_id'], self::ESCALATION, $ticket['id']);
       }
-    } elseif ($stage < 3 && $ticket['to_id']) {
-      self::send(Doctrine_Core::getTable('sfGuardUser')->find($ticket['to_id']), $ticket['widget_id'], self::REMINDER);
+    } elseif ($stage < self::ESCALATED && $ticket['to_id']) {
+      self::send(Doctrine_Core::getTable('sfGuardUser')->find($ticket['to_id']), $ticket['widget_id'], self::REMINDER, $ticket['id']);
     }
     $con->exec('UPDATE ticket SET data_json = ?, text = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?',
-      [json_encode(['stage' => $stage]), $stage === 4 ? null : $ticket['text'], $ticket['id']]);
+      [json_encode(['stage' => $stage]), $stage === self::REDACTED ? null : $ticket['text'], $ticket['id']]);
   }
 }

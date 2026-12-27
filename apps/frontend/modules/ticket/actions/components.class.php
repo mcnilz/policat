@@ -68,9 +68,9 @@ class ticketComponents extends policatComponents {
     $template = TicketTable::$KIND_TEMPLATE[$ticket->getKind()];
     if ($ticket->getKind() == TicketTable::KIND_SIGNING_DELETED) {
       $stage = json_decode($ticket->getDataJson() ?? '{}', true)['stage'] ?? 0;
-      if ($stage === 4) {
+      if ($stage === DeletionNotices::REDACTED) {
         $template = 'Escalated deletion request. The address has been removed. External cleanup remains unresolved.';
-      } elseif ($stage === 3) {
+      } elseif ($stage === DeletionNotices::ESCALATED) {
         $template = 'Escalated deletion request. ' . $template;
       }
     }

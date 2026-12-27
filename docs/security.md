@@ -106,3 +106,14 @@ With the due index and atomic mail claims, all four workloads passed without HTT
 | Solo warm | 99/142 | 19/66 | 13.05/7.74/15.11 | 6.67/1.5/5.59 | 13.36 | 2584 | 0/32512 |
 | Mixed cold | 153/213 | 23/68 | 13/7.74/22.26 | 6.72/1.5/6.81 | 22.93 | 2694 | 0/61536 |
 | Mixed warm | 132/170 | 24/75 | 13.11/7.74/18.02 | 6.72/1.5/7.88 | 22.94 | 2691 | 0/61716 |
+
+### Mail cancellation and deletion notice measurements
+
+One cold page request returned HTTP 500, leaving 17 pending signings. A later warm confirmation returned HTTP 500, leaving one pending signing. No cause was established. A diagnostic harness edit briefly prevented startup due to invalid PowerShell syntax. After correction a complete series passed with zero HTTP errors, measured rollbacks or cache tag version advances. Both mixed runs overlapped 16 submissions and 18 confirmations with search and export. PHP peaks were 3696 and 2378 KiB. Doctrine metrics exclude direct PDO statements. Each queued participation message also checks its signing IDs and inserts one link per participation. Mail suppression and deletion notice maintenance run outside the timed HTTP flows.
+
+| Workload | Submit p50/p99 ms | Confirm p50/p99 ms | Submit reads/writes/ms SQL | Confirm reads/writes/ms SQL | CPU % | Used MiB | Disk in/out KiB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Solo cold | 114/139 | 26/64 | 13.05/7.74/18.33 | 6.61/1.5/6.9 | 13.77 | 2604 | 0/32252 |
+| Solo warm | 107/127 | 19/53 | 13/7.74/15.52 | 6.72/1.5/5.25 | 13.66 | 2617 | 0/33660 |
+| Mixed cold | 131/191 | 23/70 | 13.05/7.74/19.88 | 6.67/1.5/5.94 | 22.95 | 2724 | 0/58944 |
+| Mixed warm | 157/170 | 24/74 | 13.11/7.74/22.91 | 6.72/1.5/8.82 | 23.44 | 2711 | 0/59536 |
