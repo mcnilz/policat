@@ -118,11 +118,13 @@ use_helper('Number');
                         <tr>
                             <td><?php echo $incremental_download->getCreatedAt() ?></td>
                             <td><?php echo format_number($incremental_download->getCount()) ?></td>
-                            <td><a href="<?php
+                            <td><?php if ($incremental_download->getUserId() == $sf_user->getUserId()): ?>
+                                <a href="<?php
                                 echo url_for('data_petition_dl_inc', array(
                                     'id' => $petition->getId(), 'dl' => $incremental_download->getId()
                                 ))
-                                ?>" class="btn btn-primary btn-sm ajax_link post">Download</a></td>
+                                ?>" class="btn btn-primary btn-sm ajax_link post">Download</a>
+                            <?php endif ?></td>
                         </tr>
                       <?php endforeach ?>
                   </tbody>

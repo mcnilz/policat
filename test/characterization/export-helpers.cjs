@@ -158,14 +158,18 @@ async function checkDeniedFiles(job, pages, files) {
   const prepared = await job('access-state')
   for (const { actor, url, path } of files) {
     for (const other of actors.filter(other => other !== actor)) {
-      for (const target of [url, path].filter(Boolean)) {
-        const denied = await pages[other].request.post(target, { headers })
-        assert.equal(denied.status(), 403)
-        assert.deepEqual(await denied.json(), { status: 'fail' })
-      }
+      await checkDeniedFile(pages[other], { url, path })
     }
   }
   assert.deepEqual(await job('access-state'), prepared)
 }
 
-module.exports = { checkDeniedFiles, exportFixtures, eligible, download, checkExport, fullExports }
+async function checkDeniedFile(page, { url, path }) {
+  for (const target of [url, path].filter(Boolean)) {
+    const denied = await page.request.post(target, { headers })
+    assert.equal(denied.status(), 403)
+    assert.deepEqual(await denied.json(), { status: 'fail' })
+  }
+}
+
+module.exports = { checkDeniedFile, checkDeniedFiles, exportFixtures, eligible, download, checkExport, fullExports }

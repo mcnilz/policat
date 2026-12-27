@@ -20,7 +20,8 @@ class dataActions extends policatActions {
     if (!$petition) {
       return false;
     }
-    if (!$this->userIsAdmin() && $petition->getCampaign()->getStatus() == CampaignTable::STATUS_DELETED) {
+    if (!$this->userIsAdmin() && ($petition->getStatus() == Petition::STATUS_DELETED
+        || $petition->getCampaign()->getStatus() == CampaignTable::STATUS_DELETED)) {
       return false;
     }
     if (!$this->getGuardUser()->isPetitionMember($petition, true)) {
@@ -49,6 +50,9 @@ class dataActions extends policatActions {
 
   private function rightCampaign($campaign) {
     if (!$campaign) {
+      return false;
+    }
+    if (!$this->userIsAdmin() && $campaign->getStatus() == CampaignTable::STATUS_DELETED) {
       return false;
     }
     if (!$this->getGuardUser()->isCampaignAdmin($campaign)) {
@@ -348,8 +352,6 @@ class dataActions extends policatActions {
     if ($type !== 'petition') {
       $this->notFound('Not found.', true);
     }
-
-    $petition = $this->getPetition($request->getParameter('id'));
 
     $download = DownloadTable::getInstance()->createQuery('d')
       ->where('d.petition_id = ?', $request->getParameter('id'))

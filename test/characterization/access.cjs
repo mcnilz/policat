@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const { actors, ownership, login, cases } = require('./ownership.cjs')
-const { download, checkDeniedFiles, checkExport } = require('./export-helpers.cjs')
+const { download, checkDeniedFile, checkDeniedFiles, checkExport } = require('./export-helpers.cjs')
 
 const headers = { 'X-Requested-With': 'XMLHttpRequest' }
 
@@ -83,17 +83,23 @@ module.exports = async helpers => {
     }
   }
   await checkDeniedFiles(job, sessions, files)
+  const park = tests.find(test => test.actor === 'manager' && test.key === 'park' && !test.requested)
+  const increment = await download(sessions.manager, park, { incremental: true })
+  const history = '/action/data/download/' + park.id + '/' + increment.url.split('/').pop()
+  for (const actor of ['manager', 'member']) {
+    await sessions[actor].goto(park.path)
+    assert.equal(await sessions[actor].locator('a[href="' + history + '"]').count(), Number(actor === 'manager'))
+  }
+  assert.equal((await sessions.member.request.post(history, { headers })).status(), 403)
   await job('transfer-ownership', fixtures.ids)
   const transferred = await job('access-state')
   for (const { actor, subscriber, url, path } of files) {
     if (actor !== 'first' && !(actor === 'manager' && subscriber)) continue
-    for (const link of [url, path]) {
-      const result = await sessions[actor].request.post(link, { headers })
-      assert.equal(result.status(), 403)
-      assert.deepEqual(await result.json(), { status: 'fail' })
-    }
+    await checkDeniedFile(sessions[actor], { url, path })
   }
   assert.deepEqual(await job('access-state'), transferred)
+  await job('transfer-ownership', { ...fixtures.ids, removeAction: true })
+  await checkDeniedFile(sessions.manager, increment)
   report(files.length + ' files matched their scope and denied processing and retrieval by all other accounts')
 }
 
