@@ -6,7 +6,7 @@ const { mail, recipients } = require('./signing-helpers.cjs')
 module.exports = async ({ browser, session, job, report }) => {
   await job('accounts', { setup: true })
   const original = readFileSync('/run/admin','utf8')
-  const changed = 'A1' + randomUUID()
+  const changed = 'ResetCanary1' + randomUUID()
   const email = 'admin@example.test'
   const cookie = async page => (await page.context().cookies()).find(item => item.name === 'policat')
   const access = async page => {
@@ -79,8 +79,20 @@ module.exports = async ({ browser, session, job, report }) => {
   assert.equal((await job('accounts')).pending, 0)
   for (const page of [older, second]) assert(!await access(page))
   await login(original, false)
-  const active = await login(changed, true)
-  const other = await login(changed, true)
+  const obsolete = await requestReset()
+  const profile = await login(changed, true)
+  await profile.goto('/profile')
+  const update = await profile.locator('[name="profile[email_address]"]').evaluate(node => Object.fromEntries(new FormData(node.form)))
+  const current = 'ProfileCanary1' + randomUUID()
+  for (const field of ['first_name','last_name','organisation','street','city']) update['profile[' + field + ']'] = 'Example'
+  for (const field of ['mobile','phone','post_code']) update['profile[' + field + ']'] = '12345'
+  Object.assign(update, { 'profile[website]': 'https://example.test', 'profile[country]': 'DE',
+    'profile[language_id]': 'en', 'profile[password]': current, 'profile[password_again]': current })
+  await profile.request.post('/profile', { headers, form: update })
+  const active = await login(current, true)
+  await visitor.goto(obsolete)
+  assert.equal(await visitor.locator('#reset_form').count(), 0)
+  const other = await login(current, true)
   await job('accounts', { revoke: true })
   for (const page of [active, other]) assert(!await access(page))
   report('Reset expired, single-use change invalidated both sessions and revoked roles denied direct requests')

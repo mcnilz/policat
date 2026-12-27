@@ -70,7 +70,7 @@ The optional authenticated bounce webhook records a keyed digest of the normaliz
 
 - Review the supporter link controls above. Test invalid, expired, repeated and parallel requests with exactly one set of side effects. See [OWASP token guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
 - Restrict shared caching to demonstrated public responses. Test across hosts, cookies, locales, widgets, identities and methods. Explicitly bypass caches for private routes, errors containing private data, confirmations, changes, administration and exports. Supporter link responses now request private, no-store. Require no-store for sensitive responses and redact URL codes from logs, traces and referrers.
-- Review Guard, `myUser`, session renewal, password reset and the project's `sfGuardUser` crypt and fallback checks. Test campaign, action, target list and widget-owner permissions directly on lists, API, prepare, download and deletion. Check both subscriber and ordinary data. Default to denial outside the authorized scope.
+- Guard stores Argon2id and upgrades a verified project SHA-512 crypt hash during login. Unknown algorithms fail closed. No plugin fallback is used. Each authenticated request rechecks active status, email, password and effective permissions against the login session. HTTP-only SameSite Lax cookies require HTTPS detection at the gateway for Secure. A reset is valid for 24 hours, bound to the current password and email, and consumed once under the account lock. The accounts scenario checks independent sessions, profile changes, logout, replays, role removal and local service logs. Test campaign, action, target list and widget-owner permissions directly on lists, API, prepare, download and deletion. Check both subscriber and ordinary data. Default to denial outside the authorized scope.
 - Frontend enables CSRF through `frontendConfiguration` when configured. Widget settings disable global CSRF and escaping. Review each state change, template, HTML sanitizer, redirect, upload and parameterized query in context. Keep stress controllers isolated because signing returns a confirmation code in stress mode.
 - Generate local secrets, restrict credentials, disable real egress, minimize records and define retention by store. Non-silent reminder output reports completion without addresses. Use synthetic data, log only safe metrics and verify deletion across derived stores. A security and privacy review remains a release prerequisite.
 
@@ -117,3 +117,14 @@ One cold page request returned HTTP 500, leaving 17 pending signings. A later wa
 | Solo warm | 107/127 | 19/53 | 13/7.74/15.52 | 6.72/1.5/5.25 | 13.66 | 2617 | 0/33660 |
 | Mixed cold | 131/191 | 23/70 | 13.05/7.74/19.88 | 6.67/1.5/5.94 | 22.95 | 2724 | 0/58944 |
 | Mixed warm | 157/170 | 24/74 | 13.11/7.74/22.91 | 6.72/1.5/8.82 | 23.44 | 2711 | 0/59536 |
+
+### Export expiry measurements
+
+The first mixed warm run failed one confirmation with HTTP 500 and left one pending signing. The redacted trace located a file cache read failure at sfFileCache line 219. The default tagging cache now treats a vanished file as expired and still reports an unreadable file. After the change all four workloads passed without HTTP errors, measured rollbacks or cache tag version advances. Mixed cold and warm runs overlapped 17/18 submissions and 15/18 confirmations with both competitors. Peak PHP allocations were 3696/2378 KiB. Warm mixed submission p99 rose from 170 to 186 ms. Direct PDO work such as registering an export file and recording its exact signing IDs is outside Doctrine SQL metrics. These runs include session access rechecks for dashboard traffic.
+
+| Workload | Submit p50/p99 ms | Confirm p50/p99 ms | Submit reads/writes/ms SQL | Confirm reads/writes/ms SQL | CPU % | Used MiB | Disk in/out KiB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Solo cold | 114/139 | 23/72 | 13/7.74/16.83 | 6.56/1.5/6.42 | 15.22 | 2608 | 0/36768 |
+| Solo warm | 97/131 | 18/51 | 13.11/7.74/15.21 | 6.67/1.5/5.2 | 12.95 | 2623 | 0/28632 |
+| Mixed cold | 118/155 | 27/67 | 13/7.74/18.11 | 6.67/1.5/5.84 | 22.19 | 2701 | 0/60024 |
+| Mixed warm | 145/186 | 23/63 | 13/7.74/17.59 | 6.61/1.5/6.86 | 23.23 | 2652 | 0/55960 |

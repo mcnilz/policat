@@ -290,7 +290,7 @@ class accountActions extends policatActions {
           $code = bin2hex(random_bytes(32));
           $forgotPassword = new sfGuardForgotPassword();
           $forgotPassword->user_id = $form->user->id;
-          $forgotPassword->unique_key = hash('sha256', $code);
+          $forgotPassword->unique_key = sfGuardUserTable::getInstance()->resetDigest($form->user, $code);
           $forgotPassword->expires_at = gmdate('Y-m-d H:i:s', time() + 86400);
           $forgotPassword->save();
 
@@ -362,10 +362,7 @@ class accountActions extends policatActions {
           $con = Doctrine_Manager::connection();
           $con->beginTransaction();
           try {
-            $con->execute('SELECT id FROM sf_guard_user WHERE id = ? FOR UPDATE', [$user->getId()])->closeCursor();
-            $used = $con->exec('DELETE FROM sf_guard_forgot_password WHERE user_id = ? AND unique_key = ? AND expires_at > UTC_TIMESTAMP()',
-              [$user->getId(), hash('sha256', $code)]);
-            if (!$used) {
+            if (!sfGuardUserTable::getInstance()->consumeReset($user, $code)) {
               $con->rollback();
               return $this->notFound();
             }

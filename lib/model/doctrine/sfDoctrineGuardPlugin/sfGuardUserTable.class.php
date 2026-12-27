@@ -33,16 +33,29 @@ class sfGuardUserTable extends PluginsfGuardUserTable {
         ->fetchOne();
   }
 
+  private const LIVE_RESET = ' FROM sf_guard_forgot_password WHERE user_id = ? AND unique_key = ? AND expires_at > UTC_TIMESTAMP()';
+
+  public function resetDigest(sfGuardUser $user, $code) {
+    return hash('sha256', json_encode([$code, $user->getPassword(), $user->getEmailAddress()], JSON_THROW_ON_ERROR));
+  }
+
+  public function consumeReset(sfGuardUser $user, $code) {
+    $db = $this->getConnection();
+    $current = $db->fetchOne('SELECT id FROM sf_guard_user WHERE id = ? AND is_active = 1 AND password = ? AND email_address = ? FOR UPDATE',
+      [$user->getId(), $user->getPassword(), $user->getEmailAddress()]);
+    return $current && $db->exec('DELETE' . self::LIVE_RESET, [$user->getId(), $this->resetDigest($user, $code)]);
+  }
+
   public function getByPasswordForgottenCode($id, $code) {
     if (!is_string($code) || !preg_match('/^[a-f0-9]{64}$/D', $code)) {
       return null;
     }
-    $valid = $this->getConnection()->fetchOne(
-      'SELECT 1 FROM sf_guard_forgot_password WHERE user_id = ? AND unique_key = ? AND expires_at > UTC_TIMESTAMP()',
-      [$id, hash('sha256', $code)]
-    );
-    $user = $valid ? $this->find($id) : null;
-    return $user && $user->getIsActive() ? $user : null;
+    $user = $this->find($id);
+    if (!$user || !$user->getIsActive()) {
+      return null;
+    }
+    $valid = $this->getConnection()->fetchOne('SELECT 1' . self::LIVE_RESET, [$id, $this->resetDigest($user, $code)]);
+    return $valid ? $user : null;
   }
 
   /**

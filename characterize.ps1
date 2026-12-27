@@ -103,6 +103,13 @@ try {
             }
         }
     if ($LASTEXITCODE -or !$passed) { throw 'Scenario failed.' }
+    if ($Scenario -eq 'accounts') {
+        $stage = 'account redaction'
+        $exposed = Invoke-DockerCheck @compose logs --no-color |
+            Select-String -Pattern 'ResetCanary1|ProfileCanary1|/forgotten/[0-9]+/[a-f0-9]{64}',(Get-Content -Raw "$run/admin") |
+            Measure-Object
+        if ($exposed.Count) { throw 'Credential in local service diagnostics.' }
+    }
     if ($Scenario -in 'expiring-links','withdrawal','verification','fixed-delivery') {
         $stage = 'supporter link redaction'
         $exposed = Invoke-DockerCheck @compose logs --no-color |
