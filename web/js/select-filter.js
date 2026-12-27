@@ -1,6 +1,6 @@
 // Keep the native control responsible for selection, validation and submission.
 document.addEventListener('DOMContentLoaded', () => {
-  const selector = 'select:not(.plain-select, .select2, .select2sort, .select2-color)'
+  const selector = 'select:not(.plain-select)'
   const filters = new WeakMap()
 
   function enhance(select) {

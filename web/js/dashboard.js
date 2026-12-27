@@ -1,5 +1,72 @@
 /* global showdown */
 
+function editPledgeColumns(field) {
+	if (field.nextElementSibling?.classList.contains('column-picker')) return;
+	const labels = JSON.parse(field.dataset.tags);
+	const selected = field.value.split(',').filter(id => Object.hasOwn(labels, id));
+	const picker = document.createElement('div');
+	picker.className = 'column-picker';
+	const search = document.createElement('input');
+	search.type = 'search';
+	search.placeholder = 'Search target columns';
+	search.setAttribute('aria-label', search.placeholder);
+	search.className = 'form-control';
+	const choices = document.createElement('div');
+	const list = document.createElement('ol');
+	picker.append(search, choices, list);
+	field.after(picker);
+
+	function button(text, change) {
+		const control = document.createElement('button');
+		control.type = 'button';
+		control.className = 'btn btn-sm btn-secondary m-1';
+		control.textContent = text;
+		control.addEventListener('click', () => {
+			change();
+			field.value = selected.join(',');
+			field.dispatchEvent(new Event('change', { bubbles: true }));
+			search.value = '';
+			render();
+			search.focus();
+		});
+		return control;
+	}
+
+	function filter() {
+		choices.replaceChildren();
+		if (selected.length >= Number(field.dataset.limit)) return;
+		const query = search.value.trim().toLocaleLowerCase();
+		for (const [id, label] of Object.entries(labels)) {
+			if (!selected.includes(id) && label.toLocaleLowerCase().includes(query)) {
+				choices.append(button('Add ' + label, () => selected.push(id)));
+			}
+		}
+		if (!choices.childElementCount) choices.textContent = 'No matches';
+	}
+
+	function render() {
+		filter();
+		list.replaceChildren();
+		selected.forEach((id, index) => {
+			const row = document.createElement('li');
+			row.append(button('Remove ' + labels[id], () => selected.splice(index, 1)));
+			if (index) row.append(button('Move ' + labels[id] + ' up', () => {
+				selected.splice(index, 1);
+				selected.splice(index - 1, 0, id);
+			}));
+			list.append(row);
+		});
+	}
+	search.addEventListener('input', filter);
+	search.addEventListener('keydown', event => {
+		if (event.key === 'Enter' && !event.isComposing) {
+			event.preventDefault();
+			choices.firstElementChild?.click();
+		}
+	});
+	render();
+}
+
 function initRecaptcha(onLoad) {
 	var recaptchas = $('#recaptcha' + (onLoad ? '.captcha-onload' : ''));
 	if (recaptchas.length) {
@@ -145,40 +212,7 @@ var tryEdits = function (prefix) {
 	} catch (e) {
 	}
 
-	if ($.fn.select2 != undefined) {
-		try {
-			$(prefix + 'select.select2').select2();
-		} catch (e) {
-		}
-		try {
-			$(prefix + 'input.select2sort').each(function () {
-				var input = $(this);
-				var data = input.data('tags');
-				var tags = [];
-				var maximumSelectionSize = input.attr('data-maximumSelectionSize');
-				maximumSelectionSize = maximumSelectionSize ? parseInt(maximumSelectionSize) : 0;
-				for (var k in data) {
-					tags.push({id: k, text: data[k]});
-				}
-				input.select2({
-					data: tags,
-					multiple: true,
-					maximumSelectionSize: maximumSelectionSize
-				});
-
-				input.select2('container').find('ul.select2-choices').sortable({
-					containment: 'parent',
-					start: function () {
-						input.select2('onSortStart');
-					},
-					update: function () {
-						input.select2('onSortEnd');
-					}
-				});
-			});
-		} catch (e) {
-		}
-	}
+	$(prefix + 'input.pledge-columns').each(function () { editPledgeColumns(this); });
 
 	$(prefix + '.add_popover').each(function () {
 		var $this = $(this);
@@ -525,20 +559,6 @@ $(function ($) {
 	$('.modal_show').modal('show');
 	initRecaptcha(true);
 
-	$.fn.select2color = function () {
-		var format = function (state) {
-			var val = $(state.element).val();
-			return '<span class="pledge_color pledge_color_' + val + '"></span>' + state.text;
-		};
-		$(this).select2({
-			formatResult: format,
-			formatSelection: format,
-			escapeMarkup: function (m) {
-				return m;
-			},
-			minimumResultsForSearch: -1
-		});
-	};
 
 	$('body').on('click', '.download-prepare', function () {
 		var a = $(this);

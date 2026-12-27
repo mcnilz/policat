@@ -318,7 +318,6 @@ class d_actionActions extends policatActions {
     $this->form = $form;
     $this->includeSelectFilter();
     $this->includeJsColor();
-    $this->includeSelect2();
   }
 
   public function executeEditTarget(sfWebRequest $request) {

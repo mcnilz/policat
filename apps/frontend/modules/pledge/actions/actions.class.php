@@ -33,7 +33,6 @@ class pledgeActions extends policatActions {
 
     $this->pledge_items = $petition->getPledgeItems();
 
-    $this->includeSelect2();
   }
 
   public function executeNew(sfWebRequest $request) {
@@ -76,7 +75,6 @@ class pledgeActions extends policatActions {
             'route' => 'pledge_new',
             'route_params' => array('id' => $petition->getId())
         ))
-        ->select2color('#pledge_item_form_ select.select2-color')
         ->render();
   }
 
@@ -120,7 +118,6 @@ class pledgeActions extends policatActions {
             'route' => 'pledge_edit',
             'route_params' => array('id' => $pledge_item->getId())
         ))
-        ->select2color('#pledge_item_form_' . $pledge_item->getId() . ' select.select2-color')
         ->render();
   }
 

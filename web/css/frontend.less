@@ -96,44 +96,19 @@ ul.checkbox_list {
   padding: 0;
 }
 
-.form-control {
-  &.select2-container-multi {
-    .select2-choices  {
-      background: #fff;
 
-      .select2-search-choice {
-        background: #fff;
-        line-height: 20px;
-      }
+select.pledge-color {
+  background-image: url(../../images_static/pledge.spr.png);
+  background-repeat: no-repeat;
+  background-origin: content-box;
+  background-clip: content-box;
+  text-indent: 62px;
+  padding-left: 6px;
+  each(range(0, 9), {
+    &:has(option[value="@{value}"]:checked) {
+      background-position: left (0px - @value * 20);
     }
-  }
-
-  .select2-search-choice-close {
-    top: 6px;
-  }
-
-  &.select2-container {
-    width: 100% !important;
-
-    .select2-choice {
-      background: #fff;
-      height: 40px;
-      line-height: 40px;
-
-      .select2-arrow {
-        background: #fff;
-        border-left: none;
-
-        b {
-          background-position: 0 7px;
-        }
-      }
-    }
-  }
-
-  &.select2-dropdown-open.select2-drop-above .select2-choice {
-    background: #ddd;
-  }
+  });
 }
 
 label.checkbox.is-invalid {

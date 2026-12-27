@@ -1,0 +1,42 @@
+const assert = require('node:assert/strict')
+
+module.exports = async ({ browser, session, create, job, report }) => {
+  const page = await session(browser)
+  const { petition } = await create(page)
+  await job('wave-fixture', { petition, kind: 'pledge' })
+  await job('pledge-columns', { petition })
+  const open = async () => {
+    await page.goto('/action/edit/' + petition)
+    await page.getByText('Pledge Settings', { exact: true }).first().click()
+  }
+  await open()
+  report('Searching available pledge columns.')
+  const search = page.getByRole('searchbox', { name: 'Search target columns' })
+  await search.fill('absent')
+  await page.getByText('No matches', { exact: true }).waitFor()
+  await search.fill('dist')
+  await search.press('Enter')
+  const button = name => page.getByRole('button', { name, exact: true })
+  await button('Remove District').click()
+  await button('Add District').click()
+  await button('Add Country').click()
+  await button('Move Country up').click()
+  const selected = page.getByRole('button', { name: /^Remove (District|Country)$/ })
+  report('Before save ' + (await selected.allTextContents()).join(', '))
+  await page.locator('[name="edit_petition[pledge_sort_column]"]').selectOption('lastname')
+  report('Saving ordered columns.')
+  const [response] = await Promise.all([
+    page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/action/edit/' + petition)),
+    button('Save').click()
+  ])
+  assert.equal(response.status(), 200)
+  await page.waitForURL('**/action/' + petition)
+  await open()
+  report('Reopened pledge settings.')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await search.waitFor()
+  report('After save ' + (await selected.allTextContents()).join(', '))
+  assert.deepEqual(await selected.allTextContents(), ['Remove Country', 'Remove District'])
+  assert((await search.boundingBox()).width <= 390)
+  report('Column order persisted.')
+}

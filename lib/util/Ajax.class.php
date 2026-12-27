@@ -126,13 +126,7 @@ class Ajax {
     return $this->j0('empty', $selector);
   }
 
-  public function select2($selector, $options = array()) {
-    return $this->j('select2', $selector, $options);
-  }
 
-  public function select2color($selector, $options = array()) {
-    return $this->j('select2color', $selector, $options);
-  }
 
   protected $alert_selector = '.page-header';
   protected $alert_action = 'after';

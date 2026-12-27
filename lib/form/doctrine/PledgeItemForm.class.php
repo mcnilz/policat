@@ -38,7 +38,7 @@ class PledgeItemForm extends BasePledgeItemForm {
       $color = 'Color ' . $color;
     }
 
-    $this->setWidget('color', new sfWidgetFormChoice(array('choices' => $colors), array('class' => 'select2-color', 'style' => 'width:220px')));
+    $this->setWidget('color', new sfWidgetFormChoice(array('choices' => $colors), array('class' => 'plain-select form-control pledge-color', 'style' => 'width:220px')));
 
     $this->setValidator('color', new sfValidatorChoice(array('choices' => array_keys($colors))));
 

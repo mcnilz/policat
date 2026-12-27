@@ -70,3 +70,9 @@ Run localization and pledge-response through characterize.ps1. The first opens a
 Account, country, action, campaign, widget, dashboard, product, target and tax pages requested Chosen. Keep native controls and add a local substring filter for lists with at least ten options. Enter selects the first match, Escape clears the filter and the native empty option clears a selection. The translation status, new widget language and widget follow controls stay plain. Keep Select2 fields separate. Dynamic contact forms and dependent lists use DOM updates.
 
 Removing Chosen, its sprites and styles leaves 11 direct + 68 transitive, three browser archives and the compiler. Audit remains five moderate, two high and one critical. No replacement package. The localized workflow selects Deutsch by keyboard and reopens the saved translation. Native dropdowns intentionally replace the old styled dropdowns.
+
+## 08 · Ordered pledge columns
+
+The only sortable caller provides an authorized list of target column labels in the action form. No remote Select2 search caller was found. Keep the comma-separated field, two-column limit and existing server-side access checks. Search locally and use native buttons to add, move and remove values. Dynamic pledge item editors use a native color list with the existing sprite. No Select2 scripts, styles, images or sortable adapter remain.
+
+10 direct + 68 transitive plus three archives and the compiler. Audit dropped to four moderate, two high and one critical. The pledge-columns scenario searches synthetic metadata, checks no results and Enter, removes and reorders values and reopens the form at 390px. Initial checks exposed the required sort field, an early read before editor initialization and two failed image requests for empty pledge image names. Skip empty previews while preserving upload inputs.

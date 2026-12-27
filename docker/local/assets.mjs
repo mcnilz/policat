@@ -26,7 +26,6 @@ function bundle(name, ...sources) {
 bundle('policat_widget', 'node_modules/jscolor-picker/jscolor.js', 'web/js/policat_widget.js')
 bundle('policat_widget_outer', 'web/js/policat_widget_outer.js')
 bundle('signers', 'web/js/signers.js')
-bundle('select2', 'node_modules/select2/select2.js')
 bundle('jscolor', 'node_modules/jscolor-picker/jscolor.js')
 bundle('select-filter', 'web/js/select-filter.js')
 bundle('frontend', 'node_modules/jquery-elastic/jquery.elastic.source.js', 'web/js/dashboard.js')
@@ -64,7 +63,6 @@ function minify(name, ...paths) {
 }
 
 minify('bootstrap4.min', css + 'bootstrap4.css')
-minify('select2', 'node_modules/select2/select2.css', 'node_modules/select2/select2-bootstrap.css')
 minify('jquery.highlighttextarea', 'node_modules/jquery-highlightTextarea/jquery.highlighttextarea.css')
 
 for (const [source, target] of Object.entries({
@@ -76,9 +74,6 @@ for (const [source, target] of Object.entries({
   'showdown/dist/showdown.min.js': 'showdown.js'
 })) copyFileSync('node_modules/' + source, js + target)
 
-for (const path of globSync('node_modules/select2/*.{png,gif}')) {
-  copyFileSync(path, css + basename(path))
-}
 const editor = 'node_modules/markItUp!/markitup/'
 for (const path of globSync('**/*.{js,html,css,png}', { cwd: editor })) {
   const target = (/\.(css|png)$/.test(path) ? css : js) + 'markitup/' + path

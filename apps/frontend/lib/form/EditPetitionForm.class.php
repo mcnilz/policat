@@ -248,6 +248,7 @@ class EditPetitionForm extends PetitionFieldsForm {
 
         $this->setWidget('pledge_header_visual', new WidgetFormInputFileEditableBootstrap4(array(
             'file_src' => '/images/pledge_header_visual/' . $this->getObject()->getPledgeHeaderVisual(),
+            'edit_mode' => (bool) $this->getObject()->getPledgeHeaderVisual(),
             'is_image' => true,
             'with_delete' => false,
             'template' => '<div>%file%<br />%input%<br />%delete% %delete_label%</div>',
@@ -261,6 +262,7 @@ class EditPetitionForm extends PetitionFieldsForm {
         )));
         $this->setWidget('pledge_key_visual', new WidgetFormInputFileEditableBootstrap4(array(
             'file_src' => '/images/pledge_key_visual/' . $this->getObject()->getPledgeKeyVisual(),
+            'edit_mode' => (bool) $this->getObject()->getPledgeKeyVisual(),
             'is_image' => true,
             'with_delete' => false,
             'template' => '<div>%file%<br />%input%<br />%delete% %delete_label%</div>',
@@ -284,14 +286,14 @@ class EditPetitionForm extends PetitionFieldsForm {
 
         $info_columns = $this->getObject()->getMailingListId() ? $this->getObject()->getMailingList()->getPledgeColumns() : array('country' => 'Country');
         $this->setWidget('pledge_info_columns_comma', new sfWidgetFormInput(array(
-            'type' => 'hidden',
             'default' => $this->getObject()->getPledgeInfoColumnsComma(array_keys($info_columns)),
             'label' => 'Target data displayed in widget'
           ), array(
-            'class' => 'plain-select select2sort',
+            'class' => 'pledge-columns',
+            'hidden' => 'hidden',
             'data-tags' => json_encode($info_columns),
             'style' => 'width:220px',
-            'data-maximumSelectionSize' => 2
+            'data-limit' => 2
         )));
         $this->setValidator('pledge_info_columns_comma', new sfValidatorString(array('required' => false
         )));
