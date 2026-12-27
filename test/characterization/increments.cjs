@@ -22,7 +22,7 @@ module.exports = async function increments(helpers, diagnostic = false) {
   const tests = [...cases(fixtures)].filter(t => t.actor === 'manager' && t.key === 'park')
   const code = randomUUID()
   const target = fixtures.widgets.fern
-  const id = await job('referral', { code, email: target.email, action: fixtures.ids.actions.park })
+  const id = await job('referral', { code, email: target.email })
   const histories = []
   for (const test of tests) {
     const label = test.subscriber ? 'Subscribers' : 'Participants'
@@ -34,7 +34,7 @@ module.exports = async function increments(helpers, diagnostic = false) {
     assert.equal(file.error, undefined)
     report(label + ' initial file')
     const rows = checkExport(file.body, fixtures, test.subscriber, expected)
-    assert(rows.every(row => row['thank you page shown'] === 'no'))
+    assert(rows.every(row => !Object.hasOwn(row, 'thank you page shown')))
     const counts = [rows.length]
     await checkHistory(page, test, 0, counts)
     report(label + ' matched ' + rows.length + ' rows, second increment empty')
@@ -71,25 +71,14 @@ module.exports = async function increments(helpers, diagnostic = false) {
   report('Checking referral display after completed mail export')
   const before = await job('referral', { id })
   assert.equal(before.target, 'done')
+  assert.equal(before.shown, false)
   const response = await page.request.post('/ref_shown', { form: { id, code } })
   assert.deepEqual(await response.json(), { status: 'ok' })
-  assert.deepEqual(await job('referral', { id }), { ...before, target: 'pending' })
+  assert.deepEqual(await job('referral', { id }), { ...before, shown: true, target: 'pending' })
   for (const { test, label, counts } of histories) {
-    const offered = await checkHistory(page, test, null, counts)
+    const offered = await checkHistory(page, test, 0, counts)
     report(label + ' available after referral update=' + offered)
-    if (offered) {
-      assert.equal(offered, 1)
-      const update = await download(page, test, { incremental: true })
-      const changed = eligible(fixtures, test).filter(row => row.name === target.name)
-      const [row] = checkExport(update.body, fixtures, test.subscriber, changed)
-      assert.equal(row['thank you page shown'], 'yes')
-      await checkHistory(page, test, 0, [...counts, 1])
-    }
     const full = await download(page, test)
-    const rows = checkExport(full.body, fixtures, test.subscriber, eligible(fixtures, test))
-    for (const row of rows) {
-      assert.equal(row['thank you page shown'], row.fullname === target.name ? 'yes' : 'no')
-    }
-    report(label + ' matched the referral change in the full CSV')
+    checkExport(full.body, fixtures, test.subscriber, eligible(fixtures, test))
   }
 }
