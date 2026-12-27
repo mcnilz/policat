@@ -150,26 +150,6 @@ class Widget extends BaseWidget {
     return ($hash_key_expected == $hash_key_got);
   }
 
-  public function getFinalPaypalEmail() {
-    $email = $this->getPaypalEmail();
-    if (is_string($email) && strpos($email, '@') && strlen($email) > 5) {
-      return $email;
-    }
-    if (empty($email)) { // not == 'ignore'
-      $email = $this->getPetition()->getPaypalEmail();
-
-      if (is_string($email) && strpos($email, '@') && strlen($email) > 5) {
-        return $email;
-      }
-    }
-
-    if ($email === 'ignore') {
-      return false;
-    }
-
-    return null;
-  }
-
   public function getIdentString() {
     return $this->getId() . ' ' . $this->getTitle() . ' (' . $this->getEmail() . ')';
   }
@@ -190,26 +170,11 @@ class Widget extends BaseWidget {
     return PetitionSigningTable::getInstance()->countPendingByWidget($this);
   }
 
-  public function findLandingUrl($petition = null, $try2nd) {
-    if ($try2nd) {
-      $landing_url = $this->getLanding2Url();
-
-      if ($landing_url) {
-        return $landing_url;
-      }
-    }
-
+  public function findLandingUrl($petition = null) {
     $landing_url = $this->getLandingUrl();
 
     if ($landing_url) {
       return $landing_url;
-    }
-
-    if ($try2nd) {
-      $landing_url_text = $this->getPetitionText()->getLanding2Url();
-      if ($landing_url_text) {
-        return $landing_url_text;
-      }
     }
 
     $landing_url_text = $this->getPetitionText()->getLandingUrl();
@@ -279,20 +244,6 @@ class Widget extends BaseWidget {
     }
 
     return $landing_url;
-  }
-
-  public function getInheritLanding2Url() {
-    $landing_url2 = trim($this->getLanding2Url());
-
-    if (!$landing_url2 && $this->getParentId()) {
-      $landing_url2 = trim($this->getParent()->getLanding2Url());
-    }
-
-    if (!$landing_url2 && $this->getPetitionTextId()) {
-      $landing_url2 = trim($this->getPetitionText()->getLanding2Url());
-    }
-
-    return $landing_url2;
   }
 
   public function getRequireBilling() {

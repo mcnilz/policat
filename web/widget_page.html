@@ -9,9 +9,6 @@
 			window.addEventListener('message', function(event) {
 			var split;
 				if (typeof event.data === 'string') {
-					if (event.data.indexOf('@speakout:sign@') === 0) {
-						console.log('message for openECI', JSON.parse(event.data.substr(15)));
-					}
 					if (event.data.indexOf('policat_signed;') === 0) {
 						console.log('policat_signed', JSON.parse(event.data.substr(15)));
 					}

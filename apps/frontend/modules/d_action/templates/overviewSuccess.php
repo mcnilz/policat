@@ -42,19 +42,6 @@
           <th>Mails pending</th>
         </tr>
         <?php endif ?>
-        <?php if ($petition->getKind() == Petition::KIND_OPENECI): ?>
-        <tr>
-          <td class="text-right"><?php echo format_number($petition->getOpeneciCounterTotal()) ?></td>
-          <th>Total count OpenECI</th>
-        </tr>
-        <?php foreach ($petition->getOpeneciCounterCountriesData() as $iso => $total): ?>
-        <tr>
-          <td></td>
-          <th><?php echo format_country($iso, 'en') ?></th>
-          <td><?php echo format_number($total) ?></td>
-        </tr>
-        <?php endforeach ?>
-        <?php endif ?>
         <tr>
           <td class="text-right"><?php echo format_number($petition->countSignings(60)) ?></td>
           <th>Signings via widgets</th>

@@ -34,10 +34,6 @@ class EditWidgetForm extends WidgetForm {
     $petition = $this->getObject()->getPetition();
     $petition_text = $this->getObject()->getPetitionText();
 
-    if (isset($this['paypal_email'])) {
-      $this->getWidgetSchema()->setLabel('paypal_email', 'Include donation form');
-    }
-
     if ($this->isNew()) {
       $this->setWidget('id', new sfWidgetFormInput(array(), array('size' => 4)));
       $this->setValidator('id', new ValidatorFreeId(array('required' => false, ValidatorFreeId::OPTION_MODEL => $this->getModelName())));
@@ -209,19 +205,6 @@ class EditWidgetForm extends WidgetForm {
         'data-content' => 'Enter URL of external landing page, including \'http://\'. Leave empty for standard landing page',
     )));
     $this->setValidator('landing_url', new ValidatorUrl(array('required' => false, 'trim' => true)));
-
-    if ($petition->getKind() == Petition::KIND_OPENECI) {
-        $this->setWidget('landing2_url', new sfWidgetFormInput(array(
-          'label' => 'Alternative opt-in landing page, if OpenECI form was not submitted',
-          'default' => $this->getObject()->getInheritLanding2Url()
-        ), array(
-            'size' => 90,
-            'class' => 'add_popover large',
-            'data-content' => 'Provide an alternative landing page, containing the ECI form and a prompt to "support the ECI, if you haven\'t done yet"',
-            'placeholder' =>'https://www.example.com/-language-/thank-you'
-        )));
-        $this->setValidator('landing2_url', new ValidatorUrl(array('required' => false, 'trim' => true)));
-    }
 
     $this->removeWidgetIndividualiseFields();
 

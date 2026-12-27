@@ -61,9 +61,6 @@ class widgetActions extends policatActions
     $this->addContentTags($this->widget->getPetition());
     $this->addContentTags($this->widget->getPetitionText());
 
-    $donations_paypal_strore = StoreTable::getInstance()->findByKeyCached(StoreTable::DONATIONS_PAYPAL);
-    if ($donations_paypal_strore)
-      $this->addContentTags ($donations_paypal_strore);
   }
 
   public function executeSign(sfWebRequest $request)
@@ -105,12 +102,6 @@ class widgetActions extends policatActions
     }
     $this->donate_direct = $this->donate_url && !$this->donate_text;
 
-    $paypal_email = $this->widget->getFinalPaypalEmail();
-    $this->paypal_email  = StoreTable::value(StoreTable::DONATIONS_PAYPAL) && !$this->donate_url ? $paypal_email: '';
-    if ($paypal_email === false) { // disable donate
-      $this->donate_url = null;
-    }
-    $this->paypal_ref    = sprintf("%s%s%s", $this->petition['id'], $this->petition_text['language_id'], $this->widget['id']);
     $this->read_more_url = $this->widget['read_more_url'] ? : ($this->petition_text['read_more_url'] ? : $this->petition['read_more_url']);
 
     $this->require_billing = $this->widget->getRequireBilling();
@@ -193,11 +184,6 @@ class widgetActions extends policatActions
           if (sfConfig::get('sf_environment') === 'stress') // ONLY FOR STRESS TEST !!!
             $extra['code'] = $this->form->getObject()->getId() . '-' . $this->form->getObject()->getValidationData();
 
-          if ($this->form->getRefCode()) {
-            $extra['ref_id'] = $this->form->getObject()->getId();
-            $extra['ref_code'] = $this->form->getRefCode();
-          }
-
           $search_table = PetitionSigningSearchTable::getInstance();
           $search_table->savePetitionSigning($sign, false);
 
@@ -262,12 +248,6 @@ class widgetActions extends policatActions
       $this->last_signings = null;
     }
 
-    $this->openECI = false;
-    if ($this->petition->getKind() == Petition::KIND_OPENECI) {
-        if ($this->petition->getOpeneciUrl() && $this->petition->getOpeneciChannel()) {
-            $this->openECI = true;
-        }
-    }
   }
 
   public function executeSignHp(sfWebRequest $request) {
@@ -313,11 +293,6 @@ class widgetActions extends policatActions
 
           if ((hash_equals($code, $petition_signing->getValidationData()) && !$petition->isGeoKind()) || $wave)
           {
-            $ref_code = 0;
-            if (($petition->getKind() == Petition::KIND_OPENECI) && !$petition_signing->getRefShown()) {
-              $ref_code = $petition_signing->addRefCode(1);
-            }
-
             if ($petition_signing->getStatus() == PetitionSigning::STATUS_PENDING
               || ($wave && $wave->getStatus() == PetitionSigning::STATUS_PENDING)
               || ($petition_signing->getStatus() == PetitionSigning::STATUS_COUNTED && $petition_signing->getVerified() == PetitionSigning::VERIFIED_NO))
@@ -371,23 +346,18 @@ class widgetActions extends policatActions
 
               UtilThankYouEmail::send($petition_signing);
               $petition_signing->save();
-            } else {
-              if ($ref_code) {
-                $petition_signing->save();
-              }
             }
 
             $this->ref      = $petition_signing->getField(Petition::FIELD_REF);
             $this->wid      = $petition_signing->getWidgetId();
             $this->id       = $petition_signing->getId();
-            $this->ref_code = $ref_code;
 
             $response = $this->getResponse();
             if ($response instanceof sfWebResponse) {
               $response->setHttpHeader('cache-control', 'private, must-revalidate, max-age=60');
             }
 
-            $this->landing_url = $widget->findLandingUrl($petition, !!$this->ref_code);
+            $this->landing_url = $widget->findLandingUrl($petition);
             if ($this->landing_url) {
               $this->setLayout(false);
               $this->setTemplate('landing');
@@ -421,11 +391,7 @@ class widgetActions extends policatActions
       $this->count_translation = '# emails sent';
       $this->target = $this->count . '-' . Petition::calcTarget($this->count, $petition->getTargetNumEmailCounter());
     } else {
-      if ($petition->getKind() == Petition::KIND_OPENECI && $petition->getOpeneciCounterOverride()) {
-        $this->count = (int) $petition->getOpeneciCounterTotal();
-      } else {
         $this->count = $petition->getCount(60);
-      }
       $this->count_translation = '# Participants';
       $this->target = $this->count . '-' . Petition::calcTarget($this->count, $petition->getTargetNum());
     }

@@ -28,13 +28,13 @@ class EditPetitionForm extends PetitionFieldsForm {
 
     unset($this['created_at'], $this['updated_at'], $this['campaign_id'], $this['object_version'], $this['email_targets']);
     unset($this['addnote'], $this['mailing_list_id'], $this['editable'], $this['auto_greeting'], $this['key_visual'], $this['kind']);
-    unset($this['language_id'], $this['paypal_email']);
+    unset($this['language_id']);
     unset($this['pledge_header_visual'], $this['pledge_key_visual']);
     unset($this['pledge_background_color'], $this['pledge_color'], $this['pledge_head_color'], $this['pledge_font']);
     unset($this['pledge_info_columns'], $this['pledge_with_comments'], $this['activity_at'], $this['deleted_pendings'], $this['deleted_hard_bounces'], $this['deleted_bounces_manually']);
     unset($this['label_mode'], $this['follow_petition_id'], $this['addnum'], $this['target_num'], $this['keywords_subst'], $this['addnum_email_counter'], $this['target_num_email_counter']);
     unset($this['digest_enabled'], $this['pledge_sort_column'], $this['mailexport'], $this['mailexport_enabled']);
-    unset($this['openeci_counter_total'], $this['openeci_counter_countries'], $this['privacy_policy_by_widget_data_owner']);
+    unset($this['privacy_policy_by_widget_data_owner']);
 
     $this->configure_fields();
 
@@ -94,17 +94,6 @@ class EditPetitionForm extends PetitionFieldsForm {
       ), array(
     )));
     $this->setValidator('show_target', new sfValidatorChoice(array('choices' => array(0, 1), 'required' => true)));
-
-    if (StoreTable::value(StoreTable::DONATIONS_PAYPAL)) {
-      $this->setWidget('paypal_email', new sfWidgetFormInput(array(
-          'label' => 'Paypal account for donations'
-        ), array(
-          'size' => 90,
-          'class' => 'add_popover',
-          'data-content' => 'Add your Paypal ID or Paypal e-mail to ask your activists to support your campaign. A "Donate" link will appear underneath your e-action. If people click it, they are asked to donate a free amount of money via Paypal transaction or credit card payment powered by Paypal. You may leave this field free.'
-      )));
-      $this->setValidator('paypal_email', new ValidatorEmail(array('required' => false, 'max_length' => 80)));
-    }
 
     $this->setWidget('from_name', new sfWidgetFormInput(array(), array(
         'size' => 90,
@@ -179,29 +168,7 @@ class EditPetitionForm extends PetitionFieldsForm {
         '"Lucida Console", Monaco, monospace', '"Lucida Sans Unicode", Verdana, Arial'
     );
 
-    if ($this->getObject()->getKind() == Petition::KIND_OPENECI) {
-        $this->setWidget('openeci_url', new sfWidgetFormInput(array('label' => 'URL'), array(
-            'size' => 90,
-            // 'class' => 'add_popover large',
-            // 'data-content' => '',
-        )));
-        $this->setValidator('openeci_url', new ValidatorUrl(array('required' => false)));
-        $this->setWidget('openeci_channel', new sfWidgetFormInput(array('label' => 'Channel'), array(
-            'size' => 90,
-            // 'class' => 'add_popover large',
-            // 'data-content' => '',
-        )));
-        $this->setWidget('openeci_counter_override', new sfWidgetFormChoice(array(
-          'choices' => array(0 => 'no', 1 => 'yes'),
-          'label' => 'Override total counter with data from openECI'
-        ), array(
-        )));
-        $this->setValidator('openeci_counter_override', new sfValidatorChoice(array('choices' => array(0, 1), 'required' => true)));
-    } else {
-      unset($this['openeci_url'], $this['openeci_channel'], $this['openeci_counter_override']);
-    }
-
-    if ($this->getObject()->getKind() == Petition::KIND_PETITION || $this->getObject()->getKind() == Petition::KIND_OPENECI) {
+    if ($this->getObject()->getKind() == Petition::KIND_PETITION) {
       $this->setWidget('validation_required', new sfWidgetFormChoice(array(
           'choices' => array(Petition::VALIDATION_REQUIRED_YES => 'Yes. Email verification required to count signing.', Petition::VALIDATION_REQUIRED_NO => 'Yes. Email verification not required to count signing.', Petition::VALIDATION_REQUIRED_YES_IF_SUBSCRIBE => 'Only to opt-ins. Email verification required to access opted-in email addresses.'),
           'label' => 'Send confirmation (opt-in) email to verify email address'
@@ -375,7 +342,7 @@ class EditPetitionForm extends PetitionFieldsForm {
     $this->setWidget('style_form_title_color', new sfWidgetFormInput(array('label' => 'Headings'), array('class' => 'jscolor {hash:true}')));
     $this->setValidator('style_form_title_color', new ValidatorCssColor(array('min_length' => 7, 'max_length' => 7)));
 
-    if (in_array($this->getObject()->getKind(), [Petition::KIND_PETITION, Petition::KIND_OPENECI])) {
+    if ($this->getObject()->getKind() == Petition::KIND_PETITION) {
       $this->setWidget('label_mode', new sfWidgetFormChoice(array('choices' => PetitionTable::$LABEL_MODE, 'label' => 'Petition labelling')));
       $this->setValidator('label_mode', new sfValidatorChoice(array('choices' => array_keys(PetitionTable::$LABEL_MODE))));
     }
@@ -383,7 +350,7 @@ class EditPetitionForm extends PetitionFieldsForm {
     $this->setWidget('donate_url', new sfWidgetFormInput(array('label' => 'Alternatively: link to donate page'), array(
         'size' => 90,
         'class' => 'add_popover large',
-        'data-content' => 'Enter the link (URL) to our donation page (starting with "https://" or "http://"). This will override a donation-via-Paypal setting. You can specify/add language-specific URLs and add optional texts in the translations of the action.',
+        'data-content' => 'Enter the link (URL) to our donation page (starting with "https://" or "http://"). You can specify/add language-specific URLs and add optional texts in the translations of the action.',
         'placeholder' => 'https://www.example.com/donate',
     )));
     $this->setValidator('donate_url', new ValidatorUrl(array('required' => false)));

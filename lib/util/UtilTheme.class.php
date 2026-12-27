@@ -35,7 +35,6 @@ class UtilTheme {
   );
 
   public static $DISABLE_KIND = array(
-      Petition::KIND_OPENECI => array(null, 3, 4, 6)
   );
 
   public static function themesByKind($kind) {

@@ -98,12 +98,8 @@ class NewPetitionForm extends PetitionFieldsForm {
       unset($values['new_campaign']);
     }
 
-    if ($values['kind'] == Petition::KIND_PETITION || $values['kind'] == Petition::KIND_OPENECI) {
+    if ($values['kind'] == Petition::KIND_PETITION) {
       $values['validation_required'] = Petition::VALIDATION_REQUIRED_NO;
-    }
-
-    if ($values['kind'] == Petition::KIND_OPENECI) {
-      $values['label_mode'] = PetitionTable::LABEL_MODE_ECI;
     }
 
     return parent::processValues($values);

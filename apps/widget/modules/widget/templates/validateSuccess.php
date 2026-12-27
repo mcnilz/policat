@@ -9,7 +9,6 @@ body {
   var policat_width = 'auto';
   var policat_name = <?php echo json_encode($name) ?>;
   var policat_sign_id = <?php echo json_encode($id) ?>;
-  var policat_ref_code = <?php echo json_encode($ref_code) ?>;
 </script>
 <p class="iframe-center">
   <br />

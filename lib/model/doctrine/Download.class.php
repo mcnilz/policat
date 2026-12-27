@@ -131,7 +131,6 @@ class Download extends BaseDownload {
     $filename = $this->getFilepath();
     $subscribers = (bool) $this->getSubscriber();
     $petition = $this->getPetitionId() ? $this->getPetition() : null;
-    $show_referral = $petition && $petition->getKind() == Petition::KIND_OPENECI;
     $out = fopen($filename, 'a+');
     $formfields = $petition ? $petition->getFormfields() : array_keys(Petition::$FIELD_SHOW);
     $exclude = self::$EXCLUDE[$subscribers];
@@ -150,10 +149,6 @@ class Download extends BaseDownload {
       $used_fields['bounce_hard'] = count($used_fields);
       $used_fields['bounce_error'] = count($used_fields);
       $used_fields['bounce_related_to'] = count($used_fields);
-    }
-
-    if ($show_referral) {
-      $used_fields['thank you page shown'] = count($used_fields);
     }
 
     ini_set('max_execution_time', 600);
@@ -178,9 +173,6 @@ class Download extends BaseDownload {
         $cell[$used_fields['bounce_related_to']] = $petition_signing['bounce_error'];
       }
 
-      if ($show_referral) {
-        $cell[$used_fields['thank you page shown']] = $petition_signing['ref_shown'] ? 'yes' : 'no';
-      }
 
       foreach ($formfields as $formfield) {
         if (!in_array($formfield, $exclude)) {
