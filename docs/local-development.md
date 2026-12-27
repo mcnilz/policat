@@ -52,6 +52,12 @@ MySQL 8.4.13 used utf8mb4 and utf8mb4_0900_ai_ci as database defaults. Generated
 
 Strict SQL required a language-only projection for top languages, distinct language choices and removal of an unused activity sort from the widget user ID set. User records are loaded separately. New widgets inherit the translation subject through an empty override. No performance comparison is implied.
 
+To check the Epic 4 fingerprint on the same MySQL 8.4.13 build and SQL modes, run the following command. The fingerprint includes the server version, SQL modes, database defaults, columns, key mappings and rules, indexes, table collations, languages, permission names and administrator flags. The check verifies the version row and role assignments separately. A server update can change this fingerprint without a schema change.
+
+```powershell
+./docker/local/check-database.ps1 -ExpectedFingerprint ADEBB265DC7F6CB4D506FE36D382F29EB94D21BDFC91F5C97A1BCC0736C670B8
+```
+
 ### Adding the next migration
 
 The clean installation builds SQL from tracked Doctrine models and loads the role, language and version fixtures. It never replays migrations. The old chain is available at `ccc3839:lib/migration/doctrine`. Version 0 deliberately has no migration class. The next change is Version1.
@@ -59,7 +65,7 @@ The clean installation builds SQL from tracked Doctrine models and loads the rol
 1. Start an isolated instance of the previous revision and initialize it once. Keep a local dump. Change `config/doctrine/schema.yml` in a disposable checkout. Rebuild the PHP image with `./dev.ps1 start` so it contains the new schema and the previous models.
 2. Run `docker compose exec -T php sh -ec 'cp -R /app /tmp/next && cd /tmp/next && php symfony cc && php symfony doctrine:generate-migrations-diff --application=frontend --env=prod && php symfony doctrine:build --all-classes --sql'` once in a fresh container. Use `docker compose cp php:/tmp/next/lib/migration/doctrine/. lib/migration/doctrine/` to retrieve the migration. Copy the reviewed migration, affected generated classes and `data/sql/schema.sql` back to the checkout. The development image copies source at build time.
 3. Review both schema and data effects. Name the first file `lib/migration/doctrine/<timestamp>_version1.php` with class `Version1`. MySQL commits DDL implicitly. The [disposable example](../docker/local/1000000000_version1.php) resumes the PDO transaction in postUp before updating data. Always keep an independent backup for restoration.
-4. Rebuild the image, preserve the previous test database and run `docker compose exec -T php php symfony doctrine:migrate --application=frontend --env=prod`. Verify version and contents and repeat for a no-op. Update `data/fixtures/fixtures.yml`, initializer and characterization messages, expected database checks and the disposable probe to the next unused version. Compare a fresh install to the migrated instance, test restoration and repeat the functional suite.
+4. Rebuild the image, preserve the previous test database and run `docker compose exec -T php php symfony doctrine:migrate --application=frontend --env=prod`. Verify version and contents and repeat for a no-op. Update `data/fixtures/fixtures.yml`, expected database checks and the disposable probe to the next unused version. Compare a fresh install to the migrated instance, test restoration and repeat the functional suite.
 
 ## Asset baseline
 

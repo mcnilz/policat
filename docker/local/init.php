@@ -36,4 +36,5 @@ foreach (Doctrine_Core::getTable('sfGuardPermission')->findAll() as $permission)
     $user->link('Permissions', [$permission->getId()]);
 }
 $user->save();
-echo "Initialized schema 0 and local administrator.\n";
+$version = $db->query('SELECT version FROM migration_version')->fetchColumn();
+echo "Initialized schema $version and local administrator.\n";

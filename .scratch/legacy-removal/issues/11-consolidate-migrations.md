@@ -13,3 +13,17 @@
 - [ ] Repeat smoke, browser, statistics and functional checks on the final baseline. Document the next migration workflow and record evidence before closing the epic.
 
 See the [Epic 4 scope and safeguards](../spec.md#scope-and-safeguards).
+
+## Inventory
+
+The last pre-consolidation commit `ccc3839` contains 250 files numbered 1 through 250 under `lib/migration/doctrine`. The current initializer creates the complete schema from the generated models and loads three fixtures. No historical migration class is referenced by the applications, task configuration or installer.
+
+| Historical effect | Fresh installation |
+| --- | --- |
+| Table, column, relation, collation and index changes, including raw DDL in 40, 61 and 126 and the keyword index in 250 | Retained definitions in `config/doctrine/schema.yml`, regenerated classes and `data/sql/schema.sql`, checked against the installed metadata from ticket 10 |
+| Subscription, wave and verification backfills in 34, 79 and 154 | No existing signings or waves |
+| Activity, style, title, theme and message changes in 96, 97, 166, 174, 178, 196 and 197 | No existing actions, widgets or translations |
+| Signing language, action text, campaign and publication state in 224 and 226 | No existing signing rows |
+| Required initial records | `001_roles.yml` supplies system, admin and user permissions plus the admin group. `002_language.yml` supplies 20 languages. `fixtures.yml` sets version 0. The isolated initializer creates an active administrator with all three permissions. |
+
+The old chain did not supply additional required seed records. The version row changes from 250 to 0 so Doctrine can number the next migration 1. Only the disposable container receives the example migration.

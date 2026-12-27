@@ -1,4 +1,5 @@
 #requires -Version 7.0
+param([string]$ExpectedFingerprint)
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path "$PSScriptRoot/../.."
 function Invoke-Disposable {
@@ -8,6 +9,12 @@ function Invoke-Disposable {
 function Invoke-Query([string]$sql) {
     $sql | docker compose -f "$root/docker-compose.yml" -p $project exec -T mysql sh -ec 'MYSQL_PWD=$(cat /run/secrets/password) mysql -N -upolicat policat'
     if ($LASTEXITCODE) { throw 'Database query failed' }
+}
+function Assert-SameDump([string]$first, [string]$second, [string]$message) {
+    $hashes = @(Invoke-Disposable exec -T mysql sha256sum $first $second)
+    if ($hashes.Count -ne 2 -or $hashes[0].Split(' ')[0] -ne $hashes[1].Split(' ')[0]) {
+        throw $message
+    }
 }
 $previous = $null
 foreach ($run in 1,2) {
@@ -52,7 +59,11 @@ SELECT id,is_active,is_super_admin FROM sf_guard_user;
         $previous = $summary
         $reference = $summary -join "`n"
         $hash = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($reference))
-        "Schema and seed fingerprint $([Convert]::ToHexString($hash))"
+        $fingerprint = [Convert]::ToHexString($hash)
+        "Schema and seed fingerprint $fingerprint"
+        if ($ExpectedFingerprint -and $fingerprint -ne $ExpectedFingerprint) {
+            throw 'Installation differs from the reference schema and seed data'
+        }
         $summary[0]
         $permissions = Invoke-Query @'
 SELECT g.name,p.name FROM sf_guard_group g JOIN sf_guard_group_permission gp ON gp.group_id=g.id JOIN sf_guard_permission p ON gp.permission_id=p.id;
@@ -80,12 +91,10 @@ INSERT INTO petition_signing(petition_id,widget_id,status,created_at,updated_at)
             if ($state.Count -ne 1 -or $state -cne '1,42,Changed') { throw "Migration attempt $attempt failed" }
             Invoke-Disposable exec -T mysql sh -ec "$dump > /tmp/after-$attempt.sql"
         }
-        $migrated = Invoke-Disposable exec -T mysql sha256sum /tmp/after-1.sql /tmp/after-2.sql
-        if ($migrated[0].Split(' ')[0] -ne $migrated[1].Split(' ')[0]) { throw 'Second migration changed the database' }
+        Assert-SameDump /tmp/after-1.sql /tmp/after-2.sql 'Second migration changed the database'
         Invoke-Disposable exec -T mysql sh -ec 'MYSQL_PWD=$(cat /run/secrets/password) mysql -upolicat policat < /tmp/initial.sql'
         Invoke-Disposable exec -T mysql sh -ec "$dump > /tmp/restored.sql"
-        $hashes = Invoke-Disposable exec -T mysql sha256sum /tmp/initial.sql /tmp/restored.sql
-        if ($hashes[0].Split(' ')[0] -ne $hashes[1].Split(' ')[0]) { throw 'Restored dump differs' }
+        Assert-SameDump /tmp/initial.sql /tmp/restored.sql 'Restored dump differs'
         "Installation $run passed"
     } finally {
         Invoke-Disposable down -v
