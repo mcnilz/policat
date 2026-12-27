@@ -23,13 +23,24 @@ One initial cold attempt failed during container startup before requests. The su
 
 Every confirmation committed one transaction. No measured rollback, cache tag version advance or HTTP error occurred. Peak PHP usage was at most 3629 KiB on submission and 2364 KiB on confirmation. Mixed cold and warm runs had 18 and 14 confirmation POSTs overlapping both search and export respectively. Search averaged 35 reads and exports seven reads and one write per request. Earlier measurements timed a mutating GET, so confirmation latencies cover different work.
 
+#### Serialized submissions
+
+The same workloads at a9a411f counted 19 verified signings per run. Both mixed runs overlapped all 19 measured submissions and all 18 confirmation POSTs with search and export. There were no HTTP errors, rollbacks or cache tag version advances. Peak PHP usage was 3679 KiB on submission and 2364 KiB on confirmation. Each POST committed one transaction. Submission gained about two reads and mixed p99 rose by 29–36 ms in these small samples. The test does not isolate a causal latency cost.
+
+| Workload | Submit p50/p99 ms | Confirm p50/p99 ms | Submit reads/writes/ms SQL | Confirm reads/writes/ms SQL | CPU % | Used MiB | Disk in/out KiB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Solo cold | 106/131 | 23/63 | 11.89/7.74/16.45 | 6.67/1.5/6.47 | 13.61 | 2671 | 0/27740 |
+| Solo warm | 99/119 | 19/53 | 11.89/7.74/14.97 | 6.67/1.5/5.13 | 13.77 | 2608 | 0/21704 |
+| Mixed cold | 160/197 | 22/76 | 11.84/7.74/24.76 | 6.72/1.5/6.31 | 22.98 | 2683 | 0/51596 |
+| Mixed warm | 139/189 | 24/67 | 11.84/7.74/20.63 | 6.67/1.5/7.62 | 23.02 | 2700 | 0/54816 |
+
 ## Historical signing path
 
 1. `apps/widget/modules/widget/actions/actions.class.php` handles sign and signHp. It checks the public [widget hash](architecture.md), loads action and language, checks dates and billing on submission, then binds `PetitionSigningForm`. The [submission transaction](concurrency.md) checks petition and email after acquiring the address lock. It allows a pending retry, a counted non-subscriber opting in, and special handling for targeted actions.
 2. `lib/form/doctrine/PetitionSigningForm.class.php` sets fields, email hash and codes. It may delete an older pending row, replace a counted non-subscriber on opt-in, or keep the existing row. Email-to-list and pledge paths can reuse a signing, attach contacts and store per-wave data. Test no-target and simultaneous submissions.
-3. The form calls `UtilEmailValidation::send` for email validation. The controller then indexes normalized contact terms and updates petition and widget activity via parameterized SQL to avoid petition cache invalidation. `PetitionSigningSearchTable` saves up to 11 distinct terms of 3–48 characters after truncation, one save each inside its own transaction. It rolls back and catches errors. Test search consistency independently of signing success.
+3. The form calls `UtilEmailValidation::send` for email validation. The form indexes normalized contact terms within the same transaction. The controller updates petition and widget activity via parameterized SQL to avoid petition cache invalidation. `PetitionSigningSearchTable` saves up to 11 distinct terms of 3–48 characters after truncation, one save per term inside a nested transaction. It rolls back and catches errors. Test search consistency independently of signing success.
 4. `executeValidate` checks the signing code or a matching wave. Pending signings, pending waves and counted but unverified signings can qualify. Effects include target mail or wave scheduling, quota use, counted and verified flags, email hash, optional subscriber export, thank-you mail and landing page. Trace OpenECI referral handling separately if retained. Several effects precede the final save. Verify concurrent requests and failures.
-5. `executeUnsubscribe` clears the subscription. `executeDelete` removes the signing and may create a data-owner ticket containing name and email. Both check the same deletion code. Trace dependent records, queued messages, tickets, saved downloads and backups when defining erasure.
+5. `executeUnsubscribe` clears the subscription. `executeDelete` removes the signing and may create a data-owner ticket containing only the email address. Both check the same deletion code. Trace dependent records, queued messages, tickets, saved downloads and backups when defining erasure.
 
 | Validation setting | Status on save | Email path in the widget form |
 | --- | --- | --- |

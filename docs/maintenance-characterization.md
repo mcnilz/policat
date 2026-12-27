@@ -25,7 +25,7 @@ The scenario below covers pending signings. Epic 6 still needs to implement and 
 | Updated three days ago plus one, two or three seconds | Queued two, one and zero reminders. Mailpit received one per eligible recipient. |
 | Updated exactly three days ago or one second more recently | No reminder. |
 | Already reminded four days ago, stale update | No additional reminder. |
-| Retried after four days without an update | Replaced by a recent pending signing and skipped. |
+| Retried after four days without an update | Same signing and creation date. The resend refreshed the update time and deferred the reminder. |
 | Counted after following a link, then aged beyond both cutoffs | Retained without a reminder. |
 
 One pending signing older than fourteen days still accepted its original link before cleanup. A second signing of the same creation age with a recent update was removed, after which its link showed the missing-data page. This demonstrates the effect of deleting the row. It does not establish a general lifetime for validation links or prescribe a retention policy.

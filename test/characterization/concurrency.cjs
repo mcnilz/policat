@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict')
 const { confirmations, confirmationLink } = require('./signing-helpers.cjs')
+const { download, checkExport } = require('./export-helpers.cjs')
 const { search } = require('./search-helpers.cjs')
 
 async function pair(request, parallel, job, report, confirming = false) {
@@ -94,7 +95,8 @@ module.exports = async ({ browser, session, create, publish, publicForm, serve, 
         assert(!otherUrl.startsWith('http://127.0.0.1/sign/' + widget + '/'))
       }
       const urls = [url, otherUrl]
-      await pair(() => submit(timed, urls.shift()), round > 0, job, report)
+      const delayed = { ...timed, headers: { 'X-Timed-Pair': 'delayed' } }
+      await pair(() => submit(round === 3 && urls.length === 2 ? delayed : timed, urls.shift()), round > 0, job, report)
     }
     const before = await state()
     console.log('PROCESS_QUEUE')
@@ -128,6 +130,12 @@ module.exports = async ({ browser, session, create, publish, publicForm, serve, 
       assert.equal(row.charged + row.quota, 0)
       assert.equal(row.matched, 3)
       assert.equal(row.terms, 3)
+    }
+    if (resend) {
+      await job('withdrawal', { petition, exportOnly: true })
+      const file = await download(admin, { type: 'action', id: petition, requested: true })
+      const fixtures = { ids: { widgets: { local: widget } } }
+      checkExport(file.body, fixtures, true, [{ name: 'Test Supporter', email, widget: 'local', verified: true }])
     }
     await admin.context().close()
     counters.push(waitForCount(guest, counted, path).then(() => {

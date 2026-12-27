@@ -37,4 +37,4 @@ Before the change an 88.305 ms overlap left two pending signings and two queued 
 
 Three submission races overlapped for 89.839 to 103.293 ms, including one pair using English and German widgets of the same action. Each left one pending signing and one message. The sequential control left one signing and two messages. Separate cases approved two distinct links in either order and concurrently (14.505 and 22.830 ms overlap). All counted once. Search, public totals, Mailpit and zero quota usage reconciled.
 
-PHP overlap does not guarantee lock contention. Requests arriving at the database after commit are treated as sequential resends. This assumes one MySQL writer and all public submissions using this form.
+The form stores a subsecond submission timestamp in the signing’s JSON fields because created_at rounds to seconds. It compares PHP request start time as well as lock contention, so delayed workers that started before the first write also skip the resend. This assumes synchronized web server clocks, one MySQL writer and all public submissions using this form.

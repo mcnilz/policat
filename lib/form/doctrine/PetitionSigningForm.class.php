@@ -296,11 +296,8 @@ class PetitionSigningForm extends BasePetitionSigningForm {
     }
 
     $validation_kind = $this->getOption('validation_kind', PetitionSigning::VALIDATION_KIND_NONE);
-    if ($validation_kind == PetitionSigning::VALIDATION_KIND_EMAIL &&
-        $petition->getValidationRequired() == Petition::VALIDATION_REQUIRED_YES_IF_SUBSCRIBE &&
-        (!array_key_exists(Petition::FIELD_SUBSCRIBE, $values) || !$values[Petition::FIELD_SUBSCRIBE])) {
+    if ($this->skip_validation) {
       $validation_kind = PetitionSigning::VALIDATION_KIND_NONE;
-      $this->skip_validation = true;
     }
 
     switch ($validation_kind) {
@@ -320,6 +317,11 @@ class PetitionSigningForm extends BasePetitionSigningForm {
       $values['email_hash'] = UtilEmailHash::hash($email);
     }
 
+    if ($this->getObject()->isNew() && !$petition->isGeoKind()) {
+      // created_at has second precision. A second PHP worker may have started
+      // before this write yet reach the lock after this transaction commits.
+      $values['fields'] = json_encode(['submitted_at' => microtime(true)], JSON_THROW_ON_ERROR);
+    }
     unset($values['id']);
     parent::doUpdateObject($values);
   }
@@ -328,6 +330,9 @@ class PetitionSigningForm extends BasePetitionSigningForm {
   public function saveParticipation() {
     $con = $this->getConnection();
     $petition = $this->getObject()->getPetition();
+    $this->skip_validation = $this->getOption('validation_kind') == PetitionSigning::VALIDATION_KIND_EMAIL
+      && $petition->getValidationRequired() == Petition::VALIDATION_REQUIRED_YES_IF_SUBSCRIBE
+      && !$this->getValue('subscribe');
     $email = strtolower(trim($this->getValue('email')));
     $key = hash_hmac('sha256', 'participation:' . $petition->getId() . ':' . $email, PetitionSigning::getSecretHash());
     $overlap = !$con->fetchOne('SELECT GET_LOCK(?, 0)', [$key]);
@@ -358,7 +363,12 @@ class PetitionSigningForm extends BasePetitionSigningForm {
   }
 
   private function unchanged($existing) {
-    foreach ($this->formfields as $field) {
+    $fields = $this->formfields;
+    if ($this->getObject()->getPetition()->isEmailKind()) {
+      $fields[] = Petition::FIELD_EMAIL_SUBJECT;
+      $fields[] = Petition::FIELD_EMAIL_BODY;
+    }
+    foreach ($fields as $field) {
       if (in_array($field, ['email', 'ref', 'privacy', 'subscribe'], true)) {
         continue;
       }
@@ -374,7 +384,8 @@ class PetitionSigningForm extends BasePetitionSigningForm {
     if ($current !== false && $current !== null && !$petition->isGeoKind()) {
       $existing = PetitionSigningTable::getInstance()->find($id);
       if ($current == PetitionSigning::STATUS_PENDING && $this->unchanged($existing)) {
-        if (!$overlap) {
+        $fields = json_decode((string) $existing->getFields(), true);
+        if (!$overlap && $_SERVER['REQUEST_TIME_FLOAT'] > ($fields['submitted_at'] ?? 0)) {
           UtilEmailValidation::send($existing);
           $con->exec('UPDATE petition_signing SET updated_at = UTC_TIMESTAMP() WHERE id = ?', [$id]);
         }
@@ -382,8 +393,6 @@ class PetitionSigningForm extends BasePetitionSigningForm {
       }
       if ($current != PetitionSigning::STATUS_PENDING &&
           !($current == PetitionSigning::STATUS_COUNTED && !$existing->getSubscribe() && $this->getValue('subscribe'))) {
-        $this->skip_validation = $petition->getValidationRequired() == Petition::VALIDATION_REQUIRED_YES_IF_SUBSCRIBE
-          && !$this->getValue('subscribe');
         return false;
       }
     }
