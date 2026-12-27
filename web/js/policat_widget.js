@@ -1,5 +1,3 @@
-jscolor.dir = '/js/dist/';
-
 $(document).ready(function($) {
 	(function($, widget_id, window, Math, target_selectors, CT_extra, t_sel, t_sel_all, petition_id, numberSeparator) {
 		var widget = $('#widget');

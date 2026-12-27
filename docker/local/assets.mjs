@@ -23,10 +23,9 @@ function bundle(name, ...sources) {
   writeFileSync(js + file + '.map', result.map)
 }
 
-bundle('policat_widget', 'node_modules/jscolor-picker/jscolor.js', 'web/js/policat_widget.js')
+bundle('policat_widget', 'web/js/policat_widget.js')
 bundle('policat_widget_outer', 'web/js/policat_widget_outer.js')
 bundle('signers', 'web/js/signers.js')
-bundle('jscolor', 'node_modules/jscolor-picker/jscolor.js')
 bundle('select-filter', 'web/js/select-filter.js')
 bundle('frontend', 'web/js/dashboard.js')
 

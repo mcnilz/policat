@@ -116,7 +116,6 @@ class apiActions extends policatActions {
     if ($response instanceof sfWebResponse) {
       $response->addStylesheet('counterbar.css', 'last');
       $response->addJavascript('counterbar_generator.js', 'last');
-      $response->addJavascript('dist/jscolor.js', 'last');
     }
 	}
 

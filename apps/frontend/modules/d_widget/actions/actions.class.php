@@ -108,7 +108,6 @@ class d_widgetActions extends policatActions {
         return $this->notFound();
 
       $this->form = new EditWidgetForm($widget, [EditWidgetForm::USER => $this->getGuardUser()]);
-      $this->includeJsColor();
     }
 
     $this->petition = $widget->getPetition();

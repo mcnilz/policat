@@ -90,3 +90,9 @@ Replace markItUp first with a local toolbar using textarea selection ranges, nat
 Then remove Showdown and use the application's existing sanitized Markdown renderer via an authenticated, read-only POST with a private no-store JSON response. Only open previews send draft text to the local application. Cancel outdated requests and debounce input. This avoids shipping a second Markdown parser. The preview intentionally excludes external resources and is not a mail delivery or provider test.
 
 9 direct + 19 transitive and one compiler. npm reported zero known vulnerabilities after dropping the 50-entry Showdown subtree. This says nothing about the standalone compiler, the image or server dependencies. Localization passed including preview, stored text and script error assertions. For the current negative control replace the compiler SHA-256 with zeros in a temporary Dockerfile copy paired with its ignore file. The historical archive manifest is available at 22393ca.
+
+## 11 · Native colors
+
+Use native color fields for the action, widget, public customization form and counter generator. Preserve the hash-prefixed six-digit contract and server validators. The distinct six-digit pledge text inputs have no hash and remain text fields. No picker script is required by the signing frame. Removing the GPL-3.0 jscolor package and both compiled copies leaves 8 direct + 19 transitive plus the compiler.
+
+The colors scenario saved and reopened the action swatch. Changing the action alone did not override the existing widget's individual design. Saving the widget override produced the expected RGB value in the anonymous signing frame. Signing passed through verification and counter refresh.

@@ -6,7 +6,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] Trace actual picker use in administration, counter generation and the widget bundle. Prefer native controls and remove unused initialization and bundled code.
-- [ ] Change a color, verify the preview, save and reopen it. Preserve supported color formats, defaults and validation.
-- [ ] Verify the resulting public appearance and anonymous signing on the separate host without script errors or missing picker assets.
-- [ ] Compare direct and transitive counts with the previous build, including separately supplied inputs in the review. Prefer native features or small local code. Justify retained or new dependencies by adoption, maintenance, provenance, transitive cost, audit results and license. Preserve notices.
+- [x] Trace actual picker use in administration, counter generation and the widget bundle. Prefer native controls and remove unused initialization and bundled code.
+- [x] Change a color, verify the preview, save and reopen it. Preserve supported color formats, defaults and validation.
+- [x] Verify the resulting public appearance and anonymous signing on the separate host without script errors or missing picker assets.
+- [x] Compare direct and transitive counts with the previous build, including separately supplied inputs in the review. Prefer native features or small local code. Justify retained or new dependencies by adoption, maintenance, provenance, transitive cost, audit results and license. Preserve notices.
+
+## Resolution
+
+[Native picker and public color comparison](../../../docs/frontend-build.md#11--native-colors).
