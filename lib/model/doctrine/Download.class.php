@@ -127,8 +127,12 @@ class Download extends BaseDownload {
     }
   }
 
+  public function expiresAt() {
+    return strtotime($this->getCreatedAt() . ' UTC') + 86400;
+  }
+
   public function availableAt($now) {
-    if (!$this->getFilter() || strtotime($this->getCreatedAt() . ' UTC') + 86400 <= $now) {
+    if (!$this->getFilter() || $this->expiresAt() <= $now) {
       return false;
     }
     $query = $this->getTable()->getConnection()->getDbh()->prepare(
@@ -149,10 +153,14 @@ class Download extends BaseDownload {
       if ($ids) {
         $list = implode(',', $ids);
         $scope = $this->getSubscriber() ? ' AND subscribe = 1 AND verified = 1' : '';
-        $current = $db->query("SELECT id FROM petition_signing WHERE id IN ($list) AND status = 2$scope ORDER BY id FOR UPDATE");
-        if (count($current->fetchAll(PDO::FETCH_COLUMN)) !== count($ids)) {
-          $con->rollback();
-          return false;
+        $current = $db->query("SELECT id, subscribe, verified FROM petition_signing WHERE id IN ($list) AND status = 2$scope ORDER BY id FOR UPDATE");
+        $locked = $current->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
+        foreach ($rows as $row) {
+          $state = $locked[$row['id']] ?? null;
+          if (!$state || $state['subscribe'] != $row['subscribe'] || $state['verified'] != $row['verified']) {
+            $con->rollback();
+            return false;
+          }
         }
       }
       $lock = $db->prepare('SELECT f.written_bytes FROM download_file f JOIN download d ON d.id = f.id

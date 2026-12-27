@@ -4,7 +4,7 @@ class DownloadFile extends BaseDownloadFile {
   public static function register(Download $download) {
     $db = Doctrine_Manager::connection()->getDbh();
     $db->prepare('INSERT INTO download_file (id, filename, expires_at) VALUES (?, ?, ?)')
-      ->execute([$download->getId(), $download->getFilename(), strtotime($download->getCreatedAt() . ' UTC') + 86400]);
+      ->execute([$download->getId(), $download->getFilename(), $download->expiresAt()]);
   }
 
   public static function revoke($signingId) {
@@ -42,7 +42,7 @@ class DownloadFile extends BaseDownloadFile {
     // Preserve the download row and increment assignments. Discard stored search terms.
     $db->prepare('UPDATE download SET filter = NULL WHERE id = ?')->execute([$id]);
     $path = Download::buildFilepath($filename);
-    if (is_file($path) && !@unlink($path)) {
+    if (!is_readable(dirname($path)) || !is_executable(dirname($path)) || (file_exists($path) && !@unlink($path))) {
       // Deny retrieval even if storage is unavailable. Retry cleanup next pass.
       $db->prepare('UPDATE download_file SET expires_at = 0 WHERE id = ?')->execute([$id]);
       return;

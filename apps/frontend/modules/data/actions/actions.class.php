@@ -329,7 +329,15 @@ class dataActions extends policatActions {
   }
 
   public function executeDownload(sfWebRequest $request) {
-    $download = $this->buildDownloadByRequest($request);
+    $connection = DownloadTable::getInstance()->getConnection();
+    $connection->beginTransaction();
+    try {
+      $download = $this->buildDownloadByRequest($request);
+      $connection->commit();
+    } catch (Throwable $e) {
+      $connection->rollback();
+      throw $e;
+    }
     if (!$download) {
       return null;
     }

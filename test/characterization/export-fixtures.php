@@ -4,6 +4,13 @@ foreach ($params['modes'] as $action => $mode) {
     $db->prepare('UPDATE petition SET validation_required = ? WHERE id = ?')
         ->execute([$mode, $ids['actions'][$action]]);
 }
+if (!empty($params['withdraw'])) {
+    $signing = PetitionSigningTable::getInstance()->findOneByEmail('keep@example.test');
+    $con = Doctrine_Manager::connection();
+    $con->beginTransaction();
+    $signing->withdrawSubscription();
+    $con->commit();
+}
 if (!empty($params['revoke'])) {
     $db->prepare('UPDATE petition_signing SET subscribe=0 WHERE fullname=? AND petition_id=?')
         ->execute(['ConcurrentRevoke', $ids['actions']['park']]);

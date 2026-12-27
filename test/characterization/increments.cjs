@@ -113,5 +113,14 @@ module.exports = async function increments(helpers, diagnostic = false) {
   for (const result of parallel) {
     checkExport(result.body, fixtures, true, [...eligible(fixtures, test), concurrent[0]])
   }
+  const fresh = { ...concurrent[0], name: 'NewEligible', email: 'fresh@example.test' }
+  await job('export-fixtures', { ids: fixtures.ids, modes: {}, extra: [fresh], withdraw: true })
+  for (const revoked of [file, ...parallel]) {
+    assert.equal((await page.request.post(revoked.path)).status(), 403)
+  }
+  assert.equal(await (await page.request.post(unaffected.path)).text(), unaffected.body)
+  const next = await download(page, test, { incremental: true })
+  checkExport(next.body, fixtures, true, [fresh])
+  await checkHistory(page, test, 0, [...histories.find(entry => entry.test.subscriber).counts, 2, 1])
   report('Revoked choice absent from delayed increment and both simultaneous full preparations')
 }
