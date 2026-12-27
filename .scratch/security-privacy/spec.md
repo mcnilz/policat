@@ -110,3 +110,7 @@ Production deployment, historical data or credential conversion, a new queue ser
 The [modernization plan](../../docs/modernization-plan.md#epic-2-findings-to-address) links the reproductions. Follow the [security checklist](../../docs/security.md), [integration decisions](../../docs/local-integrations.md), [participation rules](../../docs/concurrency.md#participation-rule), [maintenance rules](../../docs/maintenance-characterization.md#agreed-maintenance-rules) and [withdrawal decisions](../../docs/withdrawal.md). The missing owner notice has no established cause.
 
 Administrators configure three global link lifetimes independently. The maintainer chose defaults of 14 days from the request for confirmation, and 90 days from dispatch for each unsubscribe and deletion link. Resending a confirmation does not extend its deadline. Ignore edits to consent wording alone on already open forms. Keep current field, required consent and closing date checks. Record verified outcomes and residual risks before closure.
+
+## Resolution
+
+All 25 tickets are complete. [Ticket 25](issues/25-privacy-verification.md#resolution) records integrated local verification. See the [retention inventory](../../docs/security.md#retention-and-release-checks), [failed attempts and reruns](../../docs/security.md#integrated-verification) and outstanding deployment checks. Release review remains separate.

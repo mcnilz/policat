@@ -173,3 +173,19 @@ The following boundaries apply to the tested clean installation. Database admini
 | Logs, traces, mailboxes and backups | The disposable gateway suppresses request logs. Scenario checks search local service diagnostics for synthetic markers. Generated test mail and databases stay inside isolated projects. | Gate release on verifying proxy and application log redaction, backup access and retention, restore-time reapplication of withdrawals, and deletion of external copies. Production SMTP, analytics, tracing and backup rotation were not exercised. |
 
 Successful local checks do not authorize deployment. Keep release blocked if any sensitive response, URL, log, unbounded retained payload or restored copy is accessible outside its intended scope. Review terminal mail retention with operators before enabling live delivery.
+
+## Integrated verification
+
+The Epic 6 acceptance run covered 38 functional scenarios and four matched workload profiles. Each completed successfully, including reruns. Each scenario starts from a clean synthetic database and uses an internal Docker network. Browser checks use Chromium, the two PHP applications, MySQL and Mailpit. The SMTP fault fixture uses loopback. Payment and external integrations remained disabled. The browser network guard and service log checks cover the tested paths only.
+
+Run each name with `./characterize.ps1 -Scenario <name>` in PowerShell 7. Use separate runs for the four measurements.
+
+- Verification, deadlines and withdrawal included `signing`, `open-form`, `link-lifetimes`, `expiring-links`, `verification`, `fixed-delivery`, `retries`, `concurrency`, `maintenance`, `waves`, `withdrawal`.
+- Mail and ownership included `mail-recovery`, `wave-cancellation`, `bounces`, `bounce-disabled` and `deletion-notices`. The real worker received an SMTP 451 response after deletion during the envelope exchange. The redacted row stayed unscheduled and no extra mail arrived after advancing retries.
+- Access and delivery included `access`, `accounts`, `search`, `exports`, `increments`, `dashboard`, `media`, `partners`, `protection`, `isolation` and `jmeter`. The six regular accounts matched all 84 scope checks. Fifteen files denied other accounts subsequent processing and retrieval.
+- Frontend regression covered `localization`, `navigation`, `privacy-labels`, `colors`, `retained`, `pledge-columns`, `pledge-response`, `site-content`, `sharing`, `support`, `support-dashboard`. The last signing run observed one verified signing and public count one 58.3 seconds after starting the mail confirmation flow.
+- The [four profiles](#response-isolation-measurements) were `jmeter-cold`, `jmeter-warm`, `jmeter-mixed-cold` and `jmeter-mixed-warm`. The earlier failed runs remain recorded above. The version 4 baseline was installed twice and checked with a disposable forward migration and restore. The upgrade from version 3 also passed a no-op repeat and restore. See [local database checks](local-development.md).
+
+Parallel test attempts failed during startup for mail recovery, isolation and localization and during initialization for expiring links. Docker reported less than 500 MiB available. After reclaiming old build cache all four ran successfully. One maintenance run stopped during form submission without a recorded HTTP status. Both subsequent runs passed with status checks and a redacted exception location hook enabled. The cause of the first failure is unknown. A separate mixed load failure identified a disappearing file-cache entry. Do not attribute historical [Epic 7 failures](../.scratch/database-performance/issues/01-diagnose-signing-http-500.md) to that observation without reproducing them.
+
+Release still requires the deployment and storage checks above. No production service, backup, remote recipient or provider was tested.
