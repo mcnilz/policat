@@ -27,6 +27,11 @@ class api_v2Actions extends policatActions {
 
   }
 
+  private function callback(sfWebRequest $request) {
+    $value = $request->getParameter('callback');
+    return is_string($value) && preg_match('/^[a-z_][a-z_0-9]*$/iD', $value) ? $value : null;
+  }
+
   private function denied() {
     $this->getResponse()->setStatusCode(403);
     $this->getResponse()->setHttpHeader('Cache-Control', 'private, no-store');
@@ -63,7 +68,7 @@ class api_v2Actions extends policatActions {
     /* @var $response sfWebResponse */
 
     // does the client want JSONP?
-    $callback = trim(preg_replace('/[^a-z_0-9]/i', '', $request->getParameter('callback', '')));
+    $callback = $this->callback($request);
 
     // determine the requested action (petition)
     $action_id = $request->getParameter('action_id');
@@ -260,7 +265,7 @@ class api_v2Actions extends policatActions {
 
     $response->setHttpHeader('Cache-Control', 'private, no-store');
 
-    $callback = null;
+    $callback = $this->callback($request);
 
     // determine the requested action (petition)
     $action_id = $request->getParameter('action_id');

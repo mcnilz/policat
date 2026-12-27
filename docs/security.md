@@ -1,6 +1,6 @@
 # Signing, privacy and delivery
 
-Static observations at `5c64998`. These describe code paths and review priorities. Runtime controls and effective configuration still need tests. Treat participation, email hashes, search keywords, exports and queued messages as sensitive because they can identify people and reveal political preferences.
+Historical observations at `5c64998` are followed by local checks and implementation notes. Deployment controls require separate verification. Treat participation, email hashes, search keywords, exports and queued messages as sensitive because they can identify people and reveal political preferences.
 
 ## Supporter links in Epic 6
 
@@ -128,3 +128,21 @@ The first mixed warm run failed one confirmation with HTTP 500 and left one pend
 | Solo warm | 97/131 | 18/51 | 13.11/7.74/15.21 | 6.67/1.5/5.2 | 12.95 | 2623 | 0/28632 |
 | Mixed cold | 118/155 | 27/67 | 13/7.74/18.11 | 6.67/1.5/5.84 | 22.19 | 2701 | 0/60024 |
 | Mixed warm | 145/186 | 23/63 | 13/7.74/17.59 | 6.61/1.5/6.86 | 23.23 | 2652 | 0/55960 |
+
+## Dashboard and public delivery
+
+The `dashboard` scenario exercises a campaign administrator changing the campaign name and target list, an action member editing an English translation with Unicode text and a widget owner editing a widget. The test compares persistent records, roles, tickets, messages and downloads around denied requests. Symfony forms validate session CSRF credentials. Standalone buttons use a session and operation HMAC with strict comparison. Request IDs in these four paths go through Doctrine primary key lookups or bound filters. API signer ordering uses an allowlisted switch. This is coverage of representative writes. It does not establish safety of every query or bulk import.
+
+| Surface | Other changes to review when extending permissions |
+| --- | --- |
+| Campaign | Membership, invitations, switches, privacy translations, address, data officer changes, deletion and recovery |
+| Action | Join and leave, membership, targeting, translations, follow-up, file changes, counter and partner settings, deletion |
+| Target list | Contacts, fields, grants, imports, copying, truncation, activation and removal |
+| Widget | Create, copy, account connection and data ownership requests or revocation |
+| Shared administration | Profiles, roles, tickets, billing, quotas, exports, mail service settings, languages and global settings |
+
+Media uploads accept decoded web images up to 16 million pixels within existing byte limits. The MIME declaration must match the detected image type and GD must decode it. The media scenario compares the stored file count and returned PNG bytes. Keep image storage non-executable and restrict write access to the application. Public media are intentionally readable. The local test reads the authenticated media route. Public CDN behavior and removal of cached copies require separate checks.
+
+API v2 status 1 grants counter updates only. Statuses 3, 4 and 5 add signer lists, email hashes or both. Status 2 blocks access while retaining offsets. Status 0 also excludes offsets. Use the action's Counter & API settings and a separate credential per partner. Never place tokens in query strings. The isolated `partners` gateway only opens the action API inside its disposable network. The local default still blocks it. Partner list and hash grants are independent. The public display route is intentionally readable by anyone when name display is enabled. Published names can be collected automatically. Disabling name display also closes the list API. Hashes remain sensitive even without names.
+
+Both production entry points default to private, no-store and suppress referrers. Only successful anonymous GET or HEAD requests to the numeric widget script without query, cookies, authorization or response cookies may be shared for ten seconds. The example FastCGI key includes scheme, host and request URI. The Symfony view cache has its own lifetimes. The `isolation` gateway imports the example FastCGI location and maps into the portless local test. Normal local scenarios do not run that FastCGI cache. Check reverse proxies, TLS, log collection and error pages independently before deployment.

@@ -42,6 +42,10 @@ module.exports = async helpers => {
   await check('names', true, false)
   await check('hashes', false, true)
   await check('both', true, true)
+  const jsonp = await request.get(path + 'last-signings/1?callback=showNames', {
+    headers: { Authorization: 'Token token=' + tokens.names }
+  })
+  assert((await jsonp.text()).startsWith('/**/showNames('))
   await job('partners', { revoke: true })
   await check('both', false, false)
   assert.equal(await job('partners'), before)

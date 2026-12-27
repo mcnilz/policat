@@ -6,6 +6,12 @@ module.exports = async helpers => {
   const fixtures = await ownership(helpers)
   const { campaigns, widgets, translations } = fixtures.ids
   const target = await job('dashboard', { campaign: campaigns.north })
+  const alternate = {
+    campaign: campaigns.south,
+    mailing_list: await job('dashboard', { campaign: campaigns.south }),
+    petition_text: translations.forest,
+    widget: widgets.oak
+  }
   const sessions = {}
   for (const actor of ['manager','member','first','outsider','director']) sessions[actor] = await login(helpers, actor, fixtures)
   const headers = { 'X-Requested-With': 'XMLHttpRequest' }
@@ -17,15 +23,19 @@ module.exports = async helpers => {
   ]) {
     report('Checking ' + table)
     const page = sessions[actor]
-    const response = await page.request.get(path, { headers })
-    let html = await response.text()
-    if (table === 'campaign') html = JSON.parse(html).flatMap(item => item.data?.args || []).find(str => String(str).includes('campaign_name['))
-    const form = await page.evaluate(({ html, key }) => {
-      const doc = new DOMParser().parseFromString(html, 'text/html')
-      const input = doc.querySelector('[name="' + key + '[_csrf_token]"]')
-      return input && Object.fromEntries(new FormData(input.form))
-    }, { html, key })
-    assert(form)
+    const readForm = async (client, route) => {
+      const response = await client.request.get(route, { headers })
+      let html = await response.text()
+      if (table === 'campaign') html = JSON.parse(html).flatMap(item => item.data?.args || []).find(str => String(str).includes('campaign_name['))
+      const form = await client.evaluate(({ html, key }) => {
+        const doc = new DOMParser().parseFromString(html, 'text/html')
+        const input = doc.querySelector('[name="' + key + '[_csrf_token]"]')
+        return input && Object.fromEntries(new FormData(input.form))
+      }, { html, key })
+      assert(form)
+      return form
+    }
+    const form = await readForm(page, path)
     const name = 'Überörtliche Grüße ' + table
     form[key + '[' + field + ']'] = name
     if (table === 'petition_text') Object.assign(form, {
@@ -50,6 +60,10 @@ module.exports = async helpers => {
     await submit(page, { ...form, [token]: 'invalid' })
     await submit(await login(helpers, actor, fixtures), form)
     for (const denied of [limited, 'outsider']) await submit(sessions[denied], form)
+    const director = sessions.director
+    const own = await readForm(director, path.replace(/[0-9]+$/, alternate[table]))
+    assert(own[token] && own[token] !== form[token])
+    await submit(director, { ...form, [token]: own[token] })
     assert.deepEqual(await job('dashboard'), before)
     const body = await submit(page, form)
     const after = await job('dashboard')

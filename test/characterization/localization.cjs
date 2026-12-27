@@ -24,7 +24,7 @@ module.exports = async ({ browser, session, create, publish, serve, job, report,
   await search.fill('Deutsch')
   await search.press('Enter')
   assert.equal(await admin.locator('[name="translation[language_id]"]').inputValue(), 'de')
-  const german = await publish(admin, 'de', 'Unser Stadtpark', 'Schützt unseren Stadtpark')
+  const german = await publish(admin, 'de', 'Unser Stadtpark', 'Schützt unseren Stadtpark\n\n**Grüße** <object data-probe="removed"></object> <script data-probe="removed"></script>')
   assert.notEqual(german, embed)
   await admin.goto('/action/translation/' + petition)
   assert.equal(await admin.getByRole('cell', { name: /^active$/i }).count(), 2)
@@ -55,6 +55,10 @@ module.exports = async ({ browser, session, create, publish, serve, job, report,
     await page.goto('http://127.0.0.1:18081/' + lang)
     const frame = page.frameLocator('iframe').first()
     await frame.getByText(text).first().waitFor()
+    if (lang === 'de') {
+      assert.equal(await frame.locator('[data-probe="removed"]').count(), 0)
+      await frame.locator('strong').filter({ hasText: 'Grüße' }).first().waitFor()
+    }
     assert.equal(await frame.locator('html').getAttribute('lang'), lang)
     await frame.getByText(count, { exact: true }).first().waitFor()
     await frame.getByText(button, { exact: true }).first().waitFor()
@@ -97,6 +101,10 @@ module.exports = async ({ browser, session, create, publish, serve, job, report,
     const field = admin.locator('[name="translation[body]"]')
     await admin.locator('.form-group').filter({ has: field }).getByTitle('Preview', { exact: true }).click()
     await admin.frameLocator('iframe:visible').first().getByText(published, { exact: true }).first().waitFor()
+    if (language === 'Deutsch') {
+      assert((await field.inputValue()).includes('Grüße'))
+      assert.equal(await admin.frameLocator('iframe:visible').first().locator('[data-probe="removed"]').count(), 0)
+    }
     await admin.goto('/action/translation/' + petition)
     report(language + ' preview matches the anonymous widget.')
   }

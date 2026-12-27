@@ -46,6 +46,19 @@ try {
         $gatewayConfig.Replace('    location = /ready {', $hook + [Environment]::NewLine + "    location = /ready {") | Set-Content "$run/registration.conf"
         $compose += '-f',"$checks/protection.yaml"
     }
+    if ($Scenario -ceq 'isolation') {
+        # Use the shipped cache and widget location inside the portless gateway.
+        $gatewayConfig = Get-Content -Raw "$PSScriptRoot/docker/local/nginx.conf"
+        $example = Get-Content -Raw "$PSScriptRoot/docker/nginx/default.conf"
+        $maps = $example.Substring(0, $example.IndexOf('server {'))
+        $start = $example.IndexOf('    location = /widget.php {')
+        $widget = $example.Substring($start, $example.IndexOf('    location = /frontend.php {') - $start)
+        $routes = '    root /app/web;
+    rewrite ^/api/js/widget/[0-9]+$ /widget.php last;
+    rewrite ^/(validate|unsubscribe|delete)/[a-z0-9-]+$ /widget.php last;'
+        $maps + $gatewayConfig.Replace('    location = /ready {', $routes + [Environment]::NewLine + $widget + '    location = /ready {') | Set-Content "$run/registration.conf"
+        $compose += '-f',"$checks/protection.yaml"
+    }
     if ($Scenario -ceq 'protection') {
         # Only the disposable gateway with no published ports accepts registration.
         $gatewayConfig = Get-Content -Raw "$PSScriptRoot/docker/local/nginx.conf"
