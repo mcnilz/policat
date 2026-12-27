@@ -1,0 +1,336 @@
+# Loaded only by the local demo installer. References use Doctrine fixture names.
+Campaign:
+  garden:
+    name: 'Demo | Stadtgarten · City Garden'
+
+MailingList:
+  council:
+    Campaign: garden
+    name: 'Gartenrat · Garden Council'
+
+Contact:
+  robin: { MailingList: council, language_id: de, gender: 1, firstname: Robin, lastname: Demo, email: robin@example.test }
+  alex: { MailingList: council, language_id: en, gender: 1, firstname: Alex, lastname: Demo, email: alex@example.test }
+
+Petition:
+  petition: &action
+    Campaign: garden
+    kind: 9
+    name: Save the city garden
+    status: 4
+    validation_required: 1
+    homepage: 1
+    themeId: 2
+    language_id: en
+    target_num: 25
+    from_name: City Garden
+    from_email: garden@example.test
+    email_targets: '[]'
+  letter:
+    <<: *action
+    kind: 11
+    name: Write to the parks office
+    email_targets: '{"parks@example.test":"Gartenamt · Parks Office"}'
+  list:
+    <<: *action
+    kind: 10
+    name: Ask the garden council
+    MailingList: council
+  pledge:
+    <<: *action
+    kind: 12
+    name: Who will provide shade?
+    MailingList: council
+
+PetitionText:
+  petition_de: &text_de
+    status: 4
+    language_id: de
+    email_validation_subject: Bitte bestätige deine Teilnahme
+    email_validation_body: '[Jetzt bestätigen](#VALIDATION-URL#)'
+    email_tellyour_body: 'Mach mit! #REFERER-URL#'
+    privacy_policy_body: Lokale Demo. Bitte nur erfundene Daten verwenden.
+    subscribe_text: Ich möchte Gartennews erhalten.
+    Petition: petition
+    title: &title_petition_de Rettet den Stadtgarten
+    email_tellyour_subject: *title_petition_de
+    body: Wir wollen den Stadtgarten als öffentlichen Treffpunkt erhalten. Unterschreibe und bestätige deine Stimme per E-Mail.
+  petition_en: &text_en
+    status: 4
+    language_id: en
+    email_validation_subject: Please confirm your participation
+    email_validation_body: '[Confirm now](#VALIDATION-URL#)'
+    email_tellyour_body: 'Join us! #REFERER-URL#'
+    privacy_policy_body: Local demo. Please use fictional data only.
+    subscribe_text: Send me garden news.
+    Petition: petition
+    title: &title_petition_en Save the city garden
+    email_tellyour_subject: *title_petition_en
+    body: Keep the city garden open as a public meeting place. Sign and confirm your support by email.
+  letter_de:
+    <<: *text_de
+    Petition: letter
+    title: &title_letter_de Schreib ans Gartenamt
+    email_tellyour_subject: *title_letter_de
+    body: &body_letter_de Bitte stellen Sie am Gartentor einen Trinkbrunnen auf. So können alle Gäste im Sommer ihre Flaschen auffüllen.
+    email_subject: *title_letter_de
+    email_body: *body_letter_de
+  letter_en:
+    <<: *text_en
+    Petition: letter
+    title: &title_letter_en Write to the parks office
+    email_tellyour_subject: *title_letter_en
+    body: &body_letter_en Please install a drinking fountain at the garden gate so visitors can refill their bottles in summer.
+    email_subject: *title_letter_en
+    email_body: *body_letter_en
+  list_de:
+    <<: *text_de
+    Petition: list
+    title: &title_list_de Frag den Gartenrat
+    email_tellyour_subject: *title_list_de
+    body: &body_list_de Können Sie einen gemeinsamen Pflanztag organisieren? Ich möchte mit anderen aus dem Viertel ein Beet anlegen.
+    email_subject: *title_list_de
+    email_body: *body_list_de
+  list_en:
+    <<: *text_en
+    Petition: list
+    title: &title_list_en Ask the garden council
+    email_tellyour_subject: *title_list_en
+    body: &body_list_en Could you organise a planting day? I would like to start a flower bed with my neighbours.
+    email_subject: *title_list_en
+    email_body: *body_list_en
+  pledge_de:
+    <<: *text_de
+    Petition: pledge
+    title: &title_pledge_de Wer sorgt für Schatten?
+    email_tellyour_subject: *title_pledge_de
+    body: Setzen Sie sich für mehr Schatten im Stadtgarten ein? Bitte geben Sie eine öffentliche Zusage ab.
+    email_subject: *title_pledge_de
+    email_body: 'Setzen Sie sich für mehr Schatten im Stadtgarten ein? Bitte geben Sie eine öffentliche Zusage ab. [Jetzt zusagen](#PLEDGE-URL#)'
+    pledge_title: *title_pledge_de
+    pledge_thank_you: Danke für Ihre Antwort!
+  pledge_en:
+    <<: *text_en
+    Petition: pledge
+    title: &title_pledge_en Who will provide shade?
+    email_tellyour_subject: *title_pledge_en
+    body: Will you support more shade in the city garden? Please make a public pledge.
+    email_subject: *title_pledge_en
+    email_body: 'Will you support more shade in the city garden? Please make a public pledge. [Pledge now](#PLEDGE-URL#)'
+    pledge_title: *title_pledge_en
+    pledge_thank_you: Thank you for your reply!
+
+PledgeItem:
+  trees: { Petition: pledge, name: Trees, status: 2 }
+
+PledgeText:
+  trees_de: { PledgeItem: trees, PetitionText: pledge_de, text: 'Ich unterstütze die Pflanzung von fünf Bäumen.' }
+  trees_en: { PledgeItem: trees, PetitionText: pledge_en, text: 'I support planting five trees.' }
+
+Widget:
+  widget_petition_de: &widget
+    Campaign: garden
+    status: 4
+    themeId: 2
+    stylings: '{"type":"embed","width":"auto"}'
+    email_validation_subject: ''
+    Petition: petition
+    PetitionText: petition_de
+  widget_petition_en:
+    <<: *widget
+    Petition: petition
+    PetitionText: petition_en
+  widget_letter_de:
+    <<: *widget
+    Petition: letter
+    PetitionText: letter_de
+  widget_letter_en:
+    <<: *widget
+    Petition: letter
+    PetitionText: letter_en
+  widget_list_de:
+    <<: *widget
+    Petition: list
+    PetitionText: list_de
+  widget_list_en:
+    <<: *widget
+    Petition: list
+    PetitionText: list_en
+  widget_pledge_de:
+    <<: *widget
+    Petition: pledge
+    PetitionText: pledge_de
+  widget_pledge_en:
+    <<: *widget
+    Petition: pledge
+    PetitionText: pledge_en
+
+# Three counted signings per widget qualify each action for the open actions feed.
+# The petition also shows pending, blocked and duplicate signings.
+PetitionSigning:
+  petition_de_sam: &sign_petition_de
+    Campaign: garden
+    Petition: petition
+    PetitionText: petition_de
+    Widget: widget_petition_de
+    language_id: de
+    lastname: Beispiel
+    petition_status: 4
+    privacy: 1
+    validation_kind: 1
+    status: 2
+    verified: 1
+    firstname: Sam
+    email: sam-de@example.test
+  petition_de_kim:
+    <<: *sign_petition_de
+    firstname: Kim
+    email: kim-de@example.test
+    subscribe: 1
+  petition_de_kai:
+    <<: *sign_petition_de
+    firstname: Kai
+    email: kai-de@example.test
+  petition_de_noa:
+    <<: *sign_petition_de
+    firstname: Noa
+    email: noa-de@example.test
+    status: 1
+    verified: 0
+  petition_de_lee:
+    <<: *sign_petition_de
+    firstname: Lee
+    email: lee-de@example.test
+    status: 3
+    verified: 0
+  petition_de_jules:
+    <<: *sign_petition_de
+    firstname: Jules
+    email: jules-de@example.test
+    status: 4
+    verified: 0
+  petition_en_sam: &sign_petition_en
+    Campaign: garden
+    Petition: petition
+    PetitionText: petition_en
+    Widget: widget_petition_en
+    language_id: en
+    lastname: Example
+    petition_status: 4
+    privacy: 1
+    validation_kind: 1
+    status: 2
+    verified: 1
+    firstname: Sam
+    email: sam-en@example.test
+  petition_en_kim:
+    <<: *sign_petition_en
+    firstname: Kim
+    email: kim-en@example.test
+    subscribe: 1
+  petition_en_kai:
+    <<: *sign_petition_en
+    firstname: Kai
+    email: kai-en@example.test
+  petition_en_noa:
+    <<: *sign_petition_en
+    firstname: Noa
+    email: noa-en@example.test
+    status: 1
+    verified: 0
+  petition_en_lee:
+    <<: *sign_petition_en
+    firstname: Lee
+    email: lee-en@example.test
+    status: 3
+    verified: 0
+  petition_en_jules:
+    <<: *sign_petition_en
+    firstname: Jules
+    email: jules-en@example.test
+    status: 4
+    verified: 0
+  letter_de_sam: &sign_letter_de
+    <<: *sign_petition_de
+    Petition: letter
+    PetitionText: letter_de
+    Widget: widget_letter_de
+  letter_de_kim:
+    <<: *sign_letter_de
+    firstname: Kim
+    email: kim-de@example.test
+    subscribe: 1
+  letter_de_kai:
+    <<: *sign_letter_de
+    firstname: Kai
+    email: kai-de@example.test
+  letter_en_sam: &sign_letter_en
+    <<: *sign_petition_en
+    Petition: letter
+    PetitionText: letter_en
+    Widget: widget_letter_en
+  letter_en_kim:
+    <<: *sign_letter_en
+    firstname: Kim
+    email: kim-en@example.test
+    subscribe: 1
+  letter_en_kai:
+    <<: *sign_letter_en
+    firstname: Kai
+    email: kai-en@example.test
+  list_de_sam: &sign_list_de
+    <<: *sign_petition_de
+    Petition: list
+    PetitionText: list_de
+    Widget: widget_list_de
+  list_de_kim:
+    <<: *sign_list_de
+    firstname: Kim
+    email: kim-de@example.test
+    subscribe: 1
+  list_de_kai:
+    <<: *sign_list_de
+    firstname: Kai
+    email: kai-de@example.test
+  list_en_sam: &sign_list_en
+    <<: *sign_petition_en
+    Petition: list
+    PetitionText: list_en
+    Widget: widget_list_en
+  list_en_kim:
+    <<: *sign_list_en
+    firstname: Kim
+    email: kim-en@example.test
+    subscribe: 1
+  list_en_kai:
+    <<: *sign_list_en
+    firstname: Kai
+    email: kai-en@example.test
+  pledge_de_sam: &sign_pledge_de
+    <<: *sign_petition_de
+    Petition: pledge
+    PetitionText: pledge_de
+    Widget: widget_pledge_de
+  pledge_de_kim:
+    <<: *sign_pledge_de
+    firstname: Kim
+    email: kim-de@example.test
+    subscribe: 1
+  pledge_de_kai:
+    <<: *sign_pledge_de
+    firstname: Kai
+    email: kai-de@example.test
+  pledge_en_sam: &sign_pledge_en
+    <<: *sign_petition_en
+    Petition: pledge
+    PetitionText: pledge_en
+    Widget: widget_pledge_en
+  pledge_en_kim:
+    <<: *sign_pledge_en
+    firstname: Kim
+    email: kim-en@example.test
+    subscribe: 1
+  pledge_en_kai:
+    <<: *sign_pledge_en
+    firstname: Kai
+    email: kai-en@example.test

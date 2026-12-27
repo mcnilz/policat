@@ -24,7 +24,7 @@ foreach ($run in 1,2) {
         # Compose normally names images per project. Reuse the installed development image.
         Invoke-Disposable up -d --wait --no-build php
         Invoke-Disposable exec -T php php symfony doctrine:build-sql > $null
-        [guid]::NewGuid().ToString('N') | docker compose -f "$root/docker-compose.yml" -p $project exec -T php php /probe/init.php
+        [guid]::NewGuid().ToString('N') | docker compose -f "$root/docker-compose.yml" -p $project exec -T php php /probe/init.php --demo
         if ($LASTEXITCODE) { throw 'Fixture load failed' }
         $ddl = (Invoke-Disposable exec -T php cat data/sql/schema.sql) -join "`n"
         $snapshot = (Get-Content "$root/data/sql/schema.sql") -join "`n"
@@ -72,22 +72,54 @@ SELECT p.name FROM sf_guard_user u JOIN sf_guard_user_permission up ON up.user_i
         if (($permissions -join ',') -cne "admin`tadmin,admin,system,user") { throw 'Missing seed permissions' }
         Invoke-Query 'SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE(); SELECT COUNT(DISTINCT table_name,index_name) FROM information_schema.statistics WHERE table_schema=DATABASE(); SELECT COUNT(*) FROM language; SELECT COUNT(*) FROM sf_guard_permission;'
         if ((Invoke-Query 'SELECT GROUP_CONCAT(version) FROM migration_version') -ne '0') { throw 'Wrong version' }
+        $demo = Invoke-Query @'
+SELECT GROUP_CONCAT(CONCAT(p.kind,'-',t.language_id) ORDER BY p.kind,t.language_id)
+FROM petition p JOIN petition_text t ON t.petition_id=p.id
+JOIN widget w ON w.id=t.widget_id AND w.petition_text_id=t.id AND w.petition_id=p.id AND w.campaign_id=p.campaign_id
+WHERE p.status=4 AND t.status=4 AND w.status=4 AND t.title<>'' AND t.body<>''
+AND JSON_EXTRACT(w.stylings,'$.type')='embed' AND JSON_EXTRACT(w.stylings,'$.width')='auto';
+SELECT CONCAT_WS(',',COUNT(*),SUM(status=1),SUM(status=2 AND verified),SUM(status=3),SUM(status=4),SUM(subscribe))
+FROM petition_signing WHERE EXISTS (SELECT 1 FROM petition_signing_search s WHERE s.id=petition_signing.id);
+SELECT COUNT(*) FROM contact;
+SELECT COUNT(*) FROM pledge_text;
+'@
+        if (($demo -join '|') -cne '9-de,9-en,10-de,10-en,11-de,11-en,12-de,12-en|30,2,24,2,2,8|2|2') {
+            throw "Unexpected demo fixtures: $demo"
+        }
+        Invoke-Disposable exec -T php php symfony policat:open-actions
+        Invoke-Disposable exec -T php php -r @'
+require "config/ProjectConfiguration.class.php";
+$config = ProjectConfiguration::getApplicationConfiguration("frontend", "prod", false);
+$manager = new sfDatabaseManager($config);
+[$rows, $styles] = UtilOpenActions::dataChunks();
+$actions = array_merge(...$rows);
+$kinds = array_column($actions, "kind");
+sort($kinds);
+if (array_map("count", $rows) !== [2, 2] || implode(",", $kinds) !== "9,10,11,12") {
+    throw new RuntimeException("Missing demo actions on the homepage");
+}
+foreach ($actions as $action) {
+    if (str_contains($action["text"], "]()")) {
+        throw new RuntimeException("Empty link in the action preview");
+    }
+    if ($action["counter_value"] != 6 || empty($styles[$action["widget_id"]]["url"])) {
+        throw new RuntimeException("Missing demo count or widget URL");
+    }
+}
+'@
         Invoke-Query @'
 INSERT INTO campaign(name,created_at,updated_at) VALUES ('Test',NOW(),NOW());
-INSERT INTO petition(campaign_id,name,created_at,updated_at) VALUES (1,'Test',NOW(),NOW());
-INSERT INTO petition_text(language_id,petition_id,email_validation_subject,email_tellyour_subject,created_at,updated_at) VALUES ('en',1,'Test','Test',NOW(),NOW());
-INSERT INTO widget(campaign_id,petition_id,petition_text_id,email_validation_subject,stylings,created_at,updated_at) VALUES (1,1,1,'Test','',NOW(),NOW());
-INSERT INTO petition_signing(petition_id,widget_id,status,created_at,updated_at) VALUES (1,1,2,NOW(),NOW()),(1,1,2,NOW()-INTERVAL 25 HOUR,NOW()),(1,1,0,NOW(),NOW());
+UPDATE petition_signing SET created_at=NOW()-INTERVAL 25 HOUR WHERE status=2 AND subscribe=0;
 '@
         Invoke-Disposable exec -T php php symfony policat:signings24
-        $counts = Invoke-Query 'SELECT CONCAT(p.cron_signings24,",",w.cron_signings24) FROM petition p JOIN widget w ON w.petition_id=p.id'
-        if ($counts -ne '1,1') { throw 'Unexpected 24-hour totals' }
+        $counts = Invoke-Query 'SELECT CONCAT(p.cron_signings24,",",w.cron_signings24) FROM petition p JOIN widget w ON w.petition_id=p.id WHERE p.kind=9'
+        if (($counts -join '|') -ne '2,1|2,1') { throw 'Unexpected 24-hour totals' }
         $dump = 'export MYSQL_PWD=$(cat /run/secrets/password); mysqldump --skip-comments --no-tablespaces --set-gtid-purged=OFF -upolicat policat'
         Invoke-Disposable exec -T mysql sh -ec "$dump > /tmp/initial.sql"
         Invoke-Disposable cp "$PSScriptRoot/1000000000_version1.php" php:/app/lib/migration/doctrine/
         foreach ($attempt in 1,2) {
             Invoke-Disposable exec -T php php symfony doctrine:migrate --application=frontend --env=prod
-            $state = Invoke-Query "SELECT CONCAT_WS(',',version,migration_probe,name) FROM campaign,migration_version"
+            $state = Invoke-Query "SELECT CONCAT_WS(',',version,migration_probe,name) FROM campaign,migration_version WHERE name='Changed'"
             if ($state.Count -ne 1 -or $state -cne '1,42,Changed') { throw "Migration attempt $attempt failed" }
             Invoke-Disposable exec -T mysql sh -ec "$dump > /tmp/after-$attempt.sql"
         }

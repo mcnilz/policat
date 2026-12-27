@@ -70,8 +70,9 @@ switch ($Action) {
     init {
         Test-Ready
         Invoke-Compose exec -T php php symfony doctrine:build-sql > $null
-        Get-Content -Raw "$PSScriptRoot/.local/admin" | docker compose -f "$PSScriptRoot/docker-compose.yml" -p $project exec -T php php /probe/init.php
+        Get-Content -Raw "$PSScriptRoot/.local/admin" | docker compose -f "$PSScriptRoot/docker-compose.yml" -p $project exec -T php php /probe/init.php --demo
         if ($LASTEXITCODE) { throw 'Database initialization failed.' }
+        Invoke-Compose exec -T php php symfony policat:open-actions
     }
     status { Invoke-Compose ps -a; Test-Ready }
     stop { Invoke-Compose down }

@@ -14,4 +14,5 @@ lib/vendor
 !data/fixtures/001_roles.yml
 !data/fixtures/002_language.yml
 !data/fixtures/fixtures.yml
+!data/demo/garden.yml
 !symfony

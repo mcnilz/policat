@@ -36,5 +36,18 @@ foreach (Doctrine_Core::getTable('sfGuardPermission')->findAll() as $permission)
     $user->link('Permissions', [$permission->getId()]);
 }
 $user->save();
+if (in_array('--demo', $argv, true)) {
+    require __DIR__ . '/demo.php';
+    $connection = Doctrine_Manager::connection();
+    $connection->beginTransaction();
+    try {
+        createDemoCampaign($user);
+        $connection->commit();
+    } catch (Throwable $error) {
+        $connection->rollback();
+        throw $error;
+    }
+    echo "Created bilingual demo campaign.\n";
+}
 $version = $db->query('SELECT version FROM migration_version')->fetchColumn();
 echo "Initialized schema $version and local administrator.\n";

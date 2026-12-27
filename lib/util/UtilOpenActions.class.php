@@ -88,8 +88,10 @@ class UtilOpenActions {
         break;
     }
 
-    return
-      $query->execute();
+    // Only the active English translation is selected. MySQL rejects Doctrine's
+    // DISTINCT ID subquery ordered by a non-projected creation date.
+    $query->setDisableLimitSubquery(true);
+    return $query->execute();
   }
 
   static public function calc() {
@@ -170,7 +172,9 @@ class UtilOpenActions {
 
         if (in_array($petition['kind'], Petition::$EMAIL_KINDS, false)) {
           $body = Util::enc($widget['email_subject'] ? $widget['email_subject'] : $text['email_subject']) . ', ';
-          $body .= Util::enc($widget['email_body'] ? $widget['email_body'] : $text['email_body']);
+          $message = $widget['email_body'] ? $widget['email_body'] : $text['email_body'];
+          // A pledge link is only meaningful in the recipient's email.
+          $body .= Util::enc(preg_replace('/\[[^\]]*\]\(#PLEDGE-URL#\)/', '', (string) $message));
         } else {
           $body = UtilMarkdown::transform(($widget['intro'] ? $widget['intro'] . " \n\n" : '') . $text['body']);
         }
@@ -275,6 +279,9 @@ class UtilOpenActions {
       }
     }
 
+    if (count($joined) === 4) {
+      return [array_chunk($joined, 2), $openActions['styles']];
+    }
     if (count($joined) > 3) {
       array_splice($joined, count($joined) - count($joined) % 3);
     }
