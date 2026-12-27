@@ -12,7 +12,9 @@ For a counted signing, lack of email verification alone triggers neither a remin
 
 If a counted participant requests a newsletter subscription, send one reminder after three days only if the opt-in remains unconfirmed. After fourteen days, discard only the outstanding opt-in. Apply these deadlines from the opt-in request, whether submitted with the original signing or as a [later opt-in](retries.md#later-opt-in-decision). Confirmation or withdrawal stops follow-up. Neither expiry nor confirmation changes the participation count.
 
-The scenario below covers pending signings. Epic 6 still needs to implement and test the separate opt-in lifecycle. Check both immediate-count modes with and without an opt-in. Verify that expiry reduces the [outstanding confirmation total](search-characterization.md#subscriber-visibility-decision) without adding a subscriber to lists, searches or exports.
+Both jobs use a shared limit across pending signings and counted choices. The indexed subscription_requested_at column is set on an outstanding request and cleared when approved, withdrawn or discarded. Initial requests for counted signings and later requests use the same deadlines. A reminder updates mailed_at. Expired credentials cannot be extended by a reminder. Confirmation, withdrawal and maintenance lock the same signing row before changing it.
+
+The extended scenario uses both immediate modes. It checks a non-subscriber, a later request, both sides of each deadline, exact boundaries, reminder batches of two, one and zero messages and a stale link after consent removal. Verification, identity, participant count and search terms must survive.
 
 ## Expected selection and observed results
 

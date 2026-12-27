@@ -48,7 +48,7 @@ class PetitionSigning extends BasePetitionSigning {
 
   public function requestSubscription($wave = null) {
     $fields = json_decode((string) $this->getFields(), true) ?: [];
-    $fields['subscription_requested_at'] = time();
+    $this->setSubscriptionRequestedAt(gmdate('Y-m-d H:i:s'));
     $fields['subscription_wave'] = $wave;
     $fields['unsubscribe_id'] = SupporterLink::withdrawalId();
     $this->setFields(json_encode($fields, JSON_THROW_ON_ERROR));
@@ -71,8 +71,10 @@ class PetitionSigning extends BasePetitionSigning {
   }
 
   public function withdrawSubscription() {
-    if ($this->getSubscribe() == self::SUBSCRIBE_PENDING) {
+    if ($this->getSubscriptionRequestedAt()) {
       $this->setValidationData(null);
+      $this->setSubscriptionRequestedAt(null);
+      $this->setMailedAt(null);
     }
     $this->setSubscribe(self::SUBSCRIBE_NO);
     $this->setMailexportPending(self::MAILEXPORT_PENDING_NO);

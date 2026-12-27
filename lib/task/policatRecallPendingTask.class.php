@@ -33,33 +33,8 @@ class policatRecallPendingTask extends sfBaseTask {
 
     // initialize the database connection
     $databaseManager = new sfDatabaseManager($this->configuration);
-    $connection = $databaseManager->getDatabase($options['connection'])->getConnection();
-    $table = PetitionSigningTable::getInstance();
-    $con = $table->getConnection();
-    $silent = $options['silent'];
-    $duration = (int) $options['duration'];
-    $once = (bool) $options['once'];
-    $limit = (int) $options['limit'];
-    $petition_id = (int) $options['action_id'];
-    $time = gmdate('Y-m-d H:i:s');
-
-    $signings = $table->queryPendingSignings($duration, $once, $petition_id)->limit($limit)->execute();
-    foreach ($signings as $signing) {
-      /* @var $signing PetitionSigning */
-
-      if (!$silent) {
-        echo $signing->getId() . "\t" . $signing->getEmail() . "\n";
-      }
-
-      UtilEmailValidation::send($signing, 'Reminder:');
-      $signing->setMailedAt($time);
-
-//      $signing->save();
-    }
-
-    $signings->save();
-
-    if (!$silent) {
+    PendingRequests::run(false, $options);
+    if (!$options['silent']) {
       echo "done.\n";
     }
   }

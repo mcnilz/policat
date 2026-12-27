@@ -85,4 +85,68 @@ module.exports = async ({ browser, session, create, serve, publicForm, job, repo
     report('Reminders captured=' + reminders.length)
     assert.deepEqual(reminders.flatMap(message => message.To.map(to => to.Address)).sort(), delivered.sort())
   }
+  // The counted modes have their own request clock. Use real widget POSTs,
+  // then change only that clock. The ordinary pending fixtures stay frozen.
+  for (const mode of ['0', '2']) {
+    const action = await create(await session(browser), 'choices-' + mode, mode)
+    const widget = action.embed.match(/\/api\/js\/widget\/(\d+)/)[1]
+    const script = await guest.request.get('/api/js/widget/' + widget)
+    const url = (await script.text()).replaceAll('\\/', '/').match(/"url"\s*:\s*"([^"]+)"/)[1]
+    assert(url.startsWith('http://127.0.0.1/sign/' + widget + '/'))
+    const labels = ['plain', 'early', 'edge', 'due', 'expires', 'equal', 'late'].map(label => mode + label)
+    const choices = ages => job('choice-clock', { petition: action.petition, now, ages })
+    for (const [index, label] of labels.entries()) {
+      const fields = { email: address(label), fullname: 'Test Supporter', country: 'DE', privacy: '1' }
+      if (index === 6) {
+        const firstForm = Object.fromEntries(Object.entries(fields).map(([k, v]) => ['petition_signing[' + k + ']', v]))
+        assert((await (await guest.request.post(url, { form: firstForm })).json()).isValid)
+        if (mode === '0') {
+          console.log('PROCESS_QUEUE')
+          await choices()
+          const [original] = await confirmations(address(label), 1)
+          await reviewLink(guest, await confirmationLink(original))
+        }
+      }
+      if (index) fields.subscribe = '1'
+      const form = Object.fromEntries(Object.entries(fields).map(([k, v]) => ['petition_signing[' + k + ']', v]))
+      assert((await (await guest.request.post(url, { form })).json()).isValid)
+    }
+    console.log('PROCESS_QUEUE')
+    const rows = await choices()
+    assert.equal(rows.length, 7)
+    for (const [index, row] of rows.entries()) {
+      assert.equal(row.status, 2)
+      assert.equal(row.verified, Number(mode === '0' && index === 6))
+      assert.equal(row.terms, 3)
+      assert.equal(row.outstanding, Number(index > 0))
+    }
+    const original = (await confirmations(address(labels[4]), 1))[0]
+    const stale = await confirmationLink(original)
+    await choices(Object.fromEntries(labels.slice(1).map((label, index) =>
+      [label, [recall - 1, recall, recall + 1, deletion + 1, deletion, deletion - 1][index]])))
+    await state('delete')
+    rows[4].subscribe = 0
+    rows[4].outstanding = 0
+    assert.deepEqual(await choices(), rows)
+    await reviewLink(guest, stale)
+    assert.deepEqual(await choices(), rows)
+    for (const expected of [2, 1, 0]) {
+      assert.equal((await state('recall')).queued, expected)
+      console.log('PROCESS_QUEUE')
+      await choices()
+    }
+    for (const index of [3, 5, 6]) rows[index].reminded = 1
+    assert.deepEqual(await choices(), rows)
+    const messages = (await mail('messages')).messages
+    const reminded = messages.filter(message => message.Subject === 'Reminder: Confirm local signing')
+      .map(message => message.To[0].Address).filter(email => email.startsWith(mode))
+    assert.deepEqual(reminded.sort(), [3, 5, 6].map(index => address(labels[index])).sort())
+    await choices({ [labels[6]]: deletion + 1 })
+    await state('delete')
+    rows[6].subscribe = 0
+    rows[6].outstanding = 0
+    rows[6].reminded = 0
+    assert.deepEqual(await choices(), rows)
+    report('Counted mode ' + mode + ' reminder and expiry boundaries preserved all participants and terms')
+  }
 }

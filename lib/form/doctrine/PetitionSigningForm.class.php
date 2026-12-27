@@ -325,6 +325,10 @@ class PetitionSigningForm extends BasePetitionSigningForm {
       $values['email_hash'] = UtilEmailHash::hash($email);
     }
 
+    if ($this->getObject()->isNew() && $this->getObject()->getStatus() == PetitionSigning::STATUS_COUNTED
+        && !empty($values[Petition::FIELD_SUBSCRIBE])) {
+      $values['subscription_requested_at'] = gmdate('Y-m-d H:i:s');
+    }
     if ($this->getObject()->isNew() && !$petition->isGeoKind()) {
       // created_at has second precision. A second PHP worker may have started
       // before this write yet reach the lock after this transaction commits.

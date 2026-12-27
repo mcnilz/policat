@@ -361,6 +361,7 @@ class widgetActions extends policatActions
         if ($choiceOnly) {
           $signing->setSubscribe(PetitionSigning::SUBSCRIBE_YES);
           $signing->setValidationData(null);
+          $signing->setSubscriptionRequestedAt(null);
           $signing->setVerified(PetitionSigning::VERIFIED_YES);
           $this->queueNewsletter($signing);
           $signing->save();
@@ -446,6 +447,9 @@ class widgetActions extends policatActions
     $petition_signing->setVerified(PetitionSigning::VERIFIED_YES);
     $petition_signing->setEmailHash($petition_signing->getEmailHashAuto());
 
+    if ($petition_signing->getSubscribe() == PetitionSigning::SUBSCRIBE_YES) {
+      $petition_signing->setSubscriptionRequestedAt(null);
+    }
     $this->queueNewsletter($petition_signing);
     UtilThankYouEmail::send($petition_signing);
     $petition_signing->save();

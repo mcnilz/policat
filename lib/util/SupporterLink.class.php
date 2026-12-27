@@ -26,13 +26,18 @@ final class SupporterLink {
     return base64_encode(substr(pack('J', $deadline), 3) . random_bytes(7));
   }
 
+  public static function deadline($request) {
+    $binary = base64_decode((string) $request, true);
+    return strlen($binary) === 12 ? unpack('J', "\0\0\0" . $binary)[1] : 0;
+  }
+
   public static function withdrawalId() {
     return base64_encode(random_bytes(12));
   }
 
   // Only the worker converts this authenticated placeholder to a usable link.
   public static function pending($purpose, $id, $request) {
-    $deadline = $purpose === 'validate' ? unpack('J', "\0\0\0" . base64_decode($request))[1] : 0;
+    $deadline = $purpose === 'validate' ? self::deadline($request) : 0;
     $nonce = bin2hex(random_bytes(16));
     $binding = self::mac('request', $purpose, (string) $id, $request, $nonce);
     $payload = "$purpose-$id-$deadline-$nonce-$binding";

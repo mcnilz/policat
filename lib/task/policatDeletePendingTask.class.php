@@ -32,27 +32,8 @@ class policatDeletePendingTask extends sfBaseTask {
 
     // initialize the database connection
     $databaseManager = new sfDatabaseManager($this->configuration);
-    $connection = $databaseManager->getDatabase($options['connection'])->getConnection();
-    $table = PetitionSigningTable::getInstance();
-    $con = $table->getConnection();
-    $silent = $options['silent'];
-    $duration = (int) $options['duration'];
-    $limit = (int) $options['limit'];
-    $petition_id = (int) $options['action_id'];
-    $time = gmdate('Y-m-d H:i:s');
-
-    $signings = $table->queryPendingSigningsSinceCreation($duration, $petition_id)->limit($limit)->execute();
-    foreach ($signings as $signing) {
-      /* @var $signing PetitionSigning */
-
-      if (!$silent) {
-        echo $signing->getId() . "\t" . $signing->getEmail() . "\n";
-      }
-      $con->exec('update petition set deleted_pendings = deleted_pendings + 1 where id = ?', array($signing->getPetitionId()));
-      $signing->delete();
-    }
-
-    if (!$silent) {
+    PendingRequests::run(true, $options);
+    if (!$options['silent']) {
       echo "done.\n";
     }
   }
