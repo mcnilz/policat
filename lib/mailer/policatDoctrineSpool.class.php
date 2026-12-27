@@ -108,11 +108,6 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
       $attempt = $row->getAttempts() + 1;
       $message = unserialize($row->{$this->column});
       SupporterLink::dispatch($message, time(), $lifetimes);
-      if (($message instanceof ParticipationMessage && !$message->eligible($pdo))
-          || !MailSuppression::filterRecipients($message)) {
-        $pdo->prepare('DELETE FROM mail_message WHERE id = ? AND due_at IS NOT NULL')->execute([$id]);
-        continue;
-      }
       $this->responses->reset();
       try {
         if (!$transport->isStarted()) {
@@ -121,6 +116,12 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
       } catch (Swift_TransportException $error) {
         // No envelope was submitted. A connection failure can safely be retried.
         $this->failure($pdo, $id, $attempt, $error->getCode() ?: 421, true);
+        continue;
+      }
+
+      if (($message instanceof ParticipationMessage && !$message->eligible($pdo))
+          || !MailSuppression::filterRecipients($message)) {
+        $pdo->prepare('DELETE FROM mail_message WHERE id = ? AND due_at IS NOT NULL')->execute([$id]);
         continue;
       }
 

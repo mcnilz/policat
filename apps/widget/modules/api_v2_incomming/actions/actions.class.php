@@ -159,6 +159,23 @@ class api_v2_incommingActions extends policatActions {
         $this->recordSigningBounce($idNumber, $email, $blocked, $hard_bounce, $error_related_to, $error, $time);
         break;
 
+      case 'Targets':
+        $petition = PetitionTable::getInstance()->find($idNumber);
+        if ($hard_bounce && $petition && !$petition->isGeoKind() && $petition->isEmailKind()) {
+          $targets = $petition->getEmailTargets();
+          if (is_string($targets)) {
+            $targets = json_decode($targets, true);
+          }
+          foreach ((array) $targets as $key => $value) {
+            $address = is_int($key) ? $value : $key;
+            if (is_string($address) && $this->equalEmail($address, $email)) {
+              MailSuppression::record($address);
+              break;
+            }
+          }
+        }
+        break;
+
       case 'Contact':
         $contact = ContactTable::getInstance()->findOneById($idNumber);
         /* @var $contact Contact */

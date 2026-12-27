@@ -10,6 +10,13 @@ $hook = <<<'PHP'
         if ($class === 'MeasurementLogger') require_once '/checks/jmeter/logger.php';
     });
     if (PHP_SAPI === 'fpm-fcgi') {
+        $this->getEventDispatcher()->connect('application.throw_exception', function ($event) {
+            $error = $event->getSubject();
+            // Never capture request paths, SQL parameters, messages or trace arguments.
+            $source = basename($error->getFile()) . ':' . $error->getLine();
+            $kind = get_class($error) . ' ' . (int)$error->getCode();
+            file_put_contents('/tmp/load-failures', "$kind $source\n", FILE_APPEND | LOCK_EX);
+        });
         $this->getEventDispatcher()->connect('doctrine.configure_connection', function ($event) {
             require '/checks/jmeter/request.php';
         });

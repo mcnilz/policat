@@ -127,6 +127,11 @@ try {
     }
     'Scenario passed.'
 } catch {
+    if ($Scenario -like 'jmeter-*' -and $stage -eq 'browser') {
+        docker @compose exec -T php cat /tmp/load-failures 2>$null |
+            Where-Object { $_ -match '^[A-Za-z_]+ -?[0-9]+ [A-Za-z_.]+:[0-9]+$' } |
+            Select-Object -First 5
+    }
     [Console]::Error.WriteLine("Characterization failed during $stage.")
     exit 1
 } finally {

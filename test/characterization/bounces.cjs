@@ -38,12 +38,18 @@ module.exports = async ({ browser, session, create, publicForm, submit, serve, j
   }
   await bounce(1, false)
   assert.deepEqual(await state(), start)
-  await bounce(1)
-  await bounce(1)
+  for (const i of [0, 1, 4]) {
+    await bounce(i)
+    await bounce(i)
+  }
   const retained = await state()
   assert.equal(retained.rows.length, 5)
   assert.equal(Number(retained.rows[1].bounce_hard), 1)
-  assert.equal(retained.suppressed, 1)
+  assert.equal(retained.suppressed, 3)
+  for (const i of [0, 1, 4]) {
+    assert.equal(Number(retained.rows[i].bounce_hard), 1)
+    assert.equal(retained.rows[i].status, start.rows[i].status)
+  }
   await job('bounces', { delete: true })
   for (const i of [0, 2, 4]) {
     await bounce(i)
@@ -61,5 +67,12 @@ module.exports = async ({ browser, session, create, publicForm, submit, serve, j
   for (const i of [0, 1, 2, 3, 4]) assert.equal((await confirmations(identity(i))).length, [1,0,0,1,0][i])
   await waitForCount(guest, 3)
   await waitForCount(second, 0, '/pending')
+  await job('load-form', { profile: 'email', petition: pending.petition })
+  for (const address of ['unknown', 'recipient', 'recipient']) {
+    const data = { id: 'Targets-' + pending.petition, email: address + '@example.test', hard: true }
+    const headers = { Authorization: 'Basic ' + Buffer.from('token:' + token).toString('base64') }
+    assert.equal((await guest.request.post('/api/v2/incomming/bounce', { headers, data })).status(), 200)
+    assert.equal((await state()).suppressed, address === 'unknown' ? 4 : 5)
+  }
   report('Counted hard bounce replay, verified later choice and delayed unaffected control reconciled')
 }

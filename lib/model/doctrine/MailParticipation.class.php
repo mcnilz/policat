@@ -6,12 +6,12 @@ class MailParticipation extends BaseMailParticipation {
   public static function cancel($signingId, $newsletterOnly = false) {
     $db = Doctrine_Manager::connection()->getDbh();
     $filter = $newsletterOnly ? " AND p.purpose = 'newsletter'" : '';
-    $query = $db->prepare("SELECT m.id, p.purpose FROM mail_participation p
+    $query = $db->prepare("SELECT m.id, m.due_at, p.purpose FROM mail_participation p
       JOIN mail_message m ON m.id = p.mail_message_id
       WHERE p.signing_id = ? AND m.outcome <> 'uncertain' $filter ORDER BY m.id FOR UPDATE");
     $query->execute([$signingId]);
     foreach ($query->fetchAll(PDO::FETCH_ASSOC) as $row) {
-      if ($row['purpose'] === 'digest') {
+      if ($row['purpose'] === 'digest' && $row['due_at'] !== null) {
         // Rebuild an unsent digest from the remaining participants.
         $message = Doctrine_Core::getTable('MailMessage')->find($row['id']);
         $digest = unserialize($message->getMessagePlain(), ['allowed_classes' => [ParticipationMessage::class]]);
