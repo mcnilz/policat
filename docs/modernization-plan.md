@@ -2,7 +2,7 @@
 
 See [local development](local-development.md) for executable checks and results after Phase 0.
 
-**Phase 0 completed static discovery at `5c64998` on 26 December 2026.** See [architecture](architecture.md), [dependency checks](dependencies.md) and [signing and privacy](security.md) for the initial assessment. Epics 1 and 2 established a runnable local stack, [characterization results](characterization-baseline.md) and [matched measurements](matched-measurements.md).
+**Phase 0 completed static discovery at `5c64998` on 26 December 2026.** See [architecture](architecture.md), [dependency checks](dependencies.md) and [signing and privacy](security.md) for the initial assessment. Epics 1 and 2 established a runnable local stack, [characterization results](characterization-baseline.md) and [matched measurements](matched-measurements.md). Epic 3 promoted the [shared PHP 8.5 runtime and restored strict MySQL exports](php-modernization.md).
 
 Martin confirmed there is no installed system to migrate and no mandatory legacy integration. Prefer clean installation and pragmatic removal. Keep campaign creation, localized actions, embedding, signing, verification, ownership, search and export as the proposed first working path. Preserve the monolith and efficient implementation. Evaluate other features individually. No historical database replay, credential conversion, queue conversion or external client compatibility project is required.
 
@@ -10,7 +10,7 @@ Martin confirmed there is no installed system to migrate and no mandatory legacy
 
 - [x] **[Epic 1 · Local Development](../.scratch/local-development/spec.md)** (L1, L2, L3, L4, L5, L6)
 - [x] **[Epic 2 · Characterization Tests](../.scratch/characterization-tests/spec.md)** (T1, T2, T3)
-- [ ] **[Epic 3 · PHP Modernization](../.scratch/php-modernization/spec.md)** (R1)
+- [x] **[Epic 3 · PHP Modernization](../.scratch/php-modernization/spec.md)** (R1)
 - [ ] **Epic 4 · Frontend Modernization** (A1)
 - [ ] **Epic 5 · Security and Privacy** (R2, R3, R4)
 - [ ] **Epic 6 · Database and Performance** (D1)
@@ -24,7 +24,6 @@ The following work remains open. Epic 2 recorded the behavior, including failure
 
 | Epic and work package | Finding | Follow-up and verification |
 | --- | --- | --- |
-| 3 · PHP Modernization · R1 | [Participant exports and campaign CSV preparation](export-characterization.md) returned HTTP 500. | Investigate the Doctrine integer conversion and the missing action in campaign preparation separately. Verify authorized full and [incremental downloads](incremental-exports.md) on strict MySQL without the diagnostic override. Check file contents and denied access. Preserve export eligibility for counted, unverified opt-ins. |
 | 4 · Frontend Modernization · A1 | The [German widget](../.scratch/characterization-tests/issues/08-capture-localized-administration-and-widget-workflows.md#comments) showed English consent text when the organizer left the privacy link text blank. | Agree on the localized fallback. Check the English and German embeds with blank and custom text, including the consent label and link. |
 | 5 · Security and Privacy · R2 | [Simultaneous submissions](concurrency.md) for one identity created two pending records and two messages. | Exercise both distinct links as well as replay of one link. Prevent duplicate participation and duplicate side effects under overlap while preserving legitimate sequential retries. |
 | 5 · Security and Privacy · R2 | With mandatory verification, [later opt-in](retries.md) temporarily removed a verified participant from the count. | **Open product decision.** Decide whether participation should stay counted until the new opt-in is confirmed. Record the decision beside the finding before asserting a rule. Check verification, subscription and both counters independently. |

@@ -68,3 +68,7 @@ Historical installation migration, a framework rewrite, broad dependency or plug
 R1 builds on L3, T1 and T2. Epic 1 already booted PHP 8.5. Epic 2 observed nine participant creation failures and two campaign subscriber preparation failures on strict MySQL. Relaxing strict mode still left all four campaign preparations failing. Preserve that historical baseline and publish fresh results separately.
 
 See the [modernization plan](../../docs/modernization-plan.md), [local setup](../../docs/local-development.md), [characterization baseline](../../docs/characterization-baseline.md), [access matrix](../../docs/access-characterization.md), [full downloads](../../docs/export-characterization.md) and [incremental downloads](../../docs/incremental-exports.md).
+
+## Resolution
+
+All seven tickets are verified. PoliCAT installs the tested PHP 8.5 dependencies from the root lock and passes the clean initialization, maintenance and localized signing checks. Both full download modes and the separate action increments pass on strict MySQL. See the [verification record](../../docs/php-modernization.md) for reproduction steps, failed attempts, results and remaining observations.

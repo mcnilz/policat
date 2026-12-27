@@ -8,7 +8,7 @@ This repository is an **AI-assisted refresh of the original PoliCAT platform** d
 
 AI coding agents help trace how the original system works, update dependencies, implement changes and write tests. The project keeps the existing applications and checks their behavior as the code evolves. You can follow the work in the [modernization plan](docs/modernization-plan.md) and the [Git-tracked issues](.scratch/local-development/issues/).
 
-**Current status — local development.** The petition workflow has passed an end-to-end browser test, from campaign creation through email confirmation. Broader regression testing, security review and production hardening are still ahead. Use synthetic data only and keep the development environment private.
+**Current status.** The local PHP 8.5 build, signing and confirmation journey, and strict MySQL export checks have passed. Security review and production hardening remain ahead. Use synthetic data only and keep the development environment private. See the [PHP modernization results](docs/php-modernization.md).
 
 ## Quick start
 
