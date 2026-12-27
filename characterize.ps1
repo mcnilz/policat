@@ -12,6 +12,9 @@ $compose = 'compose','-p',$project,'-f',"$PSScriptRoot/docker-compose.yml",'-f',
 if ($Scenario -ceq 'concurrency') {
     $compose += '-f',"$checks/concurrency.yaml"
 }
+if ($Scenario -ceq 'support-dashboard') {
+    $compose += '-f',"$checks/support-dashboard.yaml"
+}
 if ($Scenario -cin 'exports-diagnostic', 'increments-diagnostic') {
     'Diagnostic only: disposable MySQL without STRICT_TRANS_TABLES.'
     $compose += '-f',"$checks/exports-diagnostic.yaml"

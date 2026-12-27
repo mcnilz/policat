@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 
-module.exports = async ({ browser, session, create, job, report }) => {
+module.exports = async ({ browser, session, create, job, report }, dashboard = false) => {
   const probe = step => job('retained', { step })
   await probe('setup')
   const admin = await session(browser)
@@ -10,6 +10,7 @@ module.exports = async ({ browser, session, create, job, report }) => {
   const link = guest.getByRole('link', { name: 'Support', exact: true })
   async function check(url) {
     await guest.goto('/contact')
+    assert.equal(await guest.locator('body.container').count(), Number(dashboard))
     if (url) {
       assert.equal(await link.getAttribute('href'), url)
       assert.equal(await link.getAttribute('rel'), 'noreferrer')

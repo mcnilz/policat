@@ -1,0 +1,4 @@
+services:
+  php:
+    volumes:
+      - ./test/characterization/contact-view.yml:/app/apps/frontend/modules/d_home/config/view.yml:ro

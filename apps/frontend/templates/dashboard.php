@@ -20,7 +20,9 @@
   <body class="container">
     <header class="row">
       <div class="col-md-3">
-        <a href="<?php echo url_for('homepage') ?>"><img src="<?php echo image_path('store/' . StoreTable::value(StoreTable::PORTAL_LOGO)) ?>?<?php echo StoreTable::version(StoreTable::PORTAL_LOGO) ?>" alt="<?php echo $portal_name ?>" /></a>
+        <?php if ($logo = StoreTable::value(StoreTable::PORTAL_LOGO)): ?>
+          <a href="<?php echo url_for('homepage') ?>"><img src="<?php echo image_path('store/' . $logo) ?>?<?php echo StoreTable::version(StoreTable::PORTAL_LOGO) ?>" alt="<?php echo $portal_name ?>" /></a>
+        <?php endif ?>
       </div>
       <nav class="navbar col-md-9"><?php include_component('d_home', 'menu', array('a' => $sf_user->isAuthenticated() ? 1 : 0, 'b' => $sf_user->hasCredential('homepage') ? 1 : 0)) ?></nav>
     </header>
