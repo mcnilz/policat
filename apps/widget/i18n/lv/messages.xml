@@ -42,7 +42,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Atdaliet e-pasta adreses ar komatu.</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Mēs esam nosūtījuši e-pastu ar informāciju par šo kampaņu uz norādīto adresi (norādītajām adresēm).</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>ziedot</target></trans-unit>
-<trans-unit id="52"><source>Amount</source><target>summa</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>Atpakaļ</target></trans-unit>
 <trans-unit id="62"><source>Background</source><target>Pamatinfo</target></trans-unit>
 <trans-unit id="63"><source>Read more</source><target>Lasīt vairāk</target></trans-unit>

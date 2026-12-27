@@ -34,17 +34,6 @@ class UtilTheme {
       5 => '768px'
   );
 
-  public static $DISABLE_KIND = array(
-  );
-
-  public static function themesByKind($kind) {
-    if (array_key_exists($kind, self::$DISABLE_KIND)) {
-        return array_diff_key(self::$THEMES, array_combine(self::$DISABLE_KIND[$kind], self::$DISABLE_KIND[$kind]));
-    }
-
-    return self::$THEMES;
-  }
-
   public static $REMOVE_CLASSIC_CSS = array(2, 5, 6, 7);
 
   public static function removeClassicCss($widget, $petition) {

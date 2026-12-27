@@ -1,5 +1,5 @@
 var policat = typeof policat === "undefined" ? {widgets: []} : policat;
-(function(policat, window, document, Math, ref, verified_id, width, edit, name, sign_id) {
+(function(policat, window, document, Math, ref, verified_id, width, edit, name) {
 	if (policat.widget_here === undefined) {
 		policat.overlay_frame_height = null;
 		policat.iframe_no = 0;
@@ -122,7 +122,8 @@ var policat = typeof policat === "undefined" ? {widgets: []} : policat;
 			if (width) {
 				widget.width = 'auto';
 			}
-			var hash = verified_id + '!' + edit + '!' + widget.target + '!' + iframe_no + '!' + sign_id + '!' + '0' + '!' + name + '!' + ref;
+			// Keep the two reserved positions so existing embed URLs still parse.
+			var hash = verified_id + '!' + edit + '!' + widget.target + '!' + iframe_no + '!0!0!' + name + '!' + ref;
 
 			function createIFrame(auto) {
 				var width = (auto || widget.width === 'auto') ? '100%' : (widget.width + 'px');
@@ -345,6 +346,5 @@ var policat = typeof policat === "undefined" ? {widgets: []} : policat;
 		typeof policat_verified !== 'undefined' ? policat_verified : 0,
 		typeof policat_width !== 'undefined' ? policat_width : null,
 		typeof policat_widget_edit_code !== 'undefined' ? policat_widget_edit_code : '',
-		typeof policat_name !== 'undefined' ? policat_name : '',
-		typeof policat_sign_id !== 'undefined' ? policat_sign_id : ''
+		typeof policat_name !== 'undefined' ? policat_name : ''
 		);

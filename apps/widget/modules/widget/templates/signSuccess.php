@@ -293,7 +293,7 @@ if (is_array($target_selectors)) {
                                     <?php endif; ?>
                                 </fieldset>
                                 <div class="submit-sign-container">
-                                    <button type="button" class="submit submit-sign submit-no-subscribe"><span class="font-size-auto"><?php echo strtr(__($petition->getLabel(PetitionTable::LABEL_BUTTON)), array(' ' => '&nbsp;')) ?></span></button>
+                                    <button type="button" class="submit submit-sign"><span class="font-size-auto"><?php echo strtr(__($petition->getLabel(PetitionTable::LABEL_BUTTON)), array(' ' => '&nbsp;')) ?></span></button>
                                 </div>
                             </form>
                             <?php if ($disabled): ?>

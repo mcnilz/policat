@@ -50,7 +50,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Separa os correos cunha coma.</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Enviamoslle un e-mail coa información sobre a campaña aos enderezos que especificaches.</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Doa</target></trans-unit>
-<trans-unit id="52"><source>Amount</source><target>Importe</target></trans-unit>
 <trans-unit id="53"><source>Last signers</source><target>Últimos asinante</target></trans-unit>
 <trans-unit id="54"><source>All signers</source><target>Todas as asinantes</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>Regresar</target></trans-unit>

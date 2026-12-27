@@ -50,7 +50,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Posta helbideak koma bidez banatu.</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Kanpaina honi buruzko informazioa adierazitako postetara bidali dugu.</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Eman</target></trans-unit>
-<trans-unit id="52"><source>Amount</source><target>Zenbatekoa</target></trans-unit>
 <trans-unit id="53"><source>Last signers</source><target>Azken sinatzaileak</target></trans-unit>
 <trans-unit id="54"><source>All signers</source><target>Sinatzaile guztiak</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>Atzera</target></trans-unit>

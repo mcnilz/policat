@@ -42,7 +42,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Ndajini adresat elektronike me presje</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Ne kemi dërguar një email me infomacion rreth kësaj fushate në adresën(at) e specifikuara.</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Dhuro</target></trans-unit>
-<trans-unit id="52"><source>Amount</source><target>Shuma</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>Prapa</target></trans-unit>
 <trans-unit id="62"><source>Background</source><target>Sfondi</target></trans-unit>
 <trans-unit id="63"><source>Read more</source><target>Lexo më shumë</target></trans-unit>

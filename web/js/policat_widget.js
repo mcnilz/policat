@@ -177,8 +177,8 @@ $(document).ready(function($) {
 			resize();
 		}
 		function show_thankyou() {
-					show_right('thankyou');
-				widget.addClass('right-only');
+			show_right('thankyou');
+			widget.addClass('right-only');
 			$('.share').after($('.last-signings'));
 			resize();
 			fetchLastSigners(1, 30);
@@ -842,7 +842,7 @@ $(document).ready(function($) {
 
 				if (formId === 'sign') {
 					$('#tabs .left').click();
-						show_sign();
+					show_sign();
 				}
 
 				// copy -> original
@@ -966,48 +966,48 @@ $(document).ready(function($) {
 				}
 
 				if (!form_error) {
-						var refName = 'ref';
+					var refName = 'ref';
+					switch (formId) {
+						case 'sign':
+							refName = 'petition_signing[ref]';
+							$('#petition_signing_email_subject_copy, #petition_signing_email_body_copy').attr('disabled', 'disabled');
+							break;
+						case 'embed':
+							refName = 'widget[ref]';
+							break;
+					}
+					$.post(window.location.href.split('#', 1)[0], form.serialize() + '&' + refName + '=' + ref, function(data) {
 						switch (formId) {
 							case 'sign':
-								refName = 'petition_signing[ref]';
-								$('#petition_signing_email_subject_copy, #petition_signing_email_body_copy').attr('disabled', 'disabled');
+								window.parent.postMessage('policat_signed;' + JSON.stringify({iframe: iframe_no, widget: widget_id}) , '*');
+								hasSign = true;
+								show_thankyou();
+								$('#widget-right .thankyou .form_message').text('');
+								for (var error in data.errors) {
+									$('#widget-right .thankyou .form_message').append($('<div></div>').addClass('error-' + error + '-' + data.errors[error].code).text(data.errors[error].message));
+								}
+								widget.addClass('has_sign');
+								resize();
+								window.parent.postMessage('policat_scroll;' + iframe_no + ';0;0', '*');
 								break;
 							case 'embed':
-								refName = 'widget[ref]';
+								if (data.isValid) {
+									$('#embed_markup').val(data.extra.markup);
+									$('.embed-code').show();
+									$('#embed button').hide();
+									$('#embed input, #embed select, #embed2 input, #embed2 textarea').attr('disabled', 'disabled');
+									resize();
+								} else {
+									if ('landing_url' in data.errors) {
+										$('#widget_landing_url_copy').parent().addClass('form-error');
+									}
+								}
+								break;
+							default:
 								break;
 						}
-						$.post(window.location.href.split('#', 1)[0], form.serialize() + '&' + refName + '=' + ref, function(data) {
-							switch (formId) {
-								case 'sign':
-									window.parent.postMessage('policat_signed;' + JSON.stringify({iframe: iframe_no, widget: widget_id}) , '*');
-									hasSign = true;
-										show_thankyou();
-									$('#widget-right .thankyou .form_message').text('');
-									for (var error in data.errors) {
-										$('#widget-right .thankyou .form_message').append($('<div></div>').addClass('error-' + error + '-' + data.errors[error].code).text(data.errors[error].message));
-									}
-									widget.addClass('has_sign');
-									resize();
-									window.parent.postMessage('policat_scroll;' + iframe_no + ';0;0', '*');
-									break;
-								case 'embed':
-									if (data.isValid) {
-										$('#embed_markup').val(data.extra.markup);
-										$('.embed-code').show();
-										$('#embed button').hide();
-										$('#embed input, #embed select, #embed2 input, #embed2 textarea').attr('disabled', 'disabled');
-										resize();
-									} else {
-										if ('landing_url' in data.errors) {
-											$('#widget_landing_url_copy').parent().addClass('form-error');
-										}
-									}
-									break;
-								default:
-									break;
-							}
-							isClick = false;
-						}, "json");
+						isClick = false;
+					}, "json");
 				}
 				else {
 					isClick = false;

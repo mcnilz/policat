@@ -77,6 +77,9 @@ switch ($Action) {
     stop { Invoke-Compose down }
     smoke {
         Test-Ready
+        foreach ($app in 'frontend','widget') {
+            Invoke-Compose exec -T php php /probe/routes.php $app
+        }
         $subject = "probe-$([guid]::NewGuid())"
         Invoke-Compose exec -T php php /probe/smoke.php $subject
         $response = Invoke-RestMethod "http://127.0.0.1:18025/api/v1/search?query=subject:$subject"

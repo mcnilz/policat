@@ -42,7 +42,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Отдельные адреса электронной почты с запятой.</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Мы отправили электронное письмо с информацией об этой кампании в адрес (адреса) указаны.</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Жертвовать</target></trans-unit>
-<trans-unit id="52"><source>Amount</source><target>Количество</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>Назад</target></trans-unit>
 <trans-unit id="62"><source>Background</source><target>Фон</target></trans-unit>
 <trans-unit id="63"><source>Read more</source><target>Читать далее</target></trans-unit>

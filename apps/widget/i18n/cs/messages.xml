@@ -43,7 +43,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Oddělte emailové adresy čárkou</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Informační email o této kampani byl zaslán na tyto emailové adresy</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Darujte</target></trans-unit>
-<trans-unit id="52"><source>Amount</source><target>Částka</target></trans-unit>
 <trans-unit id="53"><source>Last signers</source><target>Signatáři</target></trans-unit>
 <trans-unit id="54"><source>All signers</source><target>Všichni signatáři</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>Zpět</target></trans-unit>

@@ -42,7 +42,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Pašto adresus atskirkite kableliu.</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Mes išsiuntėme laišką su informacija apie šią kampaniją adresu (-ais ), kaip apibūdinta .</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Paaukok</target></trans-unit>
-<trans-unit id="52"><source>Amount</source><target>Suma</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>Atgal</target></trans-unit>
 <trans-unit id="62"><source>Background</source><target>Pagrindinė </target></trans-unit>
 <trans-unit id="63"><source>Read more</source><target>Skaityti daugiau</target></trans-unit>

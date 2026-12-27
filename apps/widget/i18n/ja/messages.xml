@@ -42,7 +42,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>カンマで電子メールアドレスを区切ります。</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>我々は、指定されたアドレス（es）に、このキャンペーンに関する情報を記載した電子メールを送信しました。</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>寄付する</target></trans-unit>
-<trans-unit id="52"><source>Amount</source><target>量</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>バック</target></trans-unit>
 <trans-unit id="62"><source>Background</source><target>背景</target></trans-unit>
 <trans-unit id="63"><source>Read more</source><target>続きを読む</target></trans-unit>

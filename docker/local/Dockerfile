@@ -5,7 +5,7 @@ COPY --from=extensions /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions pdo_mysql intl memcached gd zip
 COPY --from=composer /usr/bin/composer /usr/local/bin/
 RUN echo 'access.log = /dev/null' >> /usr/local/etc/php-fpm.d/zz-docker.conf
-COPY docker/local/ready.php docker/local/smoke.php /probe/
+COPY docker/local/ready.php docker/local/smoke.php docker/local/routes.php /probe/
 FROM runtime
 WORKDIR /app
 COPY composer.json composer.lock ./

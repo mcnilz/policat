@@ -42,7 +42,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>greina netföng með kommum!</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Við höfum sent upplýsingar um aðgerðina á póstfangið (-föngin) sem tilgreind voru.</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Látið fé af hendi rakna</target></trans-unit>
-<trans-unit id="52"><source>Amount</source><target>Upphæð</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>Til baka</target></trans-unit>
 <trans-unit id="62"><source>Background</source><target>Bakgrunnur</target></trans-unit>
 <trans-unit id="63"><source>Read more</source><target>Meiri upplýsingar</target></trans-unit>

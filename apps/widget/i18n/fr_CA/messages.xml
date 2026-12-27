@@ -50,7 +50,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Séparer les adresses email par une virgule.</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Nous avons envoyé un e-mail contenant des informations sur la campagne à l'adresse spécifiée</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Faire un don</target></trans-unit>
-<trans-unit id="52"><source>Amount</source><target>Montant</target></trans-unit>
 <trans-unit id="53"><source>Last signers</source><target>Derniers signataires</target></trans-unit>
 <trans-unit id="54"><source>All signers</source><target>Tous les signataires</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>Retour accueil</target></trans-unit>

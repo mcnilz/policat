@@ -42,7 +42,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Раздели email адресите със запетая.</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Изпратихме имейл с информация за кампанията на посочения (посочените) адрес(и).</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>Дарете </target></trans-unit>
-<trans-unit id="52"><source>Amount</source><target>сума </target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>Назад</target></trans-unit>
 <trans-unit id="62"><source>Background</source><target>произход</target></trans-unit>
 <trans-unit id="63"><source>Read more</source><target>Прочети повече</target></trans-unit>

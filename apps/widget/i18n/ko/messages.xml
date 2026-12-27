@@ -42,7 +42,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>별도의 이메일은 쉼표로 해결합니다.</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>우리는 지정한 주소 (ES)에이 캠페인에 대한 정보가 포함 된 이메일을 보냈습니다.</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>기부하다</target></trans-unit>
-<trans-unit id="52"><source>Amount</source><target>양</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>뒤로</target></trans-unit>
 <trans-unit id="62"><source>Background</source><target>배경</target></trans-unit>
 <trans-unit id="63"><source>Read more</source><target>자세히보기</target></trans-unit>

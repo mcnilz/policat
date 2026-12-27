@@ -42,7 +42,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>不同的电子邮件地址用逗号隔开。</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>我们已经将一封电子邮件到指定的地址（ES）的信息有关这项活动的。</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>捐赠</target></trans-unit>
-<trans-unit id="52"><source>Amount</source><target>量</target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>背面</target></trans-unit>
 <trans-unit id="62"><source>Background</source><target>背景</target></trans-unit>
 <trans-unit id="63"><source>Read more</source><target>阅读更多</target></trans-unit>

@@ -10,7 +10,7 @@ Changes to previously exported records, including referral updates, do not trigg
 
 ## Unchanged rows and additions
 
-The North manager opens the Park action. The fixture uses the OpenECI kind to expose the referral column locally. Incremental downloads are offered at action level. A zero in the table means the page reports no new downloads and offers no incremental link. The test makes no unsupported request for an empty CSV.
+The North manager opens the Park action. The fixture uses an ordinary petition. Before Epic 4 it switched the action to OpenECI solely to expose a provider-specific CSV column. Incremental downloads are offered at action level. A zero in the table means the page reports no new downloads and offers no incremental link. The test makes no unsupported request for an empty CSV.
 
 | Scope | First file | Immediately available | Next file after additions | Full at same cutoff |
 | --- | ---: | ---: | ---: | ---: |
@@ -23,6 +23,6 @@ Each parsed increment must match its expected identities and multiplicities. Wit
 
 ## Referral display
 
-Only after reconciliation, the test posts the local referral display event for one already exported subscriber. Its previous mail export was marked complete in the fixture. The full CSV changes the "thank you page shown" field for that row alone. Neither available download history offers another increment. Only that signing becomes pending for mail export. No external OpenECI interaction or mailing list delivery is exercised.
+Only after reconciliation, the test posts the local referral display event for one already exported subscriber. Its previous mail export was marked complete in the fixture. The signing records the display. The historical OpenECI-only "thank you page shown" column is absent. Both full CSVs still match their eligible records. Neither available download history offers another increment. Only that signing becomes pending for mail export. No external OpenECI interaction or mailing list delivery is exercised.
 
 Commit `4a22099` (#148) deliberately requeues a completed mail export on display. The separate CSV marks introduced by the incremental download work (`5b8b211`, `007b74f`) remain in effect. The maintainer confirmed that this update must not trigger another CSV increment.

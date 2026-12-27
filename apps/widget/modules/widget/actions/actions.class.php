@@ -85,7 +85,6 @@ class widgetActions extends policatActions
     $this->getUser()->setCulture($this->lang);
     $widget_texts = $this->petition->getWidgetIndividualiseText();
 
-    $this->petition_title = $this->petition['name'];
     $this->title         = $widget_texts ? $this->widget['title'] : $this->petition_text['title'];
     $this->target        = $widget_texts ? $this->widget['target'] : $this->petition_text['target'];
     $this->background    = $widget_texts ? $this->widget['background'] : $this->petition_text['background'];
@@ -350,7 +349,6 @@ class widgetActions extends policatActions
 
             $this->ref      = $petition_signing->getField(Petition::FIELD_REF);
             $this->wid      = $petition_signing->getWidgetId();
-            $this->id       = $petition_signing->getId();
 
             $response = $this->getResponse();
             if ($response instanceof sfWebResponse) {
@@ -391,7 +389,7 @@ class widgetActions extends policatActions
       $this->count_translation = '# emails sent';
       $this->target = $this->count . '-' . Petition::calcTarget($this->count, $petition->getTargetNumEmailCounter());
     } else {
-        $this->count = $petition->getCount(60);
+      $this->count = $petition->getCount(60);
       $this->count_translation = '# Participants';
       $this->target = $this->count . '-' . Petition::calcTarget($this->count, $petition->getTargetNum());
     }

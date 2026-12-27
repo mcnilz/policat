@@ -42,7 +42,6 @@
 <trans-unit id="48"><source>Separate email addresses with a comma.</source><target>Oddeľ emailové adresy čiarkou</target></trans-unit>
 <trans-unit id="49"><source>We have sent an email with information about this campaign to the address(es) specified.</source><target>Zaslali sme email s informáciami o kampani ne vami zadanú(é) emailovú adresu(y).</target></trans-unit>
 <trans-unit id="50"><source>Donate</source><target>darovať peniaze </target></trans-unit>
-<trans-unit id="52"><source>Amount</source><target>suma </target></trans-unit>
 <trans-unit id="61"><source>Back</source><target>Späť</target></trans-unit>
 <trans-unit id="62"><source>Background</source><target>Pozadie </target></trans-unit>
 <trans-unit id="63"><source>Read more</source><target>Viac informácií</target></trans-unit>
