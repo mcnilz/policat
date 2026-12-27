@@ -23,7 +23,7 @@ class ContactTable extends Doctrine_Table {
    * @param MailingList $target_list
    * @return Doctrine_Query
    */
-  public function queryByTargetList(MailingList $target_list, Petition $petition_pledge = null) {
+  public function queryByTargetList(MailingList $target_list, ?Petition $petition_pledge = null) {
     $query = $this->createQuery('c')->where('c.mailing_list_id = ?', $target_list->getId())->orderBy('c.lastname ASC, c.firstname ASC, c.id ASC');
 
     if ($petition_pledge) {
@@ -155,6 +155,18 @@ class ContactTable extends Doctrine_Table {
    * @return array
    */
   public function fetchIdsByTargetSelector(Petition $petition, $ts_1, $ts_2, $existing_signing = null) {
+    $selectors = $petition->getTargetSelectors();
+    if (!$selectors) {
+      return [];
+    }
+    // Only the contact selector offers an empty first choice for all contacts.
+    if ($selectors[0]['id'] === 'contact') {
+      if ($ts_1 !== null && $ts_1 !== '' && (!ctype_digit((string) $ts_1) || (int) $ts_1 < 1)) {
+        return [];
+      }
+    } elseif (!$ts_1) {
+      return [];
+    }
     return $this->queryByTargetSelector($petition, $ts_1, $ts_2, $existing_signing)->select('DISTINCT c.id')->fetchArray();
   }
 
@@ -173,7 +185,9 @@ class ContactTable extends Doctrine_Table {
       $contact_ids = explode(',', $contact_ids);
     }
 
-    $contact_ids = array_filter($contact_ids, 'ctype_digit');
+    if (!is_array($contact_ids) || count(array_filter($contact_ids, 'ctype_digit')) !== count($contact_ids)) {
+      return [];
+    }
 
     if (!$contact_ids) {
       return array();

@@ -66,7 +66,7 @@ use_helper('Number');
                     <?php endif ?>
                     <?php if ($show_subscriber): ?>
                       <td>
-                          <?php echo $signing->getSubscribe() == PetitionSigning::SUBSCRIBE_PENDING ? 'pending' : ($signing->getSubscribe() ? 'yes' : 'no') ?>
+                          <?php echo $signing->getSubscriptionLabel() ?>
                           <?php if ($signing->getWidget()->getUserId() && $signing->getWidget()->getDataOwner() == WidgetTable::DATA_OWNER_YES): ?><br /><span class="label label-info">Data-owner</span><?php endif ?>
                           <?php if ($signing->getVerified() == PetitionSigning::VERIFIED_YES): ?><span class="label label-success">verified</span><?php endif ?>
                           <?php if ($signing->getVerified() == PetitionSigning::VERIFIED_NO): ?><span class="label label-warning">not verified</span><?php endif ?>

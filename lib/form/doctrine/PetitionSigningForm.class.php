@@ -20,6 +20,7 @@ class PetitionSigningForm extends BasePetitionSigningForm {
 
   protected $no_mails = false;
   private $contact_num = 0;
+  private $waveCode;
   protected $skip_validation = false;
 
   public function getNoMails() {
@@ -278,6 +279,7 @@ class PetitionSigningForm extends BasePetitionSigningForm {
       $wave->setFields(json_encode($fields));
       $wave->setEmail($this->getValue(Petition::FIELD_EMAIL));
       $wave->setCountry($petition->getWithCountry() ? $this->getValue(Petition::FIELD_COUNTRY) : $petition->getDefaultCountry());
+      $this->waveCode = $code;
       $wave->setValidationData($code);
       $wave->setLanguageId($this->getObject()->getWidget()->getPetitionText()->getLanguageId());
       $wave->setWidgetId($this->getObject()->getWidgetId());
@@ -288,7 +290,7 @@ class PetitionSigningForm extends BasePetitionSigningForm {
     }
 
     if (!$this->getObject()->isNew()) {
-      unset($values[Petition::FIELD_EMAIL_SUBJECT], $values[Petition::FIELD_EMAIL_BODY]);
+      unset($values[Petition::FIELD_EMAIL_SUBJECT], $values[Petition::FIELD_EMAIL_BODY], $values[Petition::FIELD_SUBSCRIBE]);
     }
 
     if (!$petition->getWithCountry()) {
@@ -302,9 +304,15 @@ class PetitionSigningForm extends BasePetitionSigningForm {
 
     switch ($validation_kind) {
       case PetitionSigning::VALIDATION_KIND_EMAIL:
-        $values['validation_data'] = $code;
+        // A subsequent recipient wave must not overwrite an outstanding
+        // newsletter credential. Each wave retains its own validation data.
+        if ($this->getObject()->getSubscribe() != PetitionSigning::SUBSCRIBE_PENDING) {
+          $values['validation_data'] = $code;
+        }
         $values['validation_kind'] = PetitionSigning::VALIDATION_KIND_EMAIL;
-        $values['delete_code'] = SupporterLink::withdrawalId();
+        if (!$this->getObject()->getDeleteCode()) {
+          $values['delete_code'] = SupporterLink::withdrawalId();
+        }
         break;
       case PetitionSigning::VALIDATION_KIND_NONE:
       default:
@@ -406,6 +414,13 @@ class PetitionSigningForm extends BasePetitionSigningForm {
     return !$this->no_mails;
   }
 
+  private function hasExistingTarget($petition) {
+    $contacts = ContactTable::getInstance();
+    return $petition->getKind() == Petition::KIND_PLEDGE
+      ? $contacts->fetchIdsByContactIds($petition, $this->getValue('pledges'))
+      : $contacts->fetchIdsByTargetSelector($petition, $this->getValue('ts_1'), $this->getValue('ts_2'));
+  }
+
   protected function doSave($con = null) {
     if (null === $con) {
       $con = $this->getConnection();
@@ -432,7 +447,6 @@ class PetitionSigningForm extends BasePetitionSigningForm {
         $this->object = $existing_signing;
         $signing = $existing_signing;
         $this->isNew = false;
-        $signing->setWavePending($signing->getWavePending() + 1);
       } else {
         $signing->setWavePending(1);
       }
@@ -445,7 +459,12 @@ class PetitionSigningForm extends BasePetitionSigningForm {
         $targets = ContactTable::getInstance()->fetchIdsByTargetSelector($petition, $this->getValue('ts_1'), $this->getValue('ts_2'), $existing_signing);
       }
 
+      $newChoice = $geo_existing && $signing->getStatus() == PetitionSigning::STATUS_COUNTED
+        && $signing->getSubscribe() == PetitionSigning::SUBSCRIBE_NO && $this->getValue('subscribe');
       if ($targets) {
+        if ($geo_existing) {
+          $signing->setWavePending($signing->getWavePending() + 1);
+        }
         foreach (((array) $targets) as $target) {
           $signing_contact = new PetitionSigningContact();
           $signing['PetitionSigningContact'][] = $signing_contact;
@@ -454,8 +473,17 @@ class PetitionSigningForm extends BasePetitionSigningForm {
           $this->contact_num++;
         }
         parent::doSave($con);
+        if ($newChoice) {
+          $signing->requestSubscription($signing->getWavePending());
+          return;
+        }
       } else {
-        $this->no_mails = true;
+        if ($newChoice && $this->hasExistingTarget($petition)) {
+          $signing->requestSubscription();
+        } else {
+          $this->no_mails = true;
+        }
+        return;
       }
     } else {
       parent::doSave($con);
@@ -477,7 +505,7 @@ class PetitionSigningForm extends BasePetitionSigningForm {
 
     switch ($signing->getValidationKind()) {
       case PetitionSigning::VALIDATION_KIND_EMAIL:
-        UtilEmailValidation::send($signing);
+        UtilEmailValidation::send($signing, null, $this->waveCode);
         break;
       case PetitionSigning::VALIDATION_KIND_NONE:
       default:

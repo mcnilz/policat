@@ -301,7 +301,10 @@ class widgetActions extends policatActions
       }
       $petition = $signing->getPetition();
       $wave = null;
-      if ($purpose === 'validate' && $petition->isGeoKind()) {
+      $pendingChoice = $signing->getSubscribe() == PetitionSigning::SUBSCRIBE_PENDING;
+      $choiceOnly = $pendingChoice && !$signing->getSubscriptionWave()
+        && $purpose === 'validate' && SupporterLink::valid($purpose, $parts, $signing->getValidationData());
+      if ($purpose === 'validate' && $petition->isGeoKind() && !$choiceOnly) {
         foreach ($signing['PetitionSigningWave'] as $candidate) {
           if ($candidate->getStatus() == PetitionSigning::STATUS_PENDING
             && SupporterLink::valid($purpose, $parts, $candidate->getValidationData())) {
@@ -338,8 +341,10 @@ class widgetActions extends policatActions
         $this->approval = SupporterLink::formToken($purpose, $parts['code'], $cookie);
         $this->actionTitle = (string) $text->getTitle();
         $labels = ['validate' => 'Confirm participation', 'delete' => 'Delete my signing', 'unsubscribe' => 'Unsubscribe'];
-        if ($signing->getSubscribe() == PetitionSigning::SUBSCRIBE_PENDING) {
+        if ($choiceOnly) {
           $labels['validate'] = 'Confirm newsletter subscription';
+        } elseif ($pendingChoice && $wave && $signing->getSubscriptionWave() == $wave->getWave()) {
+          $labels['validate'] = 'Confirm recipients and newsletter subscription';
         }
         $this->purposeLabel = $this->getContext()->getI18N()->__($labels[$purpose]);
         $this->setTemplate('review');
@@ -352,7 +357,7 @@ class widgetActions extends policatActions
       } elseif ($purpose === 'unsubscribe') {
         $signing->withdrawSubscription();
       } else {
-        if ($signing->getSubscribe() == PetitionSigning::SUBSCRIBE_PENDING) {
+        if ($choiceOnly) {
           $signing->setSubscribe(PetitionSigning::SUBSCRIBE_YES);
           $signing->setValidationData(null);
           $signing->setVerified(PetitionSigning::VERIFIED_YES);
@@ -360,6 +365,9 @@ class widgetActions extends policatActions
           $signing->save();
           $this->showConfirmation($signing);
         } else {
+          if ($pendingChoice && $wave && $signing->getSubscriptionWave() == $wave->getWave()) {
+            $signing->setSubscribe(PetitionSigning::SUBSCRIBE_YES);
+          }
           $this->confirmSigning($signing, $wave);
         }
       }

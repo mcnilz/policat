@@ -33,7 +33,7 @@ use_helper('Number');
                         <td><?php echo $signing->getBounceAt() ?></td>
                         <td><?php echo $signing->getStatusName() ?></td>
                         <td><?php echo $signing->getEmailScramble() ?></td>
-                        <td><?php echo $signing->getSubscribe() == PetitionSigning::SUBSCRIBE_PENDING ? 'pending' : ($signing->getSubscribe() ? 'yes' : 'no') ?></td>
+                        <td><?php echo $signing->getSubscriptionLabel() ?></td>
                         <td><?php echo $signing->getBounceBlocked() ? 'yes' : 'no' ?></td>
                         <td><?php echo $signing->getBounceHard() ? 'yes' : 'no' ?></td>
                         <td><?php if ($signing->getBounceError()): ?><?php echo $signing->getBounceError() ?><?php else: ?><i>unknown</i><?php endif ?></td>

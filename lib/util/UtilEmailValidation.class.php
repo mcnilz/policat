@@ -11,7 +11,7 @@
 
 class UtilEmailValidation {
 
-  public static function send(PetitionSigning $signing, $subject_prefix = null) {
+  public static function send(PetitionSigning $signing, $subject_prefix = null, $waveCode = null) {
     if ($signing->getValidationKind() != PetitionSigning::VALIDATION_KIND_EMAIL) {
       return;
     }
@@ -30,7 +30,7 @@ class UtilEmailValidation {
       }
     }
 
-    $validation = UtilLink::signValidation($signing->getId(), $signing->getValidationData());
+    $validation = UtilLink::signValidation($signing->getId(), $waveCode ?? $signing->getValidationData());
     if (!$signing->getDeleteCode()) { // migrate old signings on the fly
       $signing->setDeleteCode(SupporterLink::withdrawalId());
       $signing->save();
@@ -53,7 +53,7 @@ class UtilEmailValidation {
         '#DISCONFIRMATION-URL#' => $delete
     );
 
-    if ($signing->getSubscribe() == PetitionSigning::SUBSCRIBE_PENDING) {
+    if (!$waveCode && $signing->getSubscribe() == PetitionSigning::SUBSCRIBE_PENDING) {
       $subst_base['#UNSUBSCRIBE-URL#'] = UtilLink::unsubscribeSigning($signing->getId(), $signing->getUnsubscribeCode());
       if (strpos($body, '#UNSUBSCRIBE-URL#') === false) {
         $i18n = sfContext::getInstance()->getI18N();

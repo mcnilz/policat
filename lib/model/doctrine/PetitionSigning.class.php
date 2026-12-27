@@ -37,14 +37,26 @@ class PetitionSigning extends BasePetitionSigning {
   const SUBSCRIBE_YES = 1;
   const SUBSCRIBE_PENDING = 2;
 
-  public function requestSubscription() {
+  public function getSubscriptionLabel() {
+    return $this->getSubscribe() == self::SUBSCRIBE_PENDING ? 'pending' : ($this->getSubscribe() ? 'yes' : 'no');
+  }
+
+  public function getSubscriptionWave() {
+    $fields = json_decode((string) $this->getFields(), true);
+    return $fields['subscription_wave'] ?? null;
+  }
+
+  public function requestSubscription($wave = null) {
     $fields = json_decode((string) $this->getFields(), true) ?: [];
     $fields['subscription_requested_at'] = time();
+    $fields['subscription_wave'] = $wave;
     $fields['unsubscribe_id'] = SupporterLink::withdrawalId();
     $this->setFields(json_encode($fields, JSON_THROW_ON_ERROR));
     $this->setSubscribe(self::SUBSCRIBE_PENDING);
     $this->setValidationKind(self::VALIDATION_KIND_EMAIL);
-    $this->setValidationData(self::genCode());
+    if ($wave === null) {
+      $this->setValidationData(self::genCode());
+    }
     $this->setMailedAt(null);
     if (!$this->getDeleteCode()) {
       $this->setDeleteCode(SupporterLink::withdrawalId());

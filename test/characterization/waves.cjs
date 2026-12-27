@@ -29,8 +29,8 @@ module.exports = async ({ browser, session, create, job, report }) => {
     const script = await api.get('/api/js/widget/' + widget)
     const path = (await script.text()).replaceAll('\\/', '/').match(/"url"\s*:\s*"([^"]+)"/)[1]
     assert(path.startsWith('http://127.0.0.1/sign/' + widget + '/'))
-    async function sign(target) {
-      const fields = { email, fullname: 'Test Supporter', country: 'DE', privacy: '1',
+    async function sign(target, subscribe = false) {
+      const fields = { email, ...(subscribe ? { subscribe: '1' } : {}), fullname: 'Test Supporter', country: 'DE', privacy: '1',
         ...kind === 'pledge' ? { pledges: target } :
           { ts_1: target, email_subject: 'Local request', email_body: 'Please help' } }
       const form = Object.fromEntries(Object.entries(fields).map(([k, v]) => ['petition_signing[' + k + ']', v]))
@@ -73,17 +73,35 @@ module.exports = async ({ browser, session, create, job, report }) => {
     await observe('start', [], 0, 0, 0)
     await sign(contacts[1] + 1)
     await observe('unmatched', [], 0, 0, 0)
+    await sign('invalid')
+    await observe('invalid selector', [], 0, 0, 0)
+    let previous
     for (const n of [1, 2]) {
       const prior = n === 1 ? [] : [5]
       const before = await confirmations(email)
-      await sign(contacts[n - 1])
+      // The list widget encodes its all-contacts choice as an empty first selector.
+      await sign(n === 1 ? contacts[0] : kind === 'pledge' ? contacts.join(',') : '', n === 2 && kind === 'list')
       await observe('match', [...prior, 1], 0, n - 1, 1)
       console.log('PROCESS_QUEUE')
       recipients.push(email)
       await observe('confirmation worker', [...prior, 1], 0, n - 1, 0)
       const fresh = (await confirmations(email)).filter(m => !before.some(old => old.ID === m.ID))
       assert.equal(fresh.length, 1)
-      assert.equal((await reviewLink(guest, await confirmationLink(fresh[0]))).status(), 200)
+      const link = await confirmationLink(fresh[0])
+      if (previous) {
+        const beforeReplay = await read()
+        assert.equal(beforeReplay.rows[0].subscribe, kind === 'list' ? 2 : 0)
+        await reviewLink(guest, previous)
+        assert.deepEqual(await read(), beforeReplay)
+      }
+      previous = link
+      await guest.goto(link)
+      const approval = await guest.locator('input[name=approval]').inputValue()
+      const approve = async () => (await api.post(link, { form: { approval } })).text()
+      const results = await Promise.all([approve(), approve()])
+      assert.equal(results.filter(body => body.includes('/api/js/widget_no_redirect/')).length, 1)
+      assert(!(await approve()).includes('/api/js/widget_no_redirect/'))
+      assert.equal((await read()).rows[0].subscribe, Number(n === 2 && kind === 'list'))
       await observe('confirmation', [...prior, 2], n, n - 1, 0)
       assert.equal(await job('wave-age', { petition }), 1)
       console.log('PROCESS_WAVES')
@@ -92,20 +110,23 @@ module.exports = async ({ browser, session, create, job, report }) => {
       recipients.push(kind + (n === 1 ? '-first' : '-second') + '@example.test')
       await observe('delivery', [...prior, 5], 0, n, 0)
       await sign(contacts[n - 1])
-      const repeated = await observe('repeat', [...prior, 5], 0, n, null)
+      await observe('repeat', [...prior, 5], 0, n, 0)
       console.log('PROCESS_QUEUE')
-      // Observe whether repeating an already sent choice asks for confirmation again.
-      assert(repeated <= 1)
-      if (repeated) recipients.push(email)
       await observe('repeat delivery', [...prior, 5], 0, n, 0)
-      const duplicates = (await confirmations(email)).filter(m =>
-        !before.some(old => old.ID === m.ID) && m.ID !== fresh[0].ID)
-      report(kind + ' repeated confirmation messages=' + duplicates.length)
-      assert.equal(duplicates.length, repeated)
-      if (duplicates.length) {
-        assert.equal((await reviewLink(guest, await confirmationLink(duplicates[0]))).status(), 200)
-        await observe('repeat confirmation', [...prior, 5], 0, n, 0)
-      }
+    }
+    if (kind === 'pledge') {
+      const before = await confirmations(email)
+      await sign(contacts[1], true)
+      await observe('separate choice', [5, 5], 0, 2, 1)
+      console.log('PROCESS_QUEUE')
+      recipients.push(email)
+      await observe('choice delivered', [5, 5], 0, 2, 0)
+      const choice = (await confirmations(email)).find(item => !before.some(old => old.ID === item.ID))
+      await reviewLink(guest, previous)
+      assert.equal((await read()).rows[0].subscribe, 2)
+      await reviewLink(guest, await confirmationLink(choice))
+      assert.equal((await read()).rows[0].subscribe, 1)
+      await observe('choice confirmed', [5, 5], 0, 2, 0)
     }
   }
 }
