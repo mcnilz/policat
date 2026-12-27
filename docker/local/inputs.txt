@@ -1,3 +1,2 @@
 4a580a15d6645bf29d32b8bf4b13b893d79c8caaf3ff414303a9c045d1a67dd2 jquery-highlightTextarea moha297/jQuery-highlightTextarea/tar.gz/2.0
-7e4b8960154c760ddca1cc64d5d70619b308218f3adb595bcf8e03615028ea3f jquery-elastic jakobmattsson/jquery-elastic/tar.gz/1.6.11
 fac9545d196bfa2b34942454f81b1aaf6f3dbc2ec0231fa174cc0f6842f9ac32 markItUp! markitup/1.x/tar.gz/77b48ada13801dc2da0c110942e1c0ed0fabbed7

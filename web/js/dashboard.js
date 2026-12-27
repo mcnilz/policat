@@ -194,10 +194,6 @@ var tryEdits = function (prefix) {
 		}
 	});
 	try {
-		$(prefix + 'textarea.elastic, ' + prefix + 'textarea.markItUpEditor:not(.highlight)').elastic();
-	} catch (e) {
-	}
-	try {
 		$('textarea.highlight').each(function () {
 			var that = $(this);
 			var help = that.hasClass('markItUpEditor') ? that.parents('.markItUp').parent() : that;

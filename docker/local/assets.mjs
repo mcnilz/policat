@@ -28,7 +28,7 @@ bundle('policat_widget_outer', 'web/js/policat_widget_outer.js')
 bundle('signers', 'web/js/signers.js')
 bundle('jscolor', 'node_modules/jscolor-picker/jscolor.js')
 bundle('select-filter', 'web/js/select-filter.js')
-bundle('frontend', 'node_modules/jquery-elastic/jquery.elastic.source.js', 'web/js/dashboard.js')
+bundle('frontend', 'web/js/dashboard.js')
 bundle('jquery.highlighttextarea', 'node_modules/jquery-highlightTextarea/jquery.highlighttextarea.js')
 
 for (const name of ['frontend_print', 'frontend', 'policat_widget', 'policat_widget_variables',

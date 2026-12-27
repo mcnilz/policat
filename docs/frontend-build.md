@@ -76,3 +76,7 @@ Removing Chosen, its sprites and styles leaves 11 direct + 68 transitive, three 
 The only sortable caller provides an authorized list of target column labels in the action form. No remote Select2 search caller was found. Keep the comma-separated field, two-column limit and existing server-side access checks. Search locally and use native buttons to add, move and remove values. Dynamic pledge item editors use a native color list with the existing sprite. No Select2 scripts, styles, images or sortable adapter remain.
 
 10 direct + 68 transitive plus three archives and the compiler. Audit dropped to four moderate, two high and one critical. The pledge-columns scenario searches synthetic metadata, checks no results and Enter, removes and reorders values and reopens the form at 390px. Initial checks exposed the required sort field, an early read before editor initialization and two failed image requests for empty pledge image names. Skip empty previews while preserving upload inputs.
+
+## 09 · Textareas
+
+First replace elastic with CSS field-sizing on the existing expanding controls. Keep the minimum size and native resize controls. The Chromium localization check grew and shrank a translated editor and checked the caret after inserting a newline and typing. No npm change (10 direct + 68 transitive), two editor archives plus the compiler. Engines without field-sizing retain manual resizing.
