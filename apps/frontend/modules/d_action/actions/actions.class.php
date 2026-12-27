@@ -541,7 +541,6 @@ class d_actionActions extends policatActions {
     }
 
     $this->includeMarkdown();
-    $this->includeHighlight();
     $this->includeSelectFilter();
   }
 

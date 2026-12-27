@@ -98,6 +98,23 @@ textarea.elastic, textarea.markItUpEditor:not(.highlight) {
   padding-bottom: 10px;
 }
 
+.keyword-editor {
+  position: relative;
+  > div {
+    position: absolute;
+    box-sizing: border-box;
+    overflow: hidden;
+    pointer-events: none;
+    color: transparent;
+    user-select: none;
+    mark {
+      padding: 0;
+      color: transparent;
+      background: rgba(255, 202, 0, .35);
+    }
+  }
+}
+
 ul.checkbox_list {
   list-style-type: none;
   padding: 0;

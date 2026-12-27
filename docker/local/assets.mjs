@@ -29,7 +29,6 @@ bundle('signers', 'web/js/signers.js')
 bundle('jscolor', 'node_modules/jscolor-picker/jscolor.js')
 bundle('select-filter', 'web/js/select-filter.js')
 bundle('frontend', 'web/js/dashboard.js')
-bundle('jquery.highlighttextarea', 'node_modules/jquery-highlightTextarea/jquery.highlighttextarea.js')
 
 for (const name of ['frontend_print', 'frontend', 'policat_widget', 'policat_widget_variables',
   'bootstrap-custom', ...globSync('theme/*.less', { cwd: 'web/css' }).map(path => path.slice(0, -5))]) {
@@ -63,7 +62,6 @@ function minify(name, ...paths) {
 }
 
 minify('bootstrap4.min', css + 'bootstrap4.css')
-minify('jquery.highlighttextarea', 'node_modules/jquery-highlightTextarea/jquery.highlighttextarea.css')
 
 for (const [source, target] of Object.entries({
   'jquery-widget/dist/jquery.min.js': 'jquery-widget.min.js',

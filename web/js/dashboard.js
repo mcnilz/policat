@@ -1,5 +1,53 @@
 /* global showdown */
 
+function highlightKeywords(field) {
+	if (field.parentElement.classList.contains('keyword-editor')) return;
+	const help = field.closest('.form-group')?.querySelector('.help-block');
+	const keywords = new Set(help?.textContent.match(/#[^#,\s]+#/g));
+	if (!keywords.size) return;
+
+	const editor = document.createElement('div');
+	editor.className = 'keyword-editor';
+	const mirror = document.createElement('div');
+	mirror.setAttribute('aria-hidden', 'true');
+	field.before(editor);
+	editor.append(field, mirror);
+
+	function syncScroll() {
+		mirror.scrollTop = field.scrollTop;
+		mirror.scrollLeft = field.scrollLeft;
+	}
+	function refresh() {
+		mirror.replaceChildren();
+		for (const text of field.value.split(/(#[^#,\s]+#)/g)) {
+			if (keywords.has(text)) {
+				const mark = document.createElement('mark');
+				mark.textContent = text;
+				mirror.append(mark);
+			} else {
+				mirror.append(text);
+			}
+		}
+		mirror.append('\n');
+		syncScroll();
+	}
+	new ResizeObserver(() => {
+		const style = getComputedStyle(field);
+		Object.assign(mirror.style, {
+			top: field.offsetTop + field.clientTop + 'px',
+			left: field.offsetLeft + field.clientLeft + 'px',
+			width: field.clientWidth + 'px', height: field.clientHeight + 'px',
+			padding: style.padding, font: style.font, lineHeight: style.lineHeight,
+			letterSpacing: style.letterSpacing, whiteSpace: style.whiteSpace,
+			overflowWrap: style.overflowWrap, wordBreak: style.wordBreak
+		});
+		syncScroll();
+	}).observe(field);
+	field.addEventListener('scroll', syncScroll);
+	$(field).on('input change keyup', refresh);
+	refresh();
+}
+
 function editPledgeColumns(field) {
 	if (field.nextElementSibling?.classList.contains('column-picker')) return;
 	const labels = JSON.parse(field.dataset.tags);
@@ -193,20 +241,7 @@ var tryEdits = function (prefix) {
 		} catch (e) {
 		}
 	});
-	try {
-		$('textarea.highlight').each(function () {
-			var that = $(this);
-			var help = that.hasClass('markItUpEditor') ? that.parents('.markItUp').parent() : that;
-			help = help.next('.help-block').text();
-			if (help)
-				that.highlightTextarea({'words': help.match(/#[^#, ]+#/g)});
-
-			if (that.hasClass('elastic')) {
-				that.parents('.highlightTextarea').addClass('elastic-fix');
-			}
-		});
-	} catch (e) {
-	}
+	$(prefix + 'textarea.highlight').each(function () { highlightKeywords(this); });
 
 	$(prefix + 'input.pledge-columns').each(function () { editPledgeColumns(this); });
 

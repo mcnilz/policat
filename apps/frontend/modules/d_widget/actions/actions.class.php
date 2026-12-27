@@ -141,7 +141,6 @@ class d_widgetActions extends policatActions {
     }
 
     $this->includeMarkdown();
-    $this->includeHighlight();
     $this->includeSelectFilter();
   }
 

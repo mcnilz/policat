@@ -484,7 +484,6 @@ class d_campaignActions extends policatActions {
     }
 
     $this->includeMarkdown();
-    $this->includeHighlight();
   }
 
   public function executeDelete(sfWebRequest $request) {

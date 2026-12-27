@@ -84,7 +84,6 @@ class storeActions extends policatActions {
     $this->list = StoreTable::metaOrdered();
 
     $this->includeMarkdown();
-    $this->includeHighlight();
   }
 
 }

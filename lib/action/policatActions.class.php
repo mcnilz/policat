@@ -227,13 +227,6 @@ class policatActions extends sfActions {
     }
   }
 
-  public function includeHighlight() {
-    $response = $this->getResponse();
-    if ($response instanceof sfWebResponse) {
-      $response->addStylesheet('dist/jquery.highlighttextarea.css', 'last');
-      $response->addJavascript('dist/jquery.highlighttextarea.js', 'last');
-    }
-  }
 
   public function includeSelectFilter() {
     $response = $this->getResponse();
