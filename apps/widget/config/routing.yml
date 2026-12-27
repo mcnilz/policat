@@ -122,14 +122,6 @@ widgetedit:
   url: /widgetedit/:code
   param: { module: widget, action: widgetedit }
 
-fb_canvas:
-  url: /fb_canvas/*
-  param: { module: facebook, action: canvas }
-
-fb_tab:
-  url: /fb_tab/*
-  param: { module: facebook, action: tab }
-
 text:
   url: /text/:hash
   param: { module: widget, action: text }

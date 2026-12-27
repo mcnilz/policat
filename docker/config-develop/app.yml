@@ -1,10 +1,4 @@
 all:
-  facebook:
-    appId: ~
-    secret: ~
-    domain: ~
-    form_hash: '-develop-can-be-unsecure-'
-
   hashes:
     petition_signing: '-develop-can-be-unsecure-'
     petition_text: '-develop-can-be-unsecure-'

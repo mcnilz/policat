@@ -1,10 +1,4 @@
 all:
-  facebook:
-    appId: # INSERT HERE #
-    secret: # INSERT HERE #
-    domain: # INSERT HERE #
-    form_hash: '# INSERT RANDOM SECRET HERE #'
-
   hashes:
     petition_signing: '# INSERT RANDOM SECRET HERE       #'
     petition_text:    '# INSERT RANDOM OTHER SECRET HERE #'
