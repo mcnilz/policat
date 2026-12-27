@@ -28,7 +28,7 @@ The target is a self-hosted open-source platform. [Keep the full billing workflo
 - [x] **[Epic 2 · Characterization Tests](../.scratch/characterization-tests/spec.md)** (T1, T2, T3)
 - [x] **[Epic 3 · PHP Modernization](../.scratch/php-modernization/spec.md)** (R1)
 - [x] **[Epic 4 · Legacy Removal & Simplification](../.scratch/legacy-removal/spec.md)** (L7, L8)
-- [ ] **[Epic 5 · Frontend Modernization](../.scratch/frontend-modernization/spec.md)** (A1)
+- [x] **[Epic 5 · Frontend Modernization](../.scratch/frontend-modernization/spec.md#resolution)** (A1)
 - [ ] **Epic 6 · Security and Privacy** (R2, R3, R4)
 - [ ] **Epic 7 · Database and Performance** (D1)
 - [ ] **Epic 8 · Operational Readiness** (O1)
@@ -37,15 +37,15 @@ Link each epic title to its spec when published. Track partial progress in the [
 
 ## Epic 4 installation baseline
 
-The [clean installation](local-development.md#database-baseline) now starts at version 0. [Ticket 11](../.scratch/legacy-removal/issues/11-consolidate-migrations.md#resolution) records the verified migration, restoration and functional results. Independent sharing and the internal contact workflow remain available. Configurable controls belong to Epic 5.
+The [clean installation](local-development.md#database-baseline) now starts at version 0. [Ticket 11](../.scratch/legacy-removal/issues/11-consolidate-migrations.md#resolution) records the verified migration, restoration and functional results. [Epic 5](frontend-build.md#operator-checks) added configurable sharing and optional support while preserving internal contact.
 
 ## Epic 2 findings to address
 
-The following work remains open. Epic 2 recorded the behavior, including failures that the characterization scenarios allow. Use the linked reproductions to verify each change and turn agreed outcomes into regression checks.
+Epic 2 recorded the behavior, including failures that the characterization scenarios allow. The following work remains open unless marked resolved. Use the linked reproductions to verify each change and turn agreed outcomes into regression checks.
 
 | Epic and work package | Finding | Follow-up and verification |
 | --- | --- | --- |
-| 5 · Frontend Modernization · A1 | The [German widget](../.scratch/characterization-tests/issues/08-capture-localized-administration-and-widget-workflows.md#comments) showed English consent text when the organizer left the privacy link text blank. | Add the missing German translation. [Explain the fallback in administration](localization.md#make-the-fallback-visible-in-administration) and flag missing site content during setup. Verify the preview, label and link in English and German embeds with blank and custom text. |
+| 5 · Frontend Modernization · A1 | The [German widget](../.scratch/characterization-tests/issues/08-capture-localized-administration-and-widget-workflows.md#comments) showed English consent text when the organizer left the privacy link text blank. | Resolved. [Ticket 13](../.scratch/frontend-modernization/issues/13-privacy-labels.md#resolution) verifies localized labels, previews and destinations. [Setup warnings](localization.md) flag missing English site content. |
 | 6 · Security and Privacy · R4 | **Confirmed bug.** [Subscriber CSVs](export-characterization.md#subscriber-export-rule) expose counted opt-ins before email verification. | Require verification for subscriber addresses in all modes. Update full, incremental and concurrent export checks. Preserve [prompt counter feedback](verification.md#counter-feedback) independently. |
 | 6 · Security and Privacy · R4 | Counted unconfirmed opt-ins appeared in subscriber searches. | [Show only confirmed opt-ins in subscriber lists and searches](search-characterization.md#subscriber-visibility-decision). Report outstanding confirmations separately and preserve counted participant visibility. |
 | 6 · Security and Privacy · R2 | [Simultaneous submissions](concurrency.md) created two pending records and two messages. The validator can disclose prior participation. | [Silently ignore confirmed duplicates](concurrency.md#participation-rule). Allow only the first successful confirmation per request to take effect across all links. Test concurrent submission, resend, replay and distinct links. |
@@ -62,6 +62,8 @@ The following work remains open. Epic 2 recorded the behavior, including failure
 **Epic 8 · Operational Readiness · O1** should rerun the agreed checks in CI and review unresolved failures and privacy risks before release. A successful rerun must not hide a failed attempt.
 
 ## Epic 7 failure investigation and profiling
+
+[Epic 7 issue 01](../.scratch/database-performance/issues/01-diagnose-signing-http-500.md) tracks the earlier findings and the additional cold and warm failures observed during Epic 5.
 
 The maintainer could not recall comparable intermittent HTTP 500 responses in production. Investigate the three failed warm signing-only attempts in Epic 7 before tuning. Two returned HTTP 500 and the third lacked a recorded HTTP status. The observations do not establish a cache fault. Capture redacted diagnostics for the failed request and compare the resulting signing, queue and counter state with successful controls.
 

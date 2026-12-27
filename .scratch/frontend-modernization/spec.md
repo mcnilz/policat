@@ -63,7 +63,7 @@ Keep the familiar publishing and signing experience. Give operators a reproducib
 
 Extend the existing isolated browser journeys as the primary test boundary. Assert what operators, organizers and visitors can observe. Avoid coupling checks to task names, plugin internals or DOM structure. Use synthetic data, the local mail sink and the existing network guard. Keep screenshots local.
 
-- [ ] Record the browser versions and test date. Verify the supported desktop and mobile journeys on current stable releases. Report any gaps in coverage explicitly. An older pinned Chromium run alone cannot establish current browser support.
+- [x] Record the browser versions and test date. For acceptance, exercise desktop and mobile viewport journeys in Playwright Chromium, Firefox and WebKit. Report gaps in branded browser and device coverage explicitly.
 - [x] Compare two independent clean builds of the same revision by relative path and digest, including maps. Verify that a mismatched input fails before use. Record dependency reductions, justified exceptions, audits, licenses and retained notices.
 - [x] Capture the [localized publishing baseline](../../docs/localization.md) before changes. Compare matching administration and English and German widget screenshots after each relevant change at fixed viewport and locale. Explain intentional differences. Check wrapping, accents, controls, counter placement and frame height.
 - [x] Extend the [browser smoke check](../../docs/local-development.md) through editing, translation, widget creation and a fresh anonymous session on the separate host using the generated snippet. Check dashboard, pledge and widget assets for errors or empty responses. Exercise invalid submission, signing, mail confirmation and counter refresh without manual cache clearing.
@@ -78,3 +78,7 @@ A frontend rewrite, visual redesign, blanket npm ban, new sharing providers, liv
 ## Further Notes
 
 The [modernization plan](../../docs/modernization-plan.md#epic-checklist) defines A1. Use the [asset baseline](../../docs/local-development.md#asset-baseline), [dependency inventory](../../docs/dependencies.md#assets) and [original localization finding](../characterization-tests/issues/08-capture-localized-administration-and-widget-workflows.md#comments) as starting evidence. Record the actual baseline again before implementation. Publish sanitized results and remaining risks with the corresponding tickets.
+
+## Resolution
+
+All 17 tickets are complete. [Ticket 17](issues/17-verify-frontend.md#resolution) records the agreed Playwright acceptance. The [build and workflow evidence](../../docs/frontend-build.md) covers reproducible assets, publishing, bilingual consent and signing, sharing and support. [Epic 7 issue 01](../database-performance/issues/01-diagnose-signing-http-500.md) tracks intermittent HTTP 500 responses under load independently.
