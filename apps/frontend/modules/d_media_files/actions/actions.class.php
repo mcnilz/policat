@@ -65,7 +65,7 @@ class d_media_filesActions extends policatActions {
     $csrf_token = UtilCSRF::gen('delete_media_file', $media_file->getId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token) {
+      if ($request->getPostParameter('csrf_token') !== $csrf_token) {
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#media_file_delete_modal .modal-body')->render();
       }
 
@@ -156,6 +156,7 @@ class d_media_filesActions extends policatActions {
     if ($response instanceof sfWebResponse) {
       $response->setContent($media_file->getContents());
       $response->setContentType($media_file->getMimetype());
+      $response->setHttpHeader('X-Content-Type-Options', 'nosniff');
       $response->setHttpHeader('Cache-Control', null);
       $response->addCacheControlHttpHeader('max-age', 60);
       $response->addCacheControlHttpHeader('private');

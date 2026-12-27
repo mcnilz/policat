@@ -56,7 +56,7 @@ class bounceActions extends policatActions {
 
     $csrf_token = $this->deleteCSRFToken($petition->getId());
 
-    if ($request->getPostParameter('csrf_token') != $csrf_token) {
+    if ($request->getPostParameter('csrf_token') !== $csrf_token) {
       return $this->ajax()->alert('CSRF Attack detected, please relogin.')->render();
     }
 

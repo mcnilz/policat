@@ -269,7 +269,7 @@ class targetActions extends policatActions {
     $csrf_token = UtilCSRF::gen('delete_target_meta', $meta->getId(), $target_list->getId(), $this->getUser()->getUserId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token)
+      if ($request->getPostParameter('csrf_token') !== $csrf_token)
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#meta_delete_modal .modal-body')->render();
 
       $id = $meta->getId();
@@ -693,7 +693,7 @@ class targetActions extends policatActions {
     $csrf_token = UtilCSRF::gen('delete_contact', $contact->getId(), $this->getUser()->getUserId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token)
+      if ($request->getPostParameter('csrf_token') !== $csrf_token)
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#contact_delete_modal .modal-body')->render();
 
       $id = $contact->getId();
@@ -725,7 +725,7 @@ class targetActions extends policatActions {
     $csrf_token = UtilCSRF::gen('truncate_target_list', $target_list->getId(), $this->getUser()->getUserId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token)
+      if ($request->getPostParameter('csrf_token') !== $csrf_token)
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#contact_truncate_modal .modal-body')->render();
 
       $id = $target_list->getId();

@@ -739,7 +739,7 @@ class d_actionActions extends policatActions {
     $csrf_token = UtilCSRF::gen('delete_petition', $petition->getId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token) {
+      if ($request->getPostParameter('csrf_token') !== $csrf_token) {
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#petition_delete_modal .modal-body')->render();
       }
 

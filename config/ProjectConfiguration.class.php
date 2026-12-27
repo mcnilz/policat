@@ -22,6 +22,19 @@ require_once __DIR__ . '/../lib/i18n/sfCultureInfo.class.php';
 
 class ProjectConfiguration extends sfProjectConfiguration {
 
+  public static function protectResponses($widget = false) {
+    header_register_callback(static function () use ($widget) {
+      $public = $widget && http_response_code() === 200
+        && in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)
+        && empty($_SERVER['HTTP_COOKIE']) && empty($_SERVER['HTTP_AUTHORIZATION'])
+        && preg_match('~^/api/js/widget/[1-9][0-9]*$~D', $_SERVER['REQUEST_URI'])
+        && !preg_grep('/^Set-Cookie:/i', headers_list());
+      header('Cache-Control: ' . ($public ? 'public, max-age=10' : 'private, no-store'));
+      header('Referrer-Policy: no-referrer');
+      header('X-Content-Type-Options: nosniff');
+    });
+  }
+
   public function setup() {
     date_default_timezone_set('Etc/UTC');
     $this->enablePlugins([

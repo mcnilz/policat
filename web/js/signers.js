@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				waiting.style.display = 'none';
 			};
 
-			xhttp.open('GET', '/api/v2/actions/' + data.id + '/list-signings/' + order + '/' + page, true);
+			xhttp.open('GET', '/signers/display/' + data.id + '/list-signings/' + order + '/' + page, true);
 			waiting.style.display = 'block';
 			xhttp.send();
 		}

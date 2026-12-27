@@ -19,8 +19,16 @@ class PetitionApiTokenTable extends Doctrine_Table {
   const STATUS_ACTIVE = 1;
   const STATUS_BLOCKED = 2;
 
+  const STATUS_NAMES = 3;
+  const STATUS_HASHES = 4;
+  const STATUS_BOTH = 5;
+  const ACTIVE = [self::STATUS_ACTIVE, self::STATUS_NAMES, self::STATUS_HASHES, self::STATUS_BOTH];
+
   static public $STATUS = array(
-      self::STATUS_ACTIVE => 'active',
+      self::STATUS_ACTIVE => 'active (counts only)',
+      self::STATUS_NAMES => 'active (counts and signer lists)',
+      self::STATUS_HASHES => 'active (counts and email hashes)',
+      self::STATUS_BOTH => 'active (counts, signer lists and email hashes)',
       self::STATUS_BLOCKED => 'blocked (but count)',
       self::STATUS_BANNED => 'banned (do not count)'
   );
@@ -38,8 +46,18 @@ class PetitionApiTokenTable extends Doctrine_Table {
     return $this->createQuery('t')->where('t.petition_id = ?', $petition->getId())->orderBy('t.name ASC');
   }
 
-  public function fetchByPetitionAndToken(Petition $petition, $token, $status = self::STATUS_ACTIVE) {
-    return $this->queryByPetition($petition)->andWhere('t.token = ?', $token)->andWhere('t.status = ?', $status)->fetchOne();
+  public function fetchByPetitionAndToken(Petition $petition, $token, $permission = self::STATUS_ACTIVE) {
+    if (!is_string($token) || $token === '' || strlen($token) > 80) {
+      return false;
+    }
+    $allowed = match ($permission) {
+      self::STATUS_ACTIVE => self::ACTIVE,
+      self::STATUS_NAMES, self::STATUS_HASHES => [$permission, self::STATUS_BOTH],
+      default => [],
+    };
+    $record = $this->queryByPetition($petition)->andWhere('t.token = ?', $token)->fetchOne();
+    return $record && hash_equals($record->getToken(), $token) && in_array((int)$record->getStatus(), $allowed, true)
+      ? $record : false;
   }
 
   public function sumOffsetsCountry($petition, $timeToLive = 600, $refresh = false) {
@@ -47,7 +65,7 @@ class PetitionApiTokenTable extends Doctrine_Table {
 
     $query = $this->createQuery('t')
       ->where('t.petition_id = ?', $petition_id)
-      ->andWhereIn('t.status', array(self::STATUS_ACTIVE, self::STATUS_BLOCKED))
+      ->andWhereIn('t.status', [...self::ACTIVE, self::STATUS_BLOCKED])
       ->leftJoin('t.Offsets o')
       ->select('t.id, o.country, sum(o.addnum) as addnum')
       ->groupBy('o.country');
@@ -72,7 +90,7 @@ class PetitionApiTokenTable extends Doctrine_Table {
 
     $query = $this->createQuery('t')
       ->where('t.petition_id = ?', $petition_id)
-      ->andWhereIn('t.status', array(self::STATUS_ACTIVE, self::STATUS_BLOCKED))
+      ->andWhereIn('t.status', [...self::ACTIVE, self::STATUS_BLOCKED])
       ->leftJoin('t.Offsets o')
       ->select('sum(o.addnum) as addnum');
 

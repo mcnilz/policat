@@ -22,6 +22,6 @@ COPY web/frontend.php web/widget.php web/
 COPY docker/local/configure.php docker/local/init.php docker/local/demo.php /probe/
 COPY data/fixtures/001_roles.yml data/fixtures/002_language.yml data/fixtures/fixtures.yml data/fixtures/
 COPY data/demo/garden.yml data/demo/
-RUN mkdir -p cache log data/session && chown -R www-data:www-data cache log data config
+RUN mkdir -p cache log data/session web/images/action && chown -R www-data:www-data cache log data config web/images/action
 USER www-data
 CMD ["sh", "-ec", "php /probe/configure.php && exec php-fpm"]

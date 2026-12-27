@@ -77,9 +77,19 @@ class myUser extends sfGuardSecurityUser {
   }
 
   public function getReferer($default) {
-    if ($default)
-      return $default;
-    return parent::getReferer($default);
+    $target = $default ?: parent::getReferer($default);
+    if (!is_string($target)) {
+      return '@homepage';
+    }
+    $origin = sfContext::getInstance()->getRequest()->getUriPrefix();
+    if (str_starts_with($target, $origin . '/')) {
+      $target = substr($target, strlen($origin));
+    }
+    if (!str_starts_with($target, '/') || str_starts_with($target, '//')
+        || str_contains($target, chr(92)) || preg_match('/[[:cntrl:]]/', $target)) {
+      return '@homepage';
+    }
+    return $target;
   }
 
   private $__cache_link_campaign = array();

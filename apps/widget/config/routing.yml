@@ -105,6 +105,25 @@ api_v2_list_signings:
     page: '[1-9]\d*'
     order: '((date)|(name)|(city)|(country))_((asc)|(desc))'
 
+display_last_signings:
+  url: /signers/display/:action_id/last-signings/:page
+  param: { module: api_v2, action: actionLastSignings, public_display: true, type: normal }
+  class: sfRequestRoute
+  requirements:
+    sf_method: [get, head]
+    action_id: '[1-9]\d*'
+    page: '[1-9]\d*'
+
+display_list_signings:
+  url: /signers/display/:action_id/list-signings/:order/:page
+  param: { module: api_v2, action: actionLastSignings, public_display: true, type: list }
+  class: sfRequestRoute
+  requirements:
+    sf_method: [get, head]
+    action_id: '[1-9]\d*'
+    page: '[1-9]\d*'
+    order: '((date)|(name)|(city)|(country))_((asc)|(desc))'
+
 api_v2_signing_hashes:
   url: /api/v2/actions/:action_id/hashes/:page
   param: { module: api_v2, action: actionHashes }

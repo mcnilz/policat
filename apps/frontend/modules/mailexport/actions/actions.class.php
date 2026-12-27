@@ -60,7 +60,7 @@ class mailexportActions extends policatActions {
     $csrf_token = UtilCSRF::gen('mailexport_test', $petition->getId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token) {
+      if ($request->getPostParameter('csrf_token') !== $csrf_token) {
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error')->render();
       }
     }

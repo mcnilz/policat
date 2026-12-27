@@ -1181,7 +1181,7 @@ $(document).ready(function($) {
 			$.ajax({
 				type: 'GET',
 				dataType: 'json',
-				url: '/api/v2/actions/' + petition_id + '/last-signings/' + page,
+				url: '/signers/display/' + petition_id + '/last-signings/' + page,
 				success: function(data) {
 					if (typeof data === 'object' && data.status === 'ok') {
 						lastSigners.empty();

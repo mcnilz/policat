@@ -38,7 +38,7 @@ class signersActions extends policatActions {
       $this->disabled = false;
 
       $petition_text = PetitionTextTable::getInstance()->findByIdCachedActive($text_id, false);
-      if (!$petition_text) {
+      if (!$petition_text || $petition_text->getPetitionId() != $petition->getId()) {
         $this->forward404();
       }
 

@@ -151,7 +151,7 @@ class orderActions extends policatActions {
     }
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token) {
+      if ($request->getPostParameter('csrf_token') !== $csrf_token) {
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#order_delete_modal .modal-body')->render();
       }
 
@@ -244,7 +244,7 @@ class orderActions extends policatActions {
     }
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token) {
+      if ($request->getPostParameter('csrf_token') !== $csrf_token) {
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#order_paid_modal .modal-body')->render();
       }
 
@@ -379,7 +379,7 @@ public function executeCancelSubscription(sfWebRequest $request) {
   }
 
   if ($request->isMethod('post')) {
-    if ($request->getPostParameter('csrf_token') != $csrf_token) {
+    if ($request->getPostParameter('csrf_token') !== $csrf_token) {
       return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#cancel_subscription_modal .modal-body')->render();
     }
 

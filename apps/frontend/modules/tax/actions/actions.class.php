@@ -62,7 +62,7 @@ class taxActions extends policatActions {
     $csrf_token = UtilCSRF::gen('delete_country_note', $note->getId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token)
+      if ($request->getPostParameter('csrf_token') !== $csrf_token)
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#tax_note_delete_modal .modal-body')->render();
 
       $note->delete();
@@ -117,7 +117,7 @@ class taxActions extends policatActions {
     $csrf_token = UtilCSRF::gen('delete_country_tax', $tax->getId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token)
+      if ($request->getPostParameter('csrf_token') !== $csrf_token)
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#tax_country_delete_modal .modal-body')->render();
 
       $tax->delete();

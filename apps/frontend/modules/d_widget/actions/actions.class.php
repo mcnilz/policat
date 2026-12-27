@@ -305,7 +305,7 @@ class d_widgetActions extends policatActions {
                 $this->csrf_token = UtilCSRF::gen('widgetval');
 
                 if ($request->isMethod('post')) {
-                  if ($request->getPostParameter('csrf_token') != $this->csrf_token)
+                  if ($request->getPostParameter('csrf_token') !== $this->csrf_token)
                     return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error')->render();
 
                   $widget->setUser($this->getGuardUser());

@@ -145,7 +145,7 @@ class userActions extends policatActions {
     $csrf_token = UtilCSRF::gen('delete_user', $user->getId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token)
+      if ($request->getPostParameter('csrf_token') !== $csrf_token)
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#user_delete_modal .modal-body')->render();
 
       $user->delete();
@@ -171,7 +171,7 @@ class userActions extends policatActions {
     $csrf_token = UtilCSRF::gen('block_user', $user->getId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token)
+      if ($request->getPostParameter('csrf_token') !== $csrf_token)
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#user_block_modal .modal-body')->render();
 
       sfGuardUserPermissionTable::getInstance()->deleteUserPermission($user);
@@ -200,7 +200,7 @@ class userActions extends policatActions {
     $csrf_token = UtilCSRF::gen('unblock_user', $user->getId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token)
+      if ($request->getPostParameter('csrf_token') !== $csrf_token)
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#user_unblock_modal .modal-body')->render();
 
       if (!$user->hasPermission(myUser::CREDENTIAL_USER))

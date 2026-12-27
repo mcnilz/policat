@@ -27,6 +27,12 @@ class api_v2Actions extends policatActions {
 
   }
 
+  private function denied() {
+    $this->getResponse()->setStatusCode(403);
+    $this->getResponse()->setHttpHeader('Cache-Control', 'private, no-store');
+    return $this->renderJson(['status' => 'error', 'message' => 'Access denied']);
+  }
+
   private function getToken(sfWebRequest $request) {
     $token = $request->getPostParameter('token');
     if ($token) {
@@ -57,7 +63,7 @@ class api_v2Actions extends policatActions {
     /* @var $response sfWebResponse */
 
     // does the client want JSONP?
-    $callback = trim(preg_replace('/[^a-z_0-9]/i', '', $request->getParameter('callback', null)));
+    $callback = trim(preg_replace('/[^a-z_0-9]/i', '', $request->getParameter('callback', '')));
 
     // determine the requested action (petition)
     $action_id = $request->getParameter('action_id');
@@ -78,10 +84,10 @@ class api_v2Actions extends policatActions {
     $refresh = false;
 
     $token_code = $this->getToken($request);
-    if ($token_code) {
+    if ($token_code !== null) {
       $token = $token_table->fetchByPetitionAndToken($petition, $token_code, PetitionApiTokenTable::STATUS_ACTIVE);
       if (!$token) {
-        return $this->renderJson(array('status' => 'error', 'message' => 'token wrong'), $callback);
+        return $this->denied();
       }
 
       $foreign_singings = $request->getPostParameter('signings', null);
@@ -239,9 +245,7 @@ class api_v2Actions extends policatActions {
       $data['signings_total'] = $total;
     }
 
-    $response->setHttpHeader('Cache-Control', null);
-    $response->addCacheControlHttpHeader('public');
-    $response->addCacheControlHttpHeader('max-age', 60);
+    $response->setHttpHeader('Cache-Control', 'private, no-store');
 
     return $this->renderJson($data, $callback);
   }
@@ -254,10 +258,9 @@ class api_v2Actions extends policatActions {
     $response = $this->getResponse();
     /* @var $response sfWebResponse */
 
-    $response->setHttpHeader('Cache-Control', null);
+    $response->setHttpHeader('Cache-Control', 'private, no-store');
 
-    // does the client want JSONP?
-    $callback = trim(preg_replace('/[^a-z_0-9]/i', '', $request->getParameter('callback', null)));
+    $callback = null;
 
     // determine the requested action (petition)
     $action_id = $request->getParameter('action_id');
@@ -283,13 +286,16 @@ class api_v2Actions extends policatActions {
       return $this->renderJson(array('status' => 'error', 'message' => 'action could not be found'), $callback);
     }
 
+    $route = $this->getRoute()->getParameters();
+    if (empty($route['public_display']) && !PetitionApiTokenTable::getInstance()->fetchByPetitionAndToken(
+        $petition, $this->getToken($request), PetitionApiTokenTable::STATUS_NAMES)) {
+      return $this->denied();
+    }
     if ($petition->getLastSignings() == PetitionTable::LAST_SIGNINGS_NO) {
       $response->setStatusCode(404);
       return $this->renderJson(array('status' => 'error', 'message' => 'disabled for this action'), $callback);
     }
 
-    $response->addCacheControlHttpHeader('public');
-    $response->addCacheControlHttpHeader('max-age', 60);
 
     $order = 'date_desc';
     $route_params = $this->getRoute()->getParameters();
@@ -347,8 +353,6 @@ class api_v2Actions extends policatActions {
       $data['fields'][] = 'country';
     }
 
-    $response->addCacheControlHttpHeader('public');
-    $response->addCacheControlHttpHeader('max-age', 60);
 
     return $this->renderJson($data, $callback);
   }
@@ -361,7 +365,7 @@ class api_v2Actions extends policatActions {
     $response = $this->getResponse();
     /* @var $response sfWebResponse */
 
-    $response->setHttpHeader('Cache-Control', null);
+    $response->setHttpHeader('Cache-Control', 'private, no-store');
 
     // determine the requested action (petition)
     $action_id = $request->getParameter('action_id');
@@ -387,18 +391,10 @@ class api_v2Actions extends policatActions {
       return $this->renderJson(array('status' => 'error', 'message' => 'action could not be found'));
     }
 
-    $token_code = $this->getToken($request);
-    if (!$token_code) {
-      return $this->renderJson(array('status' => 'error', 'message' => 'missing auth token'));
+    if (!PetitionApiTokenTable::getInstance()->fetchByPetitionAndToken(
+        $petition, $this->getToken($request), PetitionApiTokenTable::STATUS_HASHES)) {
+      return $this->denied();
     }
-
-    $token = PetitionApiTokenTable::getInstance()->fetchByPetitionAndToken($petition, $token_code, PetitionApiTokenTable::STATUS_ACTIVE);
-    if (!$token) {
-      return $this->renderJson(array('status' => 'error', 'message' => 'token wrong'));
-    }
-
-    $response->addCacheControlHttpHeader('private');
-    $response->addCacheControlHttpHeader('max-age', 60);
 
     $page_size = 1000;
 
@@ -419,8 +415,6 @@ class api_v2Actions extends policatActions {
     $data['status'] = 'ok';
     $data['hashes'] = array_column($hashes, 'email_hash');
 
-    $response->addCacheControlHttpHeader('private');
-    $response->addCacheControlHttpHeader('max-age', 60);
 
     return $this->renderJson($data);
   }

@@ -491,7 +491,7 @@ class dataActions extends policatActions {
     $csrf_token = UtilCSRF::gen('delete_signing', $signing->getId(), $user_id);
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token) {
+      if ($request->getPostParameter('csrf_token') !== $csrf_token) {
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#signing_delete_modal .modal-body')->render();
       }
 

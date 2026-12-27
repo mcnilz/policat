@@ -57,7 +57,7 @@ class ValidatorUrlEncodedFile extends sfValidatorFile
    */
   protected function doClean($dataUrl)
   {
-    if (strpos($dataUrl, 'data:') !== 0) {
+    if (!is_string($dataUrl) || strpos($dataUrl, 'data:') !== 0) {
       throw new sfValidatorError($this, 'url_parsing');
     }
     $data_start = strpos($dataUrl, ',');
@@ -71,7 +71,7 @@ class ValidatorUrlEncodedFile extends sfValidatorFile
       throw new sfValidatorError($this, 'url_parsing');
     }
     $mimeType = $metas[0];
-    if ($metas[2] !== 'base64') {
+    if (!str_starts_with($metas[1], 'name=') || $metas[2] !== 'base64') {
       throw new sfValidatorError($this, 'url_parsing');
     }
 
@@ -100,6 +100,14 @@ class ValidatorUrlEncodedFile extends sfValidatorFile
       if (!in_array($mimeType, array_map('strtolower', $mimeTypes)))
       {
         throw new sfValidatorError($this, 'mime_types', array('mime_types' => $mimeTypes, 'mime_type' => $mimeType));
+      }
+    }
+
+    if ($this->getOption('mime_types') === 'web_images') {
+      $info = @getimagesizefromstring($data);
+      if (!$info || $info['mime'] !== $mimeType || $info[0] * $info[1] > 16000000
+          || !@imagecreatefromstring($data)) {
+        throw new sfValidatorError($this, 'invalid');
       }
     }
 

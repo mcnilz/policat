@@ -163,7 +163,11 @@ are optional and can be combined in any fashion you like:--></p>
 }
 </code></pre>
 
-<h2>Get e-mail hashes of an action (with auth token only)</h2>
+<h2>Access to signer lists and email hashes</h2>
+<p>New tokens allow counter updates only. Ask the action coordinator to grant signer lists, email hashes or both.
+  Keep tokens on the server and send them in the Authorization header. Missing or revoked access returns HTTP 403.
+  Signer lists also require the action to enable name display. Public widgets still show explicitly published names.</p>
+<h3>Get email hashes with a hash-enabled token</h3>
 
 <h3>URL</h3>
 

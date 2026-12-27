@@ -37,9 +37,12 @@ try {
     "Scenario $Scenario at $revision"
     "Expected starting state: fresh schema and synthetic administrator."
     $null = New-Item -ItemType Directory -Path "$run/exchange"
-    if ($Scenario -in 'bounces','bounce-disabled') {
+    if ($Scenario -in 'bounces','bounce-disabled','partners') {
         $gatewayConfig = Get-Content -Raw "$PSScriptRoot/docker/local/nginx.conf"
         $hook = Get-Content -Raw "$checks/bounce-location.conf"
+        if ($Scenario -eq 'partners') {
+            $hook = $hook.Replace('location = /api/v2/incomming/bounce', 'location ^~ /api/v2/actions/')
+        }
         $gatewayConfig.Replace('    location = /ready {', $hook + [Environment]::NewLine + "    location = /ready {") | Set-Content "$run/registration.conf"
         $compose += '-f',"$checks/protection.yaml"
     }

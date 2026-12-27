@@ -43,13 +43,7 @@ class api_tokenActions extends policatActions {
     $token = new PetitionApiToken();
     $token->setPetition($petition);
 
-    $code = '';
-    while (strlen($code) < 30) {
-      $code .= substr(base_convert(mt_rand(), 10, 36), 1, 5);
-    }
-    $code = substr($code, 0, 30);
-
-    $token->setToken($code);
+    $token->setToken(bin2hex(random_bytes(32)));
 
     $form = new PetitionApiTokenForm($token);
 

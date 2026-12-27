@@ -19,10 +19,8 @@ class UtilHtmlPurifier {
     if ($lessSafe) {
       if (!isset(self::$purifier_less_safe)) {
         $config = HTMLPurifier_Config::createDefault();
-        $config->set('HTML.SafeObject', true);
-        $config->set('Output.FlashCompat', true);
         $config->set('HTML.SafeIframe', true);
-        $config->set('URI.SafeIframeRegexp', '%^https://(www.youtube.com/embed)|(player.vimeo.com)/%');
+        $config->set('URI.SafeIframeRegexp', '%^https://(?:www[.]youtube[.]com/embed/|player[.]vimeo[.]com/video/)%');
 
         self::$purifier_less_safe = new HTMLPurifier($config);
       }

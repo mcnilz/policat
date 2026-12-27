@@ -38,10 +38,12 @@ module.exports = async ({ browser, session, create, publicForm, checkAdmin, conf
   await observe([1,0,0])
   report('Observed: one pending in administration, public count zero.')
   report('Action: process queue and follow matching message. Expect one verified participant.')
+  const start = Date.now()
   await confirm(guest, email)
   await checkAdmin(admin, petition, true)
   await observe([0,1,1])
   await waitForCount(guest, 1)
+  report('Confirmation flow start to visible count in ms ' + (Date.now() - start))
   assert.deepEqual(errors, [])
   report('Observed: Mailpit confirmation, verified in administration, public count one.')
 }

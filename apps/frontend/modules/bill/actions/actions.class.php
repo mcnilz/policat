@@ -34,7 +34,7 @@ class billActions extends policatActions {
     $order_page = (int) $request->getParameter('order_page');
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token) {
+      if ($request->getPostParameter('csrf_token') !== $csrf_token) {
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#bill_new_modal .modal-body')->render();
       }
 
@@ -112,7 +112,7 @@ class billActions extends policatActions {
     if ($bill->isNew()) {
       $csrf_token = UtilCSRF::gen('new_user_bill', $order->getId());
 
-      if ($request->getPostParameter('csrf_token') != $csrf_token) {
+      if ($request->getPostParameter('csrf_token') !== $csrf_token) {
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error')->render();
       }
 

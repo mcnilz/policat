@@ -70,7 +70,7 @@ class d_campaignActions extends policatActions {
     $csrf_token = UtilCSRF::gen('leave_campaign', $campaign->getId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token)
+      if ($request->getPostParameter('csrf_token') !== $csrf_token)
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#campaign_leave_modal .modal-body', 'append')->render();
 
       $cr = $this->getGuardUser()->getRightsByCampaign($campaign);
@@ -501,7 +501,7 @@ class d_campaignActions extends policatActions {
     $csrf_token = UtilCSRF::gen('delete_campaign', $campaign->getId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token)
+      if ($request->getPostParameter('csrf_token') !== $csrf_token)
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#campaign_delete_modal .modal-body')->render();
 
       $campaign->setStatus(CampaignTable::STATUS_DELETED);
@@ -537,7 +537,7 @@ class d_campaignActions extends policatActions {
     $csrf_token = UtilCSRF::gen('undelete_campaign', $campaign->getId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token)
+      if ($request->getPostParameter('csrf_token') !== $csrf_token)
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#campaign_undelete_modal .modal-body')->render();
 
       $campaign->setStatus(CampaignTable::STATUS_ACTIVE);
@@ -565,7 +565,7 @@ class d_campaignActions extends policatActions {
     $csrf_token = UtilCSRF::gen('delete_hard_campaign', $campaign->getId());
 
     if ($request->isMethod('post')) {
-      if ($request->getPostParameter('csrf_token') != $csrf_token) {
+      if ($request->getPostParameter('csrf_token') !== $csrf_token) {
         return $this->ajax()->alert('CSRF Attack detected, please relogin.', 'Error', '#campaign_hard_delete_modal .modal-body')->render();
       }
 
