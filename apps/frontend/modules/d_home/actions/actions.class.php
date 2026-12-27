@@ -91,8 +91,8 @@ class d_homeActions extends policatActions {
 
   public function executeTerms(sfWebRequest $request) {
     $store = StoreTable::getInstance();
-    $terms_content = $store->findByKeyCached(StoreTable::TERMS_CONTENT);
-    $terms_title = $store->findByKeyCached(StoreTable::TERMS_TITLE);
+    $terms_content = $store->findByKey(StoreTable::TERMS_CONTENT);
+    $terms_title = $store->findByKey(StoreTable::TERMS_TITLE);
 
     if ($terms_content)
       $this->setContentTags($terms_content);

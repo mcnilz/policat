@@ -629,7 +629,7 @@ class StoreTable extends Doctrine_Table {
    * @return Store
    */
   public function findByKey($key, $createMissing = false) {
-    $one = $this->createQuery('s')->where('s.key = ?', $key)->fetchOne();
+    $one = $this->queryByKey($key)->fetchOne();
 
     if ($createMissing && !$one) {
       $one = new Store();
@@ -645,7 +645,27 @@ class StoreTable extends Doctrine_Table {
    * @return Store
    */
   public function findByKeyCached($key) {
-    return $this->createQuery('s')->where('s.key = ?', $key)->useResultCache()->fetchOne();
+    return $this->queryByKey($key)->useResultCache()->fetchOne();
+  }
+
+  const SITE_PAGES = array(
+    'terms' => array('title' => self::TERMS_TITLE, 'body' => self::TERMS_CONTENT),
+    'privacy' => array('title' => self::PRIVACY_TITLE, 'body' => self::PRIVACY_CONTENT),
+    'imprint' => array('title' => self::IMPRINT_TITLE, 'body' => self::IMPRINT_CONTENT),
+    'contact' => array('title' => self::CONTACT_TITLE, 'body' => self::CONTACT_CONTENT),
+  );
+
+  private function queryByKey($key) {
+    $query = $this->createQuery('s')->where('s.key = ?', $key);
+    // The global site editor stores the English default without a language.
+    foreach (self::SITE_PAGES as $fields) {
+      if (in_array($key, $fields, true)) {
+        $query->andWhere('(s.language_id = ? OR s.language_id IS NULL)', 'en')
+          ->orderBy('s.language_id DESC');
+        break;
+      }
+    }
+    return $query;
   }
 
   /**

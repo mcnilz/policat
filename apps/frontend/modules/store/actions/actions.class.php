@@ -24,6 +24,15 @@ class storeActions extends policatActions {
    */
   public function executeIndex(sfWebRequest $request) {
     $this->list = StoreTable::metaOrdered();
+    $this->missing = array();
+    foreach (StoreTable::SITE_PAGES as $page => $fields) {
+      foreach ($fields as $field => $key) {
+        $entry = StoreTable::getInstance()->findByKey($key);
+        if (!$entry || trim((string) $entry->getValue()) === '') {
+          $this->missing[$page][] = $field;
+        }
+      }
+    }
   }
 
   public function executeLanguage(sfWebRequest $request) {
