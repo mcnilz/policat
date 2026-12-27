@@ -80,3 +80,14 @@ All four workloads completed with zero HTTP errors, rollbacks or cache tag versi
 | Solo warm | 93/120 | 18/53 | 12.05/7.74/13.43 | 6.72/1.5/5.16 | 14.8 | 2618 | 16/25616 |
 | Mixed cold | 148/168 | 21/65 | 12/7.74/21.34 | 6.72/1.5/6.04 | 22.95 | 2649 | 0/49432 |
 | Mixed warm | 149/175 | 23/75 | 12/7.74/20.13 | 6.61/1.5/6.26 | 24.4 | 2709 | 0/50332 |
+
+### Local form protection measurements
+
+With the optional challenge off, all four workloads passed without HTTP errors, rollbacks or cache tag version advances. Mixed cold and warm overlapped 19 submissions with both competitors and 16 and 15 confirmations respectively. PHP peaked at 3734 KiB for submission and 2374 KiB for approval. The immediate settings check costs one more read per submission. Two local file updates count attempts. The separate browser challenge fetch is outside the sampler. Warm mixed submission p99 rose from 175 to 321 ms and solo cold from 114 to 228 ms. SQL time and confirmation latency also increased, so these runs cannot isolate the cost of file locking. Repeat under controlled host load before sizing capacity.
+
+| Workload | Submit p50/p99 ms | Confirm p50/p99 ms | Submit reads/writes/ms SQL | Confirm reads/writes/ms SQL | CPU % | Used MiB | Disk in/out KiB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Solo cold | 182/228 | 40/142 | 13.11/7.74/34.29 | 6.67/1.5/17.06 | 15.15 | 2615 | 8/26000 |
+| Solo warm | 162/190 | 26/74 | 13.05/7.74/27.4 | 6.72/1.5/7.26 | 14.87 | 2600 | 0/25216 |
+| Mixed cold | 150/194 | 32/74 | 13.11/7.74/20.92 | 6.61/1.5/9.52 | 23.44 | 2689 | 0/54404 |
+| Mixed warm | 231/321 | 37/93 | 13/7.74/43.87 | 6.61/1.5/8.18 | 25.28 | 2623 | 0/53992 |

@@ -98,6 +98,13 @@ try {
             Measure-Object
         if ($exposed.Count) { throw 'Credential in local service diagnostics.' }
     }
+    if ($Scenario -eq 'protection') {
+        $stage = 'form protection redaction'
+        $exposed = Invoke-DockerCheck @compose logs --no-color |
+            Select-String -Pattern 'signcanary|newcanary|Protection.Canary|[0-9]{10}\.[a-f0-9]{32}\.[a-f0-9]{64}' |
+            Measure-Object
+        if ($exposed.Count) { throw 'Private form data in local service diagnostics.' }
+    }
     if ($Scenario -eq 'localization') {
         $screens = Join-Path $PSScriptRoot ".local/screenshots/$project"
         $null = New-Item -ItemType Directory -Path $screens

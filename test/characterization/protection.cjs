@@ -52,25 +52,39 @@ module.exports = async ({ browser, session, create, job, report, serve, publicFo
   assert(!await register('wrong', { ...proof, check_answer: '-1' }))
   assert.deepEqual(await state(), one)
   assert(await register('second', proof))
-  assert(!await register('reuse', proof))
   const two = await state()
+  assert(!await register('reuse', proof))
+  assert.deepEqual(await state(), two)
   assert.equal(two.accounts, baseline.accounts + 2)
   report('Registration trap and wrong or reused challenge created no accounts')
   const frame = await publicForm(guest, 0)
   const signProof = await challenge(frame)
   const path = await frame.locator('body').evaluate(() => location.href)
   assert(path.startsWith('http://127.0.0.1/sign/'))
-  const body = { fullname: 'Test Supporter', country: 'DE', email: 'person@example.test', privacy: '1' }
+  const body = { fullname: 'Protection Canary', country: 'DE', email: 'signcanary@example.test', privacy: '1' }
   async function submit(extra = {}) {
     const form = Object.fromEntries(Object.entries(body).map(([k, v]) => ['petition_signing[' + k + ']', v]))
-    return (await (await guest.request.post(path, { form: { ...form, ...extra } })).json()).isValid
+    const response = await guest.request.post(path, { form: { ...form, ...extra } })
+    const result = await response.json()
+    if (!result.isValid) {
+      assert.equal(response.status(), 200)
+      assert.match(response.headers()['cache-control'], /no-store/)
+      assert.deepEqual(result, { isValid: false, errors: { protection: {
+        code: 'protection', message: 'Check your answer or try again in ten minutes.'
+      } } })
+    }
+    return result.isValid
   }
   assert(!await submit({ contact_website: 'spam' }))
   assert(!await submit(proof))
   assert(!await submit({ ...signProof, check_answer: '-1' }))
   assert.deepEqual(await state(), two)
   assert(await submit(signProof))
+  const beforeReplay = await state()
   assert(!await submit(signProof))
+  assert(!await submit({ contact_website: 'spam' }))
+  assert(!await submit({ contact_website: 'spam', 'petition_signing[email]': 'newcanary@example.test' }))
+  assert.deepEqual(await state(), beforeReplay)
   await settings('form_protection', enabled, false)
   assert(await submit())
   const accepted = await state()
