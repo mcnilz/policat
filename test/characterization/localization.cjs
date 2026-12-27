@@ -16,6 +16,8 @@ module.exports = async ({ browser, session, create, publish, serve, job, report 
   report('Malagasy and Kosovo locale data, FormExtra rendering and interval validation matched.')
   report('Organizer: create an English campaign action, then publish a German translation and widget.')
   const admin = await session(browser, options)
+  const errors = []
+  admin.on('pageerror', error => errors.push(error.name))
   const { petition, embed } = await create(admin, 'parks')
   await admin.goto('/translation/create/' + petition)
   const german = await publish(admin, 'de', 'Unser Stadtpark', 'Schützt unseren Stadtpark')
@@ -90,5 +92,8 @@ module.exports = async ({ browser, session, create, publish, serve, job, report 
   await edit.click()
   assert.equal(await body.inputValue(), text)
   assert.equal(await message.inputValue(), template)
+  await admin.locator('.form-group').filter({ has: body }).getByTitle('Preview', { exact: true }).click()
+  await admin.frameLocator('iframe:visible').first().getByText(/Stadtpark 59/).first().waitFor()
+  assert.deepEqual(errors, [])
   report('Reopened both saved texts.')
 }

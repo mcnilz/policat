@@ -7,7 +7,7 @@
   "devDependencies": {
     "bootstrap": "4.3.1",
     "chosen-js": "1.8.7",
-    "jquery": "3.4.1",
+    "jquery": "3.7.1",
     "jscolor-picker": "2.0.4",
     "popper.js": "1.15.0",
     "select2": "3.5.1",

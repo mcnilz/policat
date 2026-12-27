@@ -70,7 +70,7 @@ minify('jquery.highlighttextarea', 'node_modules/jquery-highlightTextarea/jquery
 
 for (const [source, target] of Object.entries({
   'jquery-widget/dist/jquery.min.js': 'jquery-widget.min.js',
-  'jquery/dist/jquery.min.js': 'jquery-3.1.min.js',
+  'jquery/dist/jquery.min.js': 'jquery-dashboard.min.js',
   'bootstrap/dist/js/bootstrap.min.js': 'bootstrap4.min.js',
   'popper.js/dist/umd/popper.min.js': 'popper.min.js',
   'tether/dist/js/tether.min.js': 'tether.min.js',

@@ -14,7 +14,7 @@ ENV PATH="/opt/dart-sass:${PATH}"
 COPY docker/local/assets.mjs docker/local/
 COPY web/css web/css
 COPY web/js web/js
-RUN --network=none npm run build && test -s web/js/dist/jquery-widget.min.js && test -s web/js/dist/jquery-3.1.min.js && test -s web/js/dist/frontend.js && test -s web/js/dist/policat_widget.js
+RUN --network=none npm run build && test -s web/js/dist/jquery-widget.min.js && test -s web/js/dist/jquery-dashboard.min.js && test -s web/js/dist/frontend.js && test -s web/js/dist/policat_widget.js
 FROM scratch
 COPY --from=build /app/web/js/dist /js/dist
 COPY --from=build /app/web/css/dist /css/dist
