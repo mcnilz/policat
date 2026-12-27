@@ -66,5 +66,20 @@ for (const [source, target] of Object.entries({
   'jquery-widget/dist/jquery.min.js': 'jquery-widget.min.js',
   'jquery/dist/jquery.min.js': 'jquery-dashboard.min.js',
   'bootstrap/dist/js/bootstrap.min.js': 'bootstrap4.min.js',
+  'bootstrap/dist/js/bootstrap.min.js.map': 'bootstrap.min.js.map',
   'popper.js/dist/umd/popper.min.js': 'popper.min.js',
+  'popper.js/dist/umd/popper.min.js.map': 'popper.min.js.map',
 })) copyFileSync('node_modules/' + source, js + target)
+
+const notices = ['bootstrap', 'jquery', 'jquery-widget'].map(name => {
+  const dir = 'node_modules/' + name + '/'
+  const pkg = JSON.parse(read(dir + 'package.json'))
+  const [license] = globSync('LICENSE*', { cwd: dir })
+  if (!license) throw Error('Missing license for ' + name)
+  return pkg.name + ' ' + pkg.version + '\n' + read(dir + license)
+})
+// Popper 1 ships its MIT attribution in the distribution header.
+const popper = read(js + 'popper.min.js').match(/^\/\*[^]*?\*\//)[0]
+notices.push('popper.js ' + JSON.parse(read('node_modules/popper.js/package.json')).version +
+  '\n' + popper + '\n' + notices[0].slice(notices[0].indexOf('Permission is hereby granted')))
+writeFileSync(js + 'THIRD-PARTY-NOTICES.txt', notices.join('\n\n'))

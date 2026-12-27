@@ -1,5 +1,21 @@
 # Frontend build evidence
 
+## Rebuilding the current assets
+
+Use the [local build procedure](local-development.md#asset-baseline) in a clean checkout. The numbered sections below record intermediate revisions, including files that are no longer part of the build.
+
+The final lock contains 7 direct and 19 transitive entries, counting optional packages and excluding the root. The baseline had 19 direct and 527 transitive entries. Removing Grunt and the legacy Sass installation accounts for most of the reduction. No separate browser archives remain. The SHA-256 pinned Linux amd64 Dart Sass distribution remains a build-only input. Offline compilation follows registry installation and verified compiler extraction.
+
+Two no-cache builds in new output directories matched by relative path and SHA-256 for all 43 files including 20 maps. For a negative control copy the Dockerfile and matching ignore file to a temporary pair under .local, replace only the 64 hexadecimal digits before sass.tar.gz with zeros and build from the repository root. The checksum failed before extraction. On 2026-12-27 npm audit --ignore-scripts reported zero findings, down from 63. This does not cover the separate compiler, test tools or manually maintained code.
+
+The build preserves library headers and emits js/dist/THIRD-PARTY-NOTICES.txt for Bootstrap, both independent jQuery versions and Popper. Popper 1 provides its attribution in the JS header and shares the MIT terms. The two vendor maps referenced by Bootstrap and Popper ship beside their scripts. The remaining direct tools are Less (Apache-2.0), clean-css and UglifyJS (MIT). Retain the existing font and image notices. Bootstrap 4 and Popper 1 remain maintenance risks.
+
+### Operator checks
+
+- In Admin → Store → Sharing select the site channels. The Widgets tab of action settings allows any subset. An absent configuration defaults to all channels. Saving no channels is an explicit choice. The existing placement setting, donation and embed controls are independent. New widget loads pick up changes when the outer script refreshes (60 seconds). The frame version includes the effective selection. Run the sharing scenario without clearing caches.
+- Admin → Store → Support accepts an optional HTTP or HTTPS destination without credentials. The plain link suppresses the referrer and sends no identity parameters. The support and support-dashboard scenarios check both layouts, including the internal ticket recipient. Only the isolated second scenario changes the Contact view to the unused dashboard layout.
+- See [localization](localization.md) for privacy label precedence, missing content warnings and separate-origin captures. Use the same locale and viewport when comparing runs.
+
 ## 01 · Baseline at d7eb92b, 2026-12-27
 
 Use the [two-build procedure](local-development.md#asset-baseline). Both no-cache Linux amd64 builds produced identical relative paths and SHA-256 values for 92 files including 24 maps. For a negative control, copy the asset Dockerfile **and its matching .dockerignore** to a temporary pair under .local, assign hash to 64 zeros immediately after the archive loop's do and build with the same context. SHA-256 rejected the first archive before mkdir, extraction or compilation.
@@ -25,7 +41,7 @@ Registry metadata from registry.npmjs.org and api.npmjs.org/downloads/point/last
 | jscolor-picker 2.0.4 | 727/2017 | GPL-3.0. Standalone and bundled into policat_widget.js. Check native color controls before redistribution. |
 | showdown 1.9.0 | 1.23M/2022 | BSD-3-Clause. Markdown preview in dashboard.js alongside markItUp. Check server rendering as alternative. |
 
-The [archive manifest](../docker/local/inputs.txt) pins codeload bytes before extraction. It covers jQuery 1.10.2, markItUp at 77b48ada (editor JS, preview HTML, skins and PNGs), elastic 1.6.11 (bundled before dashboard.js for resizing) and highlightTextarea 2.0 (separate JS and CSS for placeholders). The latter two are additional to the lock. Investigate unused editor sets and skins. No independent adoption or maintenance evidence for those plugins. Preserve source headers and verify archive license files before redistribution. Hash checks do not prove authorship. The build copies selected files without a complete notice bundle. Keep FontAwesome, OpenSans, Roboto and images_static with their notices outside dist. The outer embed and signer list use separate project scripts.
+At the baseline, docker/local/inputs.txt pins codeload bytes before extraction. It covers jQuery 1.10.2, markItUp at 77b48ada (editor JS, preview HTML, skins and PNGs), elastic 1.6.11 (bundled before dashboard.js for resizing) and highlightTextarea 2.0 (separate JS and CSS for placeholders). The latter two are additional to the lock. Investigate unused editor sets and skins. No independent adoption or maintenance evidence for those plugins. Preserve source headers and verify archive license files before redistribution. Hash checks do not prove authorship. The build copies selected files without a complete notice bundle. Keep FontAwesome, OpenSans, Roboto and images_static with their notices outside dist. The outer embed and signer list use separate project scripts.
 
 ### Browser control
 
@@ -47,7 +63,7 @@ Two no-cache builds matched all 92 files. The four captures were unchanged. The 
 
 Grunt and grunt-cli schedule five sequential tasks with no watch or incremental mode. Replace grunt-exec with Node child_process and grunt-contrib-copy with fs. Use the same specialist engines directly for grunt-contrib-less, grunt-contrib-cssmin and grunt-contrib-uglify. This avoids task discovery and plugin dependency trees. Retain source maps and license comments. Less 4.9.1 (Apache-2.0, September 2026), clean-css 5.3.3 (MIT, November 2023) and uglify-js 3.19.3 (BSD-2-Clause, August 2024) had 12M, 21M and 56M weekly npm downloads respectively. The older minifiers warrant ongoing audit and output comparison. Avoid adding another platform binary for minification.
 
-Use the [local build procedure](local-development.md#asset-baseline). For updates change one exact version in package.json, regenerate the v3 lock with npm install --package-lock-only --ignore-scripts in an isolated Node 24 workspace, review resolved URLs and integrity fields and run npm audit --ignore-scripts. For non-registry updates check the upstream tag or commit, notices and SHA-256 before editing docker/local/inputs.txt or the compiler pin. Repeat the negative control and compare both output trees and local captures. Never install on the host via a home-mounted container.
+Use the [local build procedure](local-development.md#asset-baseline). For updates change one exact version in package.json, regenerate the v3 lock with npm install --package-lock-only --ignore-scripts in an isolated Node 24 workspace, review resolved URLs and integrity fields and run npm audit --ignore-scripts. For non-registry updates check the upstream tag or commit, notices and SHA-256 before editing the compiler pin. Repeat the negative control and compare both output trees and local captures. Never install on the host via a home-mounted container.
 
 Count v3 packages by nonempty installation path, subtracting declared direct entries as before. The 79 entries comprise 11 direct and 68 transitive, plus four browser archives and the compiler. Two archive dependencies previously represented in the v1 lock remain external. All browser versions stayed fixed. All registry entries have integrity values. Audit returned six moderate, two high and one critical finding across jquery, select2, showdown, cross-spawn, execa, mem, os-locale, yargs and yargs-parser. These remain release risks.
 

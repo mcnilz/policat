@@ -91,7 +91,7 @@ function Get-AssetManifest {
 Compare-Object (Get-AssetManifest) (Get-AssetManifest) # expect no differences
 ```
 
-Use the digest-pinned Node 24 Linux amd64 build image. npm ci verifies the v3 lock with lifecycle scripts disabled. The builder checks four browser archives and standalone Dart Sass by SHA-256 before extraction. It runs docker/local/assets.mjs offline. The build-assets shell entry point invokes the same Dockerfile. See [frontend build evidence](frontend-build.md) for updates, audits and comparisons.
+Use the digest-pinned Node 24 Linux amd64 build image. npm ci verifies the v3 lock with lifecycle scripts disabled. The builder checks standalone Dart Sass by SHA-256 before extraction. No separate browser archives remain. Build into a fresh output directory to avoid retaining old files when comparing revisions. It runs docker/local/assets.mjs offline. The build-assets shell entry point invokes the same Dockerfile. See [frontend build evidence](frontend-build.md) for updates, audits and comparisons.
 
 ## Supported PHP runtime
 
