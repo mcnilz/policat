@@ -27,6 +27,7 @@
  * @property int                                           $subscribe                                          Type: integer(1)
  * @property string                                        $email_hash                                         Type: string(80)
  * @property string                                        $mailed_at                                          Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @property string                                        $subscription_requested_at                          Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @property string                                        $fullname                                           Type: string(120)
  * @property string                                        $title                                              Type: string(10)
  * @property string                                        $firstname                                          Type: string(100)
@@ -94,6 +95,7 @@
  * @method int                                             getSubscribe()                                      Type: integer(1)
  * @method string                                          getEmailHash()                                      Type: string(80)
  * @method string                                          getMailedAt()                                       Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @method string                                          getSubscriptionRequestedAt()                        Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @method string                                          getFullname()                                       Type: string(120)
  * @method string                                          getTitle()                                          Type: string(10)
  * @method string                                          getFirstname()                                      Type: string(100)
@@ -161,6 +163,7 @@
  * @method PetitionSigning                                 setSubscribe(int $val)                              Type: integer(1)
  * @method PetitionSigning                                 setEmailHash(string $val)                           Type: string(80)
  * @method PetitionSigning                                 setMailedAt(string $val)                            Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
+ * @method PetitionSigning                                 setSubscriptionRequestedAt(string $val)             Type: timestamp, Timestamp in ISO-8601 format (YYYY-MM-DD HH:MI:SS)
  * @method PetitionSigning                                 setFullname(string $val)                            Type: string(120)
  * @method PetitionSigning                                 setTitle(string $val)                               Type: string(10)
  * @method PetitionSigning                                 setFirstname(string $val)                           Type: string(100)
@@ -325,6 +328,10 @@ abstract class BasePetitionSigning extends myDoctrineRecord
              'length' => 80,
              ));
         $this->hasColumn('mailed_at', 'timestamp', null, array(
+             'type' => 'timestamp',
+             'notnull' => false,
+             ));
+        $this->hasColumn('subscription_requested_at', 'timestamp', null, array(
              'type' => 'timestamp',
              'notnull' => false,
              ));
@@ -562,6 +569,13 @@ abstract class BasePetitionSigning extends myDoctrineRecord
               0 => 'status',
               1 => 'created_at',
               2 => 'id',
+             ),
+             ));
+        $this->index('signing_subscription_due', array(
+             'fields' =>
+             array(
+              0 => 'subscription_requested_at',
+              1 => 'id',
              ),
              ));
         $this->index('signing_pending_index3', array(

@@ -539,6 +539,7 @@ PetitionSigning:
     subscribe:       { type: integer(1), notnull: true, default: 0 }
     email_hash:      { type: string(80), notnull: false, default: null }
     mailed_at:       { type: timestamp,  notnull: false, default: null }
+    subscription_requested_at: { type: timestamp, notnull: false, default: null }
     fullname:        { type: string(120), notnull: false, default: null }
     title:           { type: string(10),  notnull: false, default: null }
     firstname:       { type: string(100), notnull: false, default: null }
@@ -592,6 +593,7 @@ PetitionSigning:
     signing_subsrcibe:            { fields: [subscribe]}
     signing_country:              { fields: [country] }
     signing_pending_index2:       { fields: [status, created_at, id] }
+    signing_subscription_due:     { fields: [subscription_requested_at, id] }
     signing_pending_index3:        { fields: [status, mailed_at, updated_at, id] }
     signing_email_duplicate:       { fields: [petition_id, email] }
     signing_last_signers:         { fields: [petition_id, status, updated_at] }
