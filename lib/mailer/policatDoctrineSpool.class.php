@@ -173,7 +173,7 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
     }
     $delay = $code < 500 ? (self::RETRY_SECONDS[$attempt - 1] ?? null) : null;
     $outcome = $code >= 500 ? 'permanent' : ($delay ? 'temporary' : 'exhausted');
-    $condition = $beforeSend ? 'due_at <= UNIX_TIMESTAMP()' : "outcome = 'uncertain'";
+    $condition = $beforeSend ? 'due_at <= UNIX_TIMESTAMP()' : "outcome = 'uncertain' AND message <> ''";
     $pdo->prepare("UPDATE mail_message SET outcome = ?, due_at = UNIX_TIMESTAMP() + ?,
         attempts = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND attempts = ? AND $condition")
       ->execute([$outcome, $delay, $attempt, $id, $beforeSend ? $attempt - 1 : $attempt]);

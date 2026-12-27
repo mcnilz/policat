@@ -10,7 +10,7 @@ module.exports = async ({ browser, session, create, job, report }) => {
   const path = (await script.text()).replaceAll('\\/', '/').match(/"url"\s*:\s*"([^"]+)"/)[1]
   assert(path.startsWith('http://127.0.0.1/sign/'))
   const read = () => job('wave-state', { petition, widget })
-  for (const stage of ['pending', 'scheduled', 'queued', 'delayed', 'control']) {
+  for (const stage of ['pending', 'scheduled', 'queued', 'delayed', 'claimed', 'control']) {
     const email = stage + '@example.test'
     const fields = { email, fullname: 'Test Supporter', country: 'DE', privacy: '1',
       ts_1: target, email_subject: 'Local request', email_body: 'Please help' }
@@ -25,15 +25,17 @@ module.exports = async ({ browser, session, create, job, report }) => {
       await reviewLink(guest, message)
       assert.equal(await job('wave-age', { petition }), 1)
     }
-    if (['queued','delayed','control'].includes(stage)) {
+    if (['queued','delayed','claimed','control'].includes(stage)) {
       console.log('PROCESS_WAVES')
-      assert.equal((await read()).queued, 1)
+      assert.equal((await read()).queued, stage === 'control' ? 2 : 1)
+      if (stage === 'claimed') assert.equal(await job('delay-mail', { claim: true }), 1)
       if (stage === 'delayed') assert.equal(await job('delay-mail'), 1)
     }
     if (stage !== 'control') {
       await reviewLink(guest, deletion)
       await reviewLink(guest, deletion)
       assert.equal((await read()).rows.length, 0)
+      if (stage === 'claimed') assert.equal(await job('delay-mail', { redacted: true }), 1)
     }
     assert.equal(await job('delay-mail', { release: true }), 0)
     console.log('PROCESS_WAVES')
