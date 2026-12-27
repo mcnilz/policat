@@ -161,9 +161,11 @@ var tryEdits = function (prefix) {
 		preview.className = 'privacy-preview form-text';
 		preview.setAttribute('aria-live', 'polite');
 		field.after(preview);
+		const substitutions = JSON.parse(field.dataset.labelSubstitutions || '{}');
 		function update() {
 			const source = field.value ? 'Custom' : field.dataset.labelSource;
-			const wording = field.value || field.placeholder;
+			const wording = (field.value || field.placeholder).replace(/#DATA-OFFICER-[A-Z]+#/g,
+				key => substitutions[key] ?? key);
 			preview.textContent = source + ' — ' + wording.replace(/_([^_]+)_/, '$1');
 		}
 		$(field).on('input change', update);

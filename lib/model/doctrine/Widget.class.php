@@ -400,21 +400,18 @@ class Widget extends BaseWidget {
       $ret = $this->getPetitionText()->getPrivacyPolicyLinkText();
     }
 
-    if (mb_strpos($ret, '#') !== false) {
-      $petition = $this->getPetition();
-      $widget_data_owner = ($this->getDataOwner() == WidgetTable::DATA_OWNER_YES && $this->getUserId()) ? $this->getUser() : null;
-      $data_owner = $widget_data_owner ? $widget_data_owner : ($petition->getCampaign()->getDataOwnerId() ? $petition->getCampaign()->getDataOwner() : null);
-      /* @var $data_owner sfGuardUser */
-      $subst = array(
-          '#DATA-OFFICER-NAME#' => $data_owner ? Util::enc($data_owner->getFullName()) : '',
-          '#DATA-OFFICER-ORGA#' => $data_owner ? Util::enc($data_owner->getOrganisation()) : '',
-          '#DATA-OFFICER-EMAIL#' => $data_owner ? Util::enc($data_owner->getEmailAddress()) : '',
-      );
+    return str_contains((string) $ret, '#')
+        ? strtr($ret, array_map([Util::class, 'enc'], $this->privacyLabelSubstitutions()))
+        : $ret;
+  }
 
-      $ret = strtr($ret, $subst);
-    }
-
-    return $ret;
+  public function privacyLabelSubstitutions() {
+    $owner = $this->computeDataOwner();
+    return [
+        '#DATA-OFFICER-NAME#' => $owner ? $owner->getFullName() : '',
+        '#DATA-OFFICER-ORGA#' => $owner ? (string) $owner->getOrganisation() : '',
+        '#DATA-OFFICER-EMAIL#' => $owner ? $owner->getEmailAddress() : '',
+    ];
   }
 
 }

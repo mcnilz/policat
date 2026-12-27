@@ -12,4 +12,4 @@ $widget->setFromEmail("owner@example.test");
 $widget->setDataOwner(WidgetTable::DATA_OWNER_YES);
 $widget->setPrivacyPolicyBody('Synthetic widget privacy terms.');
 $widget->save();
-return true;
+return $widget->getUser()->getFullName();

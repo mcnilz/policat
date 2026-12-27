@@ -11,17 +11,18 @@ module.exports = async ({ browser, session, create, publish, serve, job, report 
   report('Missing catalog entry identified as English fallback.')
   serve(path => path === '/de' ? german : embed)
   for (const [lang, snippet, inherited, custom] of [
-    ['en', embed, 'Action _policy_', 'Owner _policy_'],
-    ['de', german, 'Aktion _Datenschutz_', 'Eigener _Datenschutz_']
+    ['en', embed, 'Action _policy_ for #DATA-OFFICER-NAME#', 'Owner _policy_'],
+    ['de', german, 'Aktion _Datenschutz_', 'Eigener _Datenschutz_ für #DATA-OFFICER-NAME#']
   ]) {
     const widget = snippet.match(/\/api\/js\/widget\/(\d+)/)[1]
-    await job('privacy-labels', { widget, label: inherited })
+    const owner = await job('privacy-labels', { widget, label: inherited })
+    assert(owner)
     for (const [override, expected] of [['', inherited], [custom, custom], ['', inherited]]) {
       await admin.goto('/widget/edit/' + widget)
       const field = admin.locator('[name="edit_widget[privacy_policy_link_text]"]')
       await field.fill(override)
       const source = override ? 'Custom' : 'Action translation (' + lang + ')'
-      const label = expected.replaceAll('_', '')
+      const label = expected.replaceAll('_', '').replace('#DATA-OFFICER-NAME#', owner)
       await admin.getByText(source + ' — ' + label, { exact: true }).waitFor()
       report('Saving ' + lang + ' ' + source)
       await admin.getByText('Save & view', { exact: true }).click()

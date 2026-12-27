@@ -13,4 +13,4 @@
 
 ## Resolution
 
-The localization and privacy-labels scenarios passed with the same browser locale. Both standard and overridden links open the synthetic terms without checking consent. The signup journey covers required consent. The German label now uses the catalog instead of English. See [localization](../../../docs/localization.md).
+The localization and privacy-labels scenarios passed with the same browser locale. Both standard and overridden links open the synthetic terms without checking consent. The signup journey covers required consent. Widget previews use the same owner substitutions as public labels. The test checks a synthetic name in inherited and overridden text. The German label now uses the catalog instead of English. See [localization](../../../docs/localization.md).
