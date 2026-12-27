@@ -16,6 +16,16 @@ The build preserves library headers and emits js/dist/THIRD-PARTY-NOTICES.txt fo
 - Admin → Store → Support accepts an optional HTTP or HTTPS destination without credentials. The plain link suppresses the referrer and sends no identity parameters. The support and support-dashboard scenarios check both layouts, including the internal ticket recipient. Only the isolated second scenario changes the Contact view to the unused dashboard layout.
 - See [localization](localization.md) for privacy label precedence, missing content warnings and separate-origin captures. Use the same locale and viewport when comparing runs.
 
+### Combined checks on 2026-12-27
+
+The Playwright runs used Chromium 161.0.8219.4, Firefox 162.0.1 and WebKit 27.2 on Linux. All three passed localization, navigation and English signing through sink confirmation and the refreshed public count. Navigation and embedded forms used 1280 and 390 CSS pixels. No Android emulator or device was launched. Stable branded Chrome, Edge, Firefox and Safari on desktop and Chrome Android and Safari iOS were not independently verified. These engine results do not establish device support.
+
+For comparison with the original 1280 × 960 en-US captures, the local Chromium 159.0.8154.58 translation list, pledge and English embed were byte-identical. German consent now displays the translated sentence. Capture before opening the policy to avoid comparing hover states. Editor controls, select filters and color pickers have intentional native styling. The local screenshots stay outside Git.
+
+The extended local Chromium run also confirmed the German signing through Mailpit and public counter refresh. The isolated characterization runs covered colors, pledge-columns, pledge-response, privacy-labels, site-content, sharing, both support views and retained workflows. Access, search, exports, increments, verification, retries, maintenance, concurrency, waves and withdrawal passed their existing expectations. These include known findings tracked for Epic 6. The ownership helper runs as part of the access and export checks. It is not a standalone scenario.
+
+Earlier runs included concurrent container startup failures, a missing standalone Popper license file, an obsolete cached sharing selection, a contact editor error and an absent logo request. Reruns used disposable stacks, the packaged Popper header, versioned frame URLs and the corrected forms. Tests use synthetic data, loopback origins and the local mail sink.
+
 ## 01 · Baseline at d7eb92b, 2026-12-27
 
 Use the [two-build procedure](local-development.md#asset-baseline). Both no-cache Linux amd64 builds produced identical relative paths and SHA-256 values for 92 files including 24 maps. For a negative control, copy the asset Dockerfile **and its matching .dockerignore** to a temporary pair under .local, assign hash to 64 zeros immediately after the archive loop's do and build with the same context. SHA-256 rejected the first archive before mkdir, extraction or compilation.

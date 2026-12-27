@@ -6,8 +6,12 @@
 
 **Status:** ready-for-agent
 
-- [ ] Compare two independent clean builds by relative path and digest including maps. Verify bad input rejection, offline compilation and the documented clean installation workflow.
-- [ ] Compare direct and transitive counts against ticket 01 using the same method. Account for separately fetched and bundled code, explain reductions and exceptions, and review audit findings, licenses, notices and remaining risks.
+- [x] Compare two independent clean builds by relative path and digest including maps. Verify bad input rejection, offline compilation and the documented clean installation workflow.
+- [x] Compare direct and transitive counts against ticket 01 using the same method. Account for separately fetched and bundled code, explain reductions and exceptions, and review audit findings, licenses, notices and remaining risks.
 - [ ] Record test date and actual current stable desktop and mobile browser versions. Identify untested combinations explicitly. Keep screenshots local and explain visual differences against the baseline.
-- [ ] Run isolated setup, publishing, editing, pledge response, sharing and support journeys together. Verify bilingual previews and anonymous separate-origin embeds through validation, signing, sink confirmation and counter refresh. Fail on missing assets or unexpected external requests.
-- [ ] Publish sanitized evidence and outstanding gaps. Leave epic closure to a separate review of all outcomes.
+- [x] Run isolated setup, publishing, editing, pledge response, sharing and support journeys together. Verify bilingual previews and anonymous separate-origin embeds through validation, signing, sink confirmation and counter refresh. Fail on missing assets or unexpected external requests.
+- [x] Publish sanitized evidence and outstanding gaps. Leave epic closure to a separate review of all outcomes.
+
+## Comments
+
+[Combined build and browser evidence](../../../docs/frontend-build.md). Playwright was accepted for this run with no Android emulation. Chromium, Firefox and WebKit covered the two viewport widths. Actual stable desktop products and mobile device versions remain unverified. Keep epic closure separate.

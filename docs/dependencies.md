@@ -34,6 +34,8 @@ Use a patched [supported PHP branch](https://www.php.net/supported-versions.php)
 
 ## Assets
 
+Epic 5 replaced the historical setup below. Use the [current asset build](frontend-build.md#rebuilding-the-current-assets) with the v3 lock, Node 24, standalone Dart Sass and separate jQuery entry points. The following inventory describes Phase 0 only.
+
 The v1 npm lock agrees with the briefing's version table. Grunt 1.0.4 builds JS, Less and Sass. `signSuccess.php` loads jQuery 1.10.2. Frontend and pledge contact use the misleading `jquery-3.1.min.js` filename for locked 3.4.1. Preserve these separate entry points during characterization. [jQuery support](https://jquery.com/support/) excludes 1.x. Inventory Bootstrap 4.3.1, [deprecated Chosen](https://github.com/harvesthq/chosen), Select2 3.5.1 and dependent scripts before upgrades.
 
 The Dockerfile copies only `package.json` before npm install and invokes the napa install script again. Napa fetches highlightTextarea and elastic separately. markItUp is a Git dependency and legacy jQuery uses an archive. Pin and verify all inputs. Replace [retired Node Sass](https://sass-lang.com/blog/node-sass-is-end-of-life/) 4.12.0 with Dart Sass in Grunt's `sass-bootstrap` step after capturing CSS and screenshots.
