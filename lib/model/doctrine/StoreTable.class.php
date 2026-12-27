@@ -217,6 +217,31 @@ class StoreTable extends Doctrine_Table {
               ],
           ],
       ],
+      'deletion_deadlines' => [
+          'name' => 'Deletion task deadlines',
+          'fields' => [
+              'first_reminder_days' => [
+                  'widget' => ['sfWidgetFormInputText', ['label' => 'First reminder (days from task creation)']],
+                  'validator' => ['sfValidatorInteger', ['min' => 1, 'max' => 36500]],
+                  'default' => 7,
+              ],
+              'second_reminder_days' => [
+                  'widget' => ['sfWidgetFormInputText', ['label' => 'Second reminder (days from task creation)']],
+                  'validator' => ['sfValidatorInteger', ['min' => 1, 'max' => 36500]],
+                  'default' => 14,
+              ],
+              'escalation_days' => [
+                  'widget' => ['sfWidgetFormInputText', ['label' => 'Escalate to platform administrators (days from task creation)']],
+                  'validator' => ['sfValidatorInteger', ['min' => 1, 'max' => 36500]],
+                  'default' => 21,
+              ],
+              'redaction_days' => [
+                  'widget' => ['sfWidgetFormInputText', ['label' => 'Remove personal data (days from task creation)']],
+                  'validator' => ['sfValidatorInteger', ['min' => 1, 'max' => 36500]],
+                  'default' => 30,
+              ],
+          ],
+      ],
       'link_lifetimes' => [
           'name' => 'Supporter link lifetimes',
           'fields' => [

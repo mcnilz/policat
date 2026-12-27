@@ -66,6 +66,14 @@ class ticketComponents extends policatComponents {
     );
 
     $template = TicketTable::$KIND_TEMPLATE[$ticket->getKind()];
+    if ($ticket->getKind() == TicketTable::KIND_SIGNING_DELETED) {
+      $stage = json_decode($ticket->getDataJson() ?? '{}', true)['stage'] ?? 0;
+      if ($stage === 4) {
+        $template = 'Escalated deletion request. The address has been removed. External cleanup remains unresolved.';
+      } elseif ($stage === 3) {
+        $template = 'Escalated deletion request. ' . $template;
+      }
+    }
     $missing = array();
     foreach ($subst as $key => $value) {
       if ($value && strpos($template, $key) === false && $key !== '#TO#' && $key !== '#BUY-PACKAGE#') {

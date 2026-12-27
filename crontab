@@ -9,4 +9,4 @@
 
 40 * * * * php symfony policat:mailexport -v 1
 
-*/1 * * * * php symfony policat:send-emails
+*/1 * * * * php symfony policat:deletion-notices --limit=100; php symfony policat:send-emails

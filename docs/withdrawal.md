@@ -68,6 +68,12 @@ Configure these deadlines centrally in the administration backend. The defaults 
 
 Keep personal data out of all reminders. Closing the ticket deletes it and stops follow-up. Verify that repeated maintenance runs do not duplicate reminders and that removal of identifying data does not mark the request as fulfilled.
 
+## Deletion task maintenance
+
+Use **Deletion task deadlines** under administration to change the four day offsets in increasing order. The defaults above apply from each task's own UTC creation time. The minute job `php symfony policat:deletion-notices --limit=100` checks up to 100 due owner windows and 100 due tasks. The fixed 24-hour owner window is independent of task deadlines and survives closure of the first ticket. The owner row serializes creation of a new window. Each window contains only a deadline, widget reference and additional-notices flag.
+
+The job locks and rechecks each open ticket. A late pass advances directly to the applicable stage to avoid sending obsolete reminders. Active platform super administrators receive generic escalations. The dashboard retains an unresolved escalated task after the address is cleared. Closing removes the task. Repeated passes at the same deadline do not send duplicates. The isolated `deletion-notices` scenario exercises default and changed deadlines, independent owners and closure.
+
 ## Mail cancellation decision
 
 Deleting a signing cancels all unsent messages for that participation, including confirmations, reminders, thank-you messages and action emails to target recipients. This includes confirmed actions awaiting a [scheduled wave](waves.md) and messages already in the mail queue. Preserve the separate deletion ticket notification to the data owner.

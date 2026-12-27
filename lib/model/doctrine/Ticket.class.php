@@ -35,7 +35,7 @@ class Ticket extends BaseTicket {
 
   public function notifyAdmin($forceSubject = null, $replyTo = null) {
     if ($this->getKind() == TicketTable::KIND_SIGNING_DELETED) {
-      $this->notifyDeletionOwner();
+      DeletionNotices::created($this);
       return;
     }
     $tos = array();
@@ -84,17 +84,5 @@ class Ticket extends BaseTicket {
         \UtilMail::send('Ticket', 'User-' . $to[1], null, $to[0], $subject, $body, null, null, $subst_escape, $replyTo, array(), true);
       }
     }
-  }
-
-  private function notifyDeletionOwner() {
-    if (!$this->getToId() || !($recipient = $this->getTo()->getSwiftEmail())) {
-      return;
-    }
-
-    $dashboard = rtrim(sfConfig::get('app_web_url'), '/') . '/dashboard';
-    $body = "A deletion request needs your attention. Sign in to review the task.\n\n[Go to dashboard]($dashboard)";
-    $from = UtilMail::getDefaultFrom() ?: $this->getWidget()->getFrom();
-    UtilMail::send('Ticket', 'User-' . $this->getToId(), $from, $recipient,
-      'Ticket-Notification', $body, null, null, [], null, [], true);
   }
 }

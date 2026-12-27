@@ -39,6 +39,16 @@ class StoreForm extends BaseForm {
       $this->setValidator($key, new $class($options, $messages));
     }
 
+    if (isset($meta['fields']['first_reminder_days'])) {
+      $days = array_keys($meta['fields']);
+      for ($i = 1; $i < count($days); ++$i) {
+        $this->mergePostValidator(new sfValidatorSchemaCompare(
+          $days[$i - 1], sfValidatorSchemaCompare::LESS_THAN, $days[$i],
+          ['throw_global_error' => false], ['invalid' => 'Deadlines must increase in chronological order.']
+        ));
+      }
+    }
+
     $this->widgetSchema->setNameFormat('store[%s]');
     $this->getWidgetSchema()->setFormFormatterName('bootstrap');
   }
