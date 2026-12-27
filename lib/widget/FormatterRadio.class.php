@@ -18,7 +18,7 @@ class FormatterRadio extends sfWidgetFormSelectRadio {
   public function formatter($widget, $inputs) {
     $rows = array();
     foreach ($inputs as $input) {
-      $rows[] = $this->renderContentTag('div', $input['input'] . $this->getOption('label_separator') . $input['label'], array('class' => 'form-check ' . get_class($input['input'])));
+      $rows[] = $this->renderContentTag('div', $input['input'] . $this->getOption('label_separator') . $input['label'], array('class' => 'form-check'));
     }
 
     return !$rows ? '' : implode($this->getOption('separator'), $rows);

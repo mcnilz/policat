@@ -7,10 +7,10 @@
 **Status:** ready-for-agent
 
 - [x] Trace static options, dynamic searches and sortable multiple selections. Preserve existing request contracts and access restrictions.
-- [ ] Search for synthetic options, handle no matches, add and remove choices, reorder where supported and verify the saved result after reopening. Check keyboard operation and dynamic form initialization.
+- [x] Search for synthetic options, handle no matches, add and remove choices, reorder where supported and verify the saved result after reopening. Check keyboard operation and dynamic form initialization.
 - [x] Remove Select2 and its unused scripts, styles and images. Confirm ordinary selects still work and the updated forms fit at mobile widths.
 - [x] Compare direct and transitive counts with the previous build, including separately supplied inputs in the review. Prefer native features or small local code. Justify retained or new dependencies by adoption, maintenance, provenance, transitive cost, audit results and license. Preserve notices.
 
-## Comments
+## Resolution
 
-[Search, order and mobile verification](../../../docs/frontend-build.md#08--ordered-pledge-columns). The pledge-columns scenario passed. Verify the dynamically opened pledge item color selector separately.
+The pledge-columns scenario exercises no matches, keyboard and pointer, ordering, persistence at mobile width and a dynamically inserted pledge editor. The saved third color reopened as Color 3.
