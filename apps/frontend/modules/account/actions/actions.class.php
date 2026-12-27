@@ -268,6 +268,7 @@ class accountActions extends policatActions {
   }
 
   public function executeForgotten($request) {
+    $this->getResponse()->setHttpHeader('Cache-Control', 'private, no-store');
     /* @var $request sfWebRequest */
     if (!$request->isXmlHttpRequest())
       $this->redirect404();
@@ -280,62 +281,46 @@ class accountActions extends policatActions {
 
     if ($request->isMethod('post')) {
       $form->bind($request->getParameter($form->getName()));
-      if ($form->isValid()) {
-//        $this->user = $form->user;
-        $this->_deleteOldUserForgotPasswordRecords($form->user->id);
+      if ($form->isValid() && $form->user->getIsActive() && LocalFormProtection::registrationEnabled()) {
+        $con = Doctrine_Manager::connection();
+        $con->beginTransaction();
+        try {
+          $con->execute('SELECT id FROM sf_guard_user WHERE id = ? FOR UPDATE', [$form->user->id])->closeCursor();
+          $this->_deleteOldUserForgotPasswordRecords($form->user->id);
+          $code = bin2hex(random_bytes(32));
+          $forgotPassword = new sfGuardForgotPassword();
+          $forgotPassword->user_id = $form->user->id;
+          $forgotPassword->unique_key = hash('sha256', $code);
+          $forgotPassword->expires_at = gmdate('Y-m-d H:i:s', time() + 86400);
+          $forgotPassword->save();
 
-        $salt = '';
-        while (strlen($salt) < 16) {
-          $salt .= base_convert(mt_rand(), 10, 36);
+          $subject = 'password forgotten';
+          $body = "#VALIDATION-URL#";
+
+          $store = StoreTable::getInstance()->findByKeyAndLanguageWithFallback(StoreTable::PASSWORD_FORGOTTEN_MAIL, $form->user->getLanguageId());
+          if ($store) {
+            $subject = $store->getField('subject');
+            $body = $store->getField('body');
+          }
+
+          $subst_escape = array(
+              '#VALIDATION-URL#' => $this->generateUrl('password_reset', array('id' => $form->user->getId(), 'code' => $code), true),
+              '#USER-NAME#' => $form->user->getFullName()
+          );
+
+          UtilMail::send('Password', 'User-' . $form->user->getId(), null, $form->user->getEmailAddress(), $subject, $body, null, null, $subst_escape, null, array(), true);
+          $con->commit();
+        } catch (Throwable $e) {
+          $con->rollback();
+          throw $e;
         }
-        $salt = substr($salt, 0, 16);
-        $code = base_convert(sha1('policat' . mt_rand() . microtime() . mt_rand() . mt_rand()), 16, 36);
-
-        $forgotPassword = new sfGuardForgotPassword();
-        $forgotPassword->user_id = $form->user->id;
-        $forgotPassword->unique_key = crypt($code, '$6$' . $salt);
-        $forgotPassword->expires_at = new Doctrine_Expression('NOW()');
-        $forgotPassword->save();
-
-//        $message = Swift_Message::newInstance()
-//          ->setFrom(sfConfig::get('app_sf_guard_plugin_default_from_email', 'from@noreply.com'))
-//          ->setTo($this->form->user->email_address)
-//          ->setSubject('Forgot Password Request for ' . $this->form->user->username)
-//          ->setBody($this->getPartial('sfGuardForgotPassword/send_request', array('user' => $this->form->user, 'forgot_password' => $forgotPassword)))
-//          ->setContentType('text/html')
-//        ;
-//
-//        $this->getMailer()->send($message);
-
-        $subject = 'password forgotten';
-        $body = "#VALIDATION-URL#";
-
-        $store = StoreTable::getInstance()->findByKeyAndLanguageWithFallback(StoreTable::PASSWORD_FORGOTTEN_MAIL, $form->user->getLanguageId());
-        if ($store) {
-          $subject = $store->getField('subject');
-          $body = $store->getField('body');
-        }
-
-        $subst_escape = array(
-            '#VALIDATION-URL#' => $this->generateUrl('password_reset', array('id' => $form->user->getId(), 'code' => $code), true),
-            '#USER-NAME#' => $form->user->getFullName()
-        );
-
-        UtilMail::send('Password', 'User-' . $form->user->getId(), null, $form->user->getEmailAddress(), $subject, $body, null, null, $subst_escape, null, array(), true);
-
-        return
-            $this->ajax()
-            ->remove('#forgotten_modal .alert')
-            ->attr('#forgotten_modal input, #forgotten_modal button', 'disabled', 'disabled')
-            ->alert('Request accepted. Check your mail now.', '', '#forgotten_modal .modal-body', 'append')
-            ->render();
-      } else {
-        return
-            $this->ajax()
-            ->remove('#forgotten_modal .alert')
-            ->alert('Wrong e-mail address.', 'Error', '#forgotten_modal .modal-body', 'append')
-            ->render();
       }
+
+      return $this->ajax()
+        ->remove('#forgotten_modal .alert')
+        ->attr('#forgotten_modal input, #forgotten_modal button', 'disabled', 'disabled')
+        ->alert('Request accepted. Check your mail now.', '', '#forgotten_modal .modal-body', 'append')
+        ->render();
     } else {
 
       $form->getWidgetSchema()->setFormFormatterName('bootstrap');
@@ -351,6 +336,8 @@ class accountActions extends policatActions {
   }
 
   public function executeReset(sfWebRequest $request) {
+    $this->getResponse()->setHttpHeader('Cache-Control', 'private, no-store');
+    $this->getResponse()->setHttpHeader('Referrer-Policy', 'no-referrer');
     if (!LocalFormProtection::registrationEnabled())
       return $this->notFound();
 
@@ -366,13 +353,28 @@ class accountActions extends policatActions {
     if ($user) {
       $this->user = $user;
       $form = new sfGuardChangeUserPasswordForm($user);
+      $form->setValidator('password', new ValidatorPassword(['required' => true, 'min_length' => 10, 'max_length' => 100]));
       $this->form = $form;
 
       if ($request->isMethod('post')) {
         $form->bind($request->getParameter($form->getName()));
         if ($form->isValid()) {
-          $this->_deleteOldUserForgotPasswordRecords($user->getId());
-          $form->save();
+          $con = Doctrine_Manager::connection();
+          $con->beginTransaction();
+          try {
+            $con->execute('SELECT id FROM sf_guard_user WHERE id = ? FOR UPDATE', [$user->getId()])->closeCursor();
+            $used = $con->exec('DELETE FROM sf_guard_forgot_password WHERE user_id = ? AND unique_key = ? AND expires_at > UTC_TIMESTAMP()',
+              [$user->getId(), hash('sha256', $code)]);
+            if (!$used) {
+              $con->rollback();
+              return $this->notFound();
+            }
+            $form->save();
+            $con->commit();
+          } catch (Throwable $e) {
+            $con->rollback();
+            throw $e;
+          }
           $login_url = $this->generateUrl('ajax_signin');
           return $this->ajax()
               ->form($form)

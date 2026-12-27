@@ -24,6 +24,10 @@ class policatSessionStorage extends sfSessionStorage {
       $delay_auto_start = true;
     }
 
+    ini_set('session.use_strict_mode', '1');
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+      $options['session_cookie_secure'] = true;
+    }
     parent::initialize($options);
 
     if ($delay_auto_start) {

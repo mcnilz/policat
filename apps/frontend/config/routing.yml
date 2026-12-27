@@ -22,7 +22,7 @@ homepage_b4: {            url: '/b4',                               param: { mod
 ajax_signin: {            url: '/login',                            param: { module: account,    action: ajaxSignin },                 requirements: { sf_method: [get, head, post] } }
 invitation: {             url: '/invitation',                       param: { module: account,    action: invitation },                 requirements: { sf_method: [get, head, post] } }
 password_forgotten: {     url: '/forgotten',                        param: { module: account,    action: forgotten },                  requirements: { sf_method: [get, head, post] } }
-password_reset: {         url: '/forgotten/:id/:code',              param: { module: account,    action: reset },                      requirements: { sf_method: [get, head], id: '\d+', code: '[a-zA-Z0-9]+' } }
+password_reset: {         url: '/forgotten/:id/:code',              param: { module: account,    action: reset },                      requirements: { sf_method: [get, head, post], id: '\d+', code: '[a-zA-Z0-9]+' } }
 tips: {                   url: '/tips',                             param: { module: d_home,     action: tips },                       requirements: { sf_method: [get, head] }  }
 faq: {                    url: '/faq',                              param: { module: d_home,     action: faq },                        requirements: { sf_method: [get, head] }  }
 help: {                   url: '/help',                             param: { module: d_home,     action: help },                       requirements: { sf_method: [get, head] }  }

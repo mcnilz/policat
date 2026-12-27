@@ -15,8 +15,9 @@ class myUser extends sfGuardSecurityUser {
   const CREDENTIAL_USER = 'user';
   const SESSION_WIDGETVAL_IDCODE = 'widgetval_idcode';
   const SESSION_WIDGETVAL_ON = 'widgetval_on';
-  const SESSION_LAST_PERMISSION_CHECK = 'last_perm_check';
-  const SESSION_LAST_ATHENTICATED_CHECK = 'last_auth_check';
+  private const SESSION_ACCESS = 'session_access';
+  private $accessChecked = false;
+
   public function getUserId() {
     return $this->getGuardUser()->getId();
   }
@@ -41,45 +42,38 @@ class myUser extends sfGuardSecurityUser {
 
     parent::signIn($user, $remember, $con);
 
-    if ($user instanceof sfGuardUser) {
-      $this->setAttribute(self::SESSION_LAST_ATHENTICATED_CHECK, $user->getUpdatedAt());
-      $this->setAttribute(self::SESSION_LAST_PERMISSION_CHECK, $user->getUpdatedAt());
-    }
+    $this->setAttribute(self::SESSION_ACCESS, self::accessState($user));
+    $this->accessChecked = true;
+  }
+
+  private static function accessState(sfGuardUser $user) {
+    $roles = $user->getAllPermissionNames();
+    sort($roles);
+    return hash('sha256', json_encode([$user->getId(), $user->getPassword(), $user->getEmailAddress(),
+      $user->getIsSuperAdmin(), $roles], JSON_THROW_ON_ERROR));
   }
 
   public function isAuthenticated() {
-    if ($this->getGuardUser()) {
-      if ($this->hasAttribute(self::SESSION_LAST_ATHENTICATED_CHECK)) {
-        if ($this->getAttribute(self::SESSION_LAST_ATHENTICATED_CHECK) != $this->getGuardUser()->getUpdatedAt()) {
-          if (!$this->getGuardUser()->getIsActive()) {
-            $this->signOut();
-            return false;
-          }
-          $this->setAttribute(self::SESSION_LAST_ATHENTICATED_CHECK, $this->getGuardUser()->getUpdatedAt());
-        }
-      } else {
-        $this->setAttribute(self::SESSION_LAST_ATHENTICATED_CHECK, $this->getGuardUser()->getUpdatedAt());
+    if (!parent::isAuthenticated()) {
+      return false;
+    }
+    if (!$this->accessChecked) {
+      $this->accessChecked = true;
+      $user = $this->getGuardUser();
+      if (!$user || !$user->getIsActive()
+          || !hash_equals(self::accessState($user), (string)$this->getAttribute(self::SESSION_ACCESS))) {
+        $this->signOut();
+        return false;
       }
     }
-
-    return parent::isAuthenticated();
+    return true;
   }
 
-  public function hasCredential($credential, $useAnd = true) {
-    if ($this->isAuthenticated() && $this->getGuardUser()) {
-      if ($this->hasAttribute(self::SESSION_LAST_PERMISSION_CHECK)) {
-        if ($this->getAttribute(self::SESSION_LAST_PERMISSION_CHECK) != $this->getGuardUser()->getUpdatedAt()) {
-          $this->setAuthenticated(true);
-          $this->clearCredentials();
-          $this->addCredentials($this->getGuardUser()->getAllPermissionNames());
-          $this->setAttribute(self::SESSION_LAST_PERMISSION_CHECK, $this->getGuardUser()->getUpdatedAt());
-        }
-      } else {
-        $this->setAttribute(self::SESSION_LAST_PERMISSION_CHECK, $this->getGuardUser()->getUpdatedAt());
-      }
-    }
-
-    return parent::hasCredential($credential, $useAnd);
+  public function signOut() {
+    parent::signOut();
+    $this->user = null;
+    $this->getAttributeHolder()->remove(self::SESSION_ACCESS);
+    $this->accessChecked = false;
   }
 
   public function getReferer($default) {

@@ -47,7 +47,7 @@ all:
     class: sfTaggingCache
     param:
       storage:
-        class: sfFileTaggingCache
+        class: PolicatFileTaggingCache
         param:
           automatic_cleaning_factor: 0
           cache_dir: %SF_CACHE_DIR%/sf_tag_cache

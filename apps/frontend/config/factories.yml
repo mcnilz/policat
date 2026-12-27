@@ -5,6 +5,7 @@ all:
     param:
       session_name: policat
       session_cookie_httponly: true
+      session_cookie_samesite: Lax
 #      cache:
 #        class: sfXCacheCache
 #        param:

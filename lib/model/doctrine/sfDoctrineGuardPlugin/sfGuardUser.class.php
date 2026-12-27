@@ -139,27 +139,27 @@ class sfGuardUser extends PluginsfGuardUser {
   }
 
   public function setPassword($password) {
-    if (!$password && 0 == strlen($password)) {
+    if (!is_string($password) || $password === '') {
       return;
     }
-
-    $salt = '';
-    while (strlen($salt) < 16) {
-      $salt .= base_convert(mt_rand(), 10, 36);
-    }
-    $salt = '$6$' . substr($salt, 0, 16);
-
-    $this->setAlgorithm('crypt');
-    $this->_set('password', crypt($password, $salt));
+    $this->setAlgorithm('argon2id');
+    $this->_set('password', password_hash($password, PASSWORD_ARGON2ID));
   }
 
   public function checkPassword($password) {
-    $algorithm = $this->getAlgorithm();
-    if ($algorithm === 'crypt') {
-      return hash_equals(crypt($password, $this->getPassword()), $this->getPassword());
+    $stored = $this->getPassword();
+    if (!is_string($password) || !is_string($stored) || $password === '' || str_contains($password, chr(0))) {
+      return false;
     }
-
-    return parent::checkPassword($password);
+    $supported = ($this->getAlgorithm() === 'argon2id' && str_starts_with($stored, '$argon2id$'))
+      || ($this->getAlgorithm() === 'crypt' && str_starts_with($stored, '$6$'));
+    if (!$supported || !password_verify($password, $stored)) {
+      return false;
+    }
+    if (password_needs_rehash($stored, PASSWORD_ARGON2ID)) {
+      // Guard saves the user together with the last login time.
+      $this->setPassword($password);
+    }
+    return true;
   }
-
 }

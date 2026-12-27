@@ -34,37 +34,15 @@ class sfGuardUserTable extends PluginsfGuardUserTable {
   }
 
   public function getByPasswordForgottenCode($id, $code) {
-    if (!is_string($code) || strlen($code) < 8) {
+    if (!is_string($code) || !preg_match('/^[a-f0-9]{64}$/D', $code)) {
       return null;
     }
-    $query = self::getInstance()->createQuery('u');
-    $user = $query
-      ->andWhere('u.id = ?', $id)
-      ->fetchOne();
-
-    if ($user) {
-      /* @var $user sfGuardUser */
-
-      $forgot_passwort = $user->getForgotPassword();
-      if (!$forgot_passwort) {
-        return null;
-      }
-      $key = $forgot_passwort->getUniqueKey();
-      $expire = $forgot_passwort->getExpiresAt();
-      if ($expire > (time() - 24 * 3600)) {
-        return null;
-      }
-
-      if (!$key) {
-        return null;
-      }
-
-      if (crypt($code, $key) === $key) {
-        return $user;
-      }
-    }
-
-    return null;
+    $valid = $this->getConnection()->fetchOne(
+      'SELECT 1 FROM sf_guard_forgot_password WHERE user_id = ? AND unique_key = ? AND expires_at > UTC_TIMESTAMP()',
+      [$id, hash('sha256', $code)]
+    );
+    $user = $valid ? $this->find($id) : null;
+    return $user && $user->getIsActive() ? $user : null;
   }
 
   /**
