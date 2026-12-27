@@ -1,9 +1,5 @@
 #!/bin/bash
 
-cd "$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-
-if [ ! -e "node_modules" ]; then
-  ./npm install
-fi
-
-./npm run grunt $@
+set -eu
+cd "$(dirname "$0")"
+exec docker build -f docker/local/assets.Dockerfile --output type=local,dest=web .

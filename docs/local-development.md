@@ -91,7 +91,7 @@ function Get-AssetManifest {
 Compare-Object (Get-AssetManifest) (Get-AssetManifest) # expect no differences
 ```
 
-Node 12.22.12 on Linux amd64 is build-only. npm ci consumes the v1 lock with lifecycle scripts disabled. Inside the image only, remove the Git and jQuery archive entries and fetch them with both napa inputs from codeload using SHA-256 checks in inputs.txt. Use the locked markItUp commit and original release tags. Pin the Node Sass 4.12.0 Linux ABI 72 binary by digest. Grunt runs offline. Keep notices and separate jQuery entry points. Two independent builds produced 92 matching SHA-256 hashes including maps. Checked frontend and pledge_contact view configuration and widget signSuccess and widgetOuterSuccess templates against generated files. Browser checks remain separate.
+Use the digest-pinned Node 24 Linux amd64 build image. npm ci verifies the v3 lock with lifecycle scripts disabled. The builder checks four browser archives and standalone Dart Sass by SHA-256 before extraction. It runs docker/local/assets.mjs offline. The build-assets shell entry point invokes the same Dockerfile. See [frontend build evidence](frontend-build.md) for updates, audits and comparisons.
 
 ## Supported PHP runtime
 
