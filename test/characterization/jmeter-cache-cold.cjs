@@ -1,27 +1,24 @@
 const assert = require('node:assert/strict')
 const { submit, confirm } = require('./jmeter/workflow.cjs')
-const { diagnose, effectsFor, checkCounters } = require('./jmeter/diagnose.cjs')
+const { diagnose, effectsFor, checkCounters, createWidget } = require('./jmeter/diagnose.cjs')
 const { confirmations, confirmationLink, reviewLink } = require('./signing-helpers.cjs')
 
 module.exports = async context => {
-  const { browser, session, create, job, report } = context
+  const { browser, session, job, report } = context
   for (const storage of ['previous','current']) {
-    const admin = await session(browser)
-    const { petition, embed } = await create(admin, storage)
-    await admin.context().close()
-    const widget = embed.match(/\/api\/js\/widget\/(\d+)/)[1]
+    const { petition, widget } = await createWidget(context, storage)
     const rows = Array.from({ length: 8 }, (_, i) => ({ widget, email: storage + i + '@example.test' }))
     const cases = [{ petition, widget }]
     for (const phase of ['submit','confirm']) {
       report('Cache contention ' + storage + ' ' + phase)
-      const start = () => job('load-data', { reset: true, probe: storage })
+      const resetCacheAndEnableProbe = () => job('load-data', { reset: true, probe: storage })
       let failure
       try {
         if (phase === 'submit') {
-          await start()
+          await resetCacheAndEnableProbe()
           await submit(rows, 4, report)
         } else {
-          await confirm(rows, 4, report, start)
+          await confirm(rows, 4, report, resetCacheAndEnableProbe)
         }
       } catch (error) {
         failure = error
@@ -30,7 +27,7 @@ module.exports = async context => {
         const failed = await diagnose(context, cases, rows, failure.samples)
         assert.equal(storage, 'previous')
         assert(failure.samples?.length && failed.length === failure.samples.length)
-        assert(failed.every(e => e.status === 500 && e.vanished && e.exception?.startsWith('sfCacheException ')))
+        assert(failed.every(e => e.status === 500 && e.vanished && e.exception === 'cache'))
       } else {
         const { events } = await job('load-data')
         const vanished = events.filter(e => e.vanished)
@@ -38,12 +35,12 @@ module.exports = async context => {
         assert(vanished.length, 'No overlapping reads observed')
         assert.equal(storage, 'current')
       }
-      const effects = await effectsFor(job, rows)
-      report('Rows/pending/counted/verified/queued ' + effects.join(' / '))
       if (phase === 'submit') {
-        const missing = rows.filter((_, i) => !effects[i][0])
+        const effects = await effectsFor(job, rows)
+        const missing = rows.filter((_, i) => !effects[i].signings)
         if (missing.length) await submit(missing, 1, report)
-        assert.deepEqual(await effectsFor(job, rows), Array(8).fill([1,1,0,0,1]))
+        assert.deepEqual(await effectsFor(job, rows),
+          Array(8).fill({ signings: 1, pending: 1, counted: 0, verified: 0, queued: 1 }))
         console.log('PROCESS_QUEUE')
       } else if (failure) {
         const visitor = await session(browser)
@@ -56,7 +53,8 @@ module.exports = async context => {
         report('Revisited all confirmation links after interrupted batch')
       }
     }
-    assert.deepEqual(await effectsFor(job, rows), Array(8).fill([1,0,1,1,0]))
+    assert.deepEqual(await effectsFor(job, rows),
+      Array(8).fill({ signings: 1, pending: 0, counted: 1, verified: 1, queued: 0 }))
     for (const { email } of rows) assert.equal((await confirmations(email)).length, 1)
     await checkCounters(cases, [8], report)
   }

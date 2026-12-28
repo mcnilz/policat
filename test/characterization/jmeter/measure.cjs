@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict')
 const { submit, confirm } = require('./workflow.cjs')
-const { diagnose, checkCounters, effectsFor } = require('./diagnose.cjs')
+const { diagnose, checkCounters, effectsFor, createWidget } = require('./diagnose.cjs')
+const { confirmations } = require('../signing-helpers.cjs')
 
 async function prime(widget) {
   const local = async path => {
@@ -14,14 +15,11 @@ async function prime(widget) {
 }
 
 module.exports = async (context, warm, mixed = false) => {
-  const { browser, session, create, job, report } = context
+  const { job, report } = context
   const cases = []
   for (const profile of ['minimal', 'typical', 'extended', 'email', 'list', 'pledge']) {
     report('Setting up ' + profile)
-    const page = await session(browser)
-    const { petition, embed } = await create(page, profile)
-    await page.context().close()
-    const widget = embed.match(/\/api\/js\/widget\/(\d+)/)[1]
+    const { petition, widget } = await createWidget(context, profile)
     const fields = await job('load-form', { profile, petition })
     cases.push({ petition, widget, fields })
   }
@@ -75,20 +73,27 @@ module.exports = async (context, warm, mixed = false) => {
     const samples = await run('submit', () => submit(inputs, 2, report))
     await observe(3,0)
     const queued = await effectsFor(job, inputs)
-    report('Linked queue entries before delivery including control ' + queued.map(row => row[4]))
-    for (const effect of queued.slice(0,-1)) assert.deepEqual(effect, [1,1,0,0,1])
-    assert.deepEqual(queued.at(-1), [1,0,1,1,0])
+    report('Linked queue entries before delivery including control ' + queued.map(row => row.queued))
+    for (const effect of queued.slice(0,-1)) {
+      assert.deepEqual(effect, { signings: 1, pending: 1, counted: 0, verified: 0, queued: 1 })
+    }
+    assert.deepEqual(queued.at(-1), { signings: 1, pending: 0, counted: 1, verified: 1, queued: 0 })
     return samples
   })
   console.log('PROCESS_QUEUE')
   const confirmed = await trace('confirmation', inputs, () => run('confirm', () => confirm(rows, 2, report)))
   const after = snapshot()
-  await trace('final counts', inputs, () => observe(0,3))
+  await trace('final counts', inputs, async () => {
+    await observe(0,3)
+    assert.equal((await confirmations(duplicate.email)).length, 1)
+  })
   const { events: measured } = await job('load-data')
   results(sent, confirmed, measured, before, after, report)
   const effects = await effectsFor(job, inputs)
-  report('Linked queue entries after confirmation ' + effects.map(row => row[4]))
-  for (const effect of effects) assert.deepEqual(effect.slice(0,4), [1,0,1,1])
+  report('Linked queue entries after confirmation ' + effects.map(row => row.queued))
+  for (const { queued, ...state } of effects) {
+    assert.deepEqual(state, { signings: 1, pending: 0, counted: 1, verified: 1 })
+  }
   await checkCounters(cases, [3,4,3,3,3,3], report)
   if (mixed) {
     const searches = measured.filter(e => e.label === 'search')

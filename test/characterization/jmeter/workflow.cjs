@@ -20,42 +20,51 @@ async function batch(phase, input, threads, report) {
       '-Jsample_variables=index', ...omit.map(key => '-Jjmeter.save.saveservice.' + key + '=false')], { cwd, timeout: 120000 }).catch(() => { processFailed = true })
     const csv = await fs.readFile(cwd + '/samples.csv', 'utf8').catch(() => '')
     if (processFailed) report('JMeter process failed during ' + phase)
-    if (!csv.trim()) report('No readable samples for ' + phase + ', planned inputs ' + input.length + ', attempts unknown')
     const [header, ...lines] = csv.trim().split(/\r?\n/)
-    assert.match(header, /^timeStamp,elapsed,label,responseCode,success,(?:"index"|index)$/)
-    const failures = lines.filter(line => !/^\d+,\d+,(script|page|submit|confirm),200,true,/.test(line))
-    if (failures.length) report('JMeter ' + phase + ' batch HTTP samples, errors: ' + lines.length + ', ' + failures.length)
-    for (const label of phase === 'submit' ? ['script', 'page', 'submit'] : ['confirm']) {
-      const attempts = lines.filter(line => line.split(',')[2] === label)
-      const errors = failures.filter(line => line.split(',')[2] === label)
-      report(label + ' planned, attempted, failed, skipped ' +
-        [input.length, attempts.length, errors.length, input.length - attempts.length])
-      for (const line of errors) {
-        const status = line.split(',')[3]
-        report('Failed JMeter operation: ' + label + (/^\d{3}$/.test(status) ? ' HTTP ' + status : ' without HTTP status'))
+    if (!/^timeStamp,elapsed,label,responseCode,success,(?:"index"|index)$/.test(header)) {
+      report('No readable samples for ' + phase + ', planned inputs ' + input.length + ', attempts unknown')
+      lines.length = 0
+      processFailed = true
+    }
+    const labels = phase === 'submit' ? ['script', 'page', 'submit'] : ['confirm']
+    const samples = []
+    for (const line of lines) {
+      const [start, elapsed, label, status, success, index] = line.split(',')
+      if (!labels.includes(label) || !/^(?:"\d+"|\d+)$/.test(index) ||
+          !/^\d+$/.test(start) || !/^\d+$/.test(elapsed) || !['true','false'].includes(success)) {
+        report('Unreadable JMeter sample during ' + phase)
+        processFailed = true
+        continue
+      }
+      samples.push({ index: Number(index.replaceAll('"','')), start: Number(start), elapsed: Number(elapsed), label,
+        status: /^\d{3}$/.test(status) ? Number(status) : null, passed: status === '200' && success === 'true' })
+    }
+    const failures = samples.filter(s => !s.passed)
+    const missing = []
+    for (const label of labels) {
+      const attempts = samples.filter(s => s.label === label)
+      const errors = attempts.filter(s => !s.passed)
+      const recorded = new Set(attempts.map(s => s.index))
+      const absent = input.map((_,i) => i).filter(i => !recorded.has(i))
+      const incomplete = processFailed || (!failures.length && absent.length)
+      if (incomplete) {
+        for (const index of absent) missing.push({ label, index, missing: true })
+      }
+      report(label + ' planned, attempted, failed, ' + (incomplete ? 'unknown ' : 'skipped ') +
+        [input.length, attempts.length, errors.length, absent.length])
+      for (const sample of errors) {
+        report('Failed JMeter operation: ' + label + (sample.status ? ' HTTP ' + sample.status : ' without HTTP status'))
       }
     }
-    if (failures.length || processFailed) {
+    if (failures.length || processFailed || missing.length) {
       const error = new Error('Unsuccessful JMeter batch')
-      error.samples = failures.map(line => {
-        const parts = line.split(',')
-        return { label: parts[2], index: Number(parts.at(-1).replaceAll('"','')) }
-      })
+      error.samples = failures.concat(missing)
       throw error
     }
-    const samples = lines.map(line => {
-      const [start, elapsed, label, status, success, index] = line.split(',')
-      assert(['script', 'page', 'submit', 'confirm'].includes(label))
-      assert.equal(success, 'true')
-      assert.equal(status, '200')
-      assert.match(index, /^(?:"\d+"|\d+)$/)
-      return { index: Number(index.replaceAll('"','')), start: Number(start), elapsed: Number(elapsed), label }
-    })
-    for (const label of phase === 'submit' ? ['script', 'page', 'submit'] : ['confirm']) {
+    for (const label of labels) {
       const count = samples.filter(sample => sample.label === label).length
       report('Successful JMeter ' + label + ' requests: ' + count)
       assert.equal(count, input.length)
-      assert.deepEqual(samples.filter(s => s.label === label).map(s => s.index).sort((a,b) => a-b), input.map((_,i) => i))
     }
     return samples
   } finally { await fs.rm(cwd, { recursive: true, force: true }) }

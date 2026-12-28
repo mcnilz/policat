@@ -9,7 +9,7 @@ The instrumented profiles use fresh schema 4, synthetic participants, internal n
 ## What a failure tells us
 
 - JMeter stops the affected thread on error. Keep every observed script, page, submission and confirmation failure. An HTTP 200 can still fail a response assertion. A transport failure has no reliable HTTP status. A failed process or unreadable sample file can leave attempts unknown.
-- The disposable harness correlates the operation and a batch-local row position with the PHP shutdown event. It reports HTTP status, fatal error flag, exception type, numeric code and source location when available, plus Doctrine reads, writes and transaction boundaries. Direct PDO operations are outside the profiler. Missing PHP events do not prove that the request never arrived.
+- The disposable harness correlates the operation and a batch-local row position with the PHP shutdown event. It reports JMeter and PHP status together, a fatal error flag, a fixed exception category and Doctrine reads, writes and transaction boundaries. The disposable container retains exception class, numeric code and source location for local diagnosis. Direct PDO operations are outside the profiler. Missing PHP events do not prove that the request never arrived.
 - Compare each affected input with the other inputs in fixture order. The last input in a measured burst is the already verified control. Counts cover matching signings, pending, counted, verified, linked queue entries and confirmation messages in Mailpit. These are point-in-time observations before cleanup. A delayed worker or request can still change state. Compare the public count from the widget script separately.
 - Keep exchange data and raw profiles private. Never publish request paths, SQL values, exception messages, identities or links.
 
@@ -29,6 +29,8 @@ With the earlier storage, opening the vanished lock raised `sfCacheException` at
 The current storage completed all eight submissions and confirmations in both experiments. During the cold confirmation run, lock loss occurred on script, page, submission and two confirmations. This matches the location of the [Epic 6 cache failure](security.md) and demonstrates how an HTTP 500 can occur before or after commit. The deliberate scheduling changes do not estimate how often this happens or identify every historical failure.
 
 Repeating the cold experiment with replay checks gave the same failure and skip counts on the previous storage, including two rollbacks and one committed failure. Reopening all eight links completed the remaining signings. Both arms ended with eight verified signings, eight delivered confirmation messages, no linked queue entries and a public count of eight. The current storage handled lock loss during script, page, submission and one confirmation. These diagnostic runs shared the Docker host with functional tests and are excluded from the matched runs below.
+
+A further run on `702afc0` with the reviewed reporter reproduced the same failure and skip counts. This time all three failed confirmations committed before the error. Both arms again finished with eight verified signings after replay on the previous storage. The database interruption below also passed with two correlated database failures. These results show why the HTTP status alone cannot determine whether a supporter needs to retry.
 
 ## Controlled interruption
 
