@@ -1,0 +1,5 @@
+services:
+  php:
+    environment:
+      POLICAT_OTLP_LOCAL_PROBE: "1"
+      OTEL_RESOURCE_ATTRIBUTES: "private=resource-canary"

@@ -120,6 +120,20 @@ try {
   assert.equal(signals.length, 8);
   assert.equal(waits.length, 2);
   assert.ok(waits.every(ms => ms < 225));
+  const slow = spawn('php', [...args, '-S', '127.0.0.1:19481', probe], { env });
+  let errors = '';
+  slow.stderr.on('data', chunk => errors += chunk);
+  try {
+    await once(slow.stderr, 'data');
+    const response = await fetch('http://127.0.0.1:19481/', {signal: AbortSignal.timeout(2000)});
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), 'ok');
+  } finally {
+    slow.kill();
+    await once(slow, 'close');
+  }
+  assert.match(errors, /Local telemetry drops: 3/);
+  assert.doesNotMatch(errors, /canary/);
 } finally {
   receiver.close();
   receiver.closeAllConnections();

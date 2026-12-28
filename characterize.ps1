@@ -3,6 +3,7 @@ param(
     [ValidatePattern('^[a-z][a-z0-9-]*$')][string]$Scenario = 'signing',
     [ValidateSet('local', 'chromium', 'firefox', 'webkit')][string]$Engine = 'local',
     [switch]$ForceFailure,
+    [ValidateSet('off','probe','unavailable')][string]$Telemetry = 'off',
     [ValidateSet('none','spx','reli','reli-ptrace')][string]$Profiler = 'none'
 )
 $ErrorActionPreference = 'Stop'
@@ -13,6 +14,9 @@ $project = "policat-ct-$([guid]::NewGuid().ToString('N'))"
 $run = Join-Path $PSScriptRoot ".local/$project"
 $checks = "$PSScriptRoot/test/characterization"
 $compose = 'compose','-p',$project,'-f',"$PSScriptRoot/docker-compose.yml",'-f',"$checks/compose.yaml"
+if ($Telemetry -ne 'off') {
+    $compose += '-f',"$checks/telemetry.yaml"
+}
 if ($Scenario -ceq 'concurrency') {
     $compose += '-f',"$checks/concurrency.yaml"
 }
@@ -104,6 +108,9 @@ try {
     $stage = 'startup'
     $started = $true
     Invoke-DockerCheck @compose up -d --wait --build > $null
+    if ($Telemetry -eq 'probe') {
+        Invoke-DockerCheck @compose exec -d php php -S 127.0.0.1:4318 /checks/telemetry.php
+    }
     $stage = 'initialization'
     if ($Scenario -eq 'bounces') {
         Invoke-DockerCheck @compose exec -T php php /checks/bounce-setup.php
@@ -154,6 +161,10 @@ try {
             }
         }
     if ($LASTEXITCODE -or !$passed) { throw 'Scenario failed.' }
+    if ($Telemetry -eq 'probe') {
+        $stage = 'local OTLP verification'
+        Invoke-DockerCheck @compose exec -T php php /checks/telemetry.php
+    }
     if ($Profiler -eq 'spx') {
         Invoke-DockerCheck @compose exec -T php php /checks/jmeter/spx.php
     }
