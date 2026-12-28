@@ -20,6 +20,8 @@ Both recorded 19 accepted and 19 confirmed including the control, plus one dupli
 
 ### Failed attempts
 
+The original log counter could also report zero if Docker failed to read the logs. Interpret zero as no losses reported, not proof of complete delivery. The harness now fails on a log read error. The independent database and Grafana comparisons are unaffected.
+
 - Three initial cold runs passed business checks but failed storage reconciliation. The first did not report separate counts. Subsequent totals were 18/18/1 and 19/18/1. The isolated `node test/telemetry/order.mjs policat-otel-check` test observed only two of three deliberately reordered deltas. Using receipt time for both delta timestamps corrected that test. Mixed runs still reported 18/19/1 cold and 16/19/1 warm. Switching to one cumulative scrape per second yielded the reconciled results above. This does not isolate a single mechanism for every lost point.
 - The first warm run with scraping failed at the first export with HTTP 500 and SQLite SQLSTATE 23000. All 19 submit responses succeeded. Eighteen new rows were pending with queued mail, the existing control remained counted and the confirmation batch was skipped. The [investigation](../.scratch/operational-readiness/issues/02-export-cache.md) remains open even though the repeat passed.
 - A second independent Windows lifecycle check also lost one signal under concurrent test load and passed on repeat. No deadlines were relaxed. The 150 ms deadline can discard signals during startup or contention.

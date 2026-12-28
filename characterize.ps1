@@ -42,8 +42,11 @@ function Invoke-DockerCheck {
 function Get-CollectorUsage {
     $values = Invoke-DockerCheck @compose exec -T lgtm sh -ec 'cat /sys/fs/cgroup/cpu.stat /sys/fs/cgroup/memory.peak; du -sk /data'
     if ($values[0] -notmatch '^usage_usec (\d+)$') { throw 'No collector CPU sample.' }
-    $cpu = [long]$Matches[1]
-    return @($cpu, [long]$values[-2], [long]($values[-1] -split '\s+')[0])
+    [pscustomobject]@{
+        CpuUsec = [long]$Matches[1]
+        PeakBytes = [long]$values[-2]
+        DataKiB = [long]($values[-1] -split '\s+')[0]
+    }
 }
 
 $stage = 'setup'
@@ -177,9 +180,10 @@ try {
     if ($Telemetry -eq 'stack') {
         $stage = 'collector verification'
         $usage = Get-CollectorUsage
-        $cost = [math]::Round(($usage[0]-$initialUsage[0])/1000), ($usage[1]/1024), ($usage[2]-$initialUsage[2])
+        $cost = [math]::Round(($usage.CpuUsec-$initialUsage.CpuUsec)/1000),
+            ($usage.PeakBytes/1024), ($usage.DataKiB-$initialUsage.DataKiB)
         "LGTM CPU ms, peak KiB, data delta KiB $($cost -join ',')"
-        $drops = docker @compose logs --no-color php 2>$null |
+        $drops = Invoke-DockerCheck @compose logs --no-color php |
             Select-String 'Local telemetry drops: (\d+)' |
             ForEach-Object { [int]$_.Matches[0].Groups[1].Value } | Measure-Object -Sum
         "Signals reported lost in PHP container logs $([int]$drops.Sum)"
