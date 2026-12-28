@@ -6,7 +6,7 @@ which equals the slowest submission in these bursts. Each pair is ordered by
 run number. See the [complete measurements](#results-on-28-december-2026).
 
 ```mermaid
-xychart-beta
+xychart
     title "Submission latency with and without competing work"
     x-axis ["Cold 1", "Cold 2", "Warm 1", "Warm 2", "Mixed cold 1", "Mixed cold 2", "Mixed warm 1", "Mixed warm 2"]
     y-axis "Milliseconds" 0 --> 210

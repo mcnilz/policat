@@ -13,4 +13,4 @@
 
 ## Resolution
 
-The [Reli rehearsal](../../../docs/performance-checks.md#reli) records denied attachment, a logging setup failure and successful single-worker sampling in a networkless sidecar. Ordinary smoke passed after removal. Keep live profiling disabled pending review of process privileges and log access.
+The [Reli rehearsal](../../../docs/performance-checks.md#reli) records denied attachment, a logging setup failure, three incomplete captures and successful single-worker sampling in a bounded networkless sidecar. Ordinary smoke passed after initial removal. Keep live profiling disabled pending review of memory failures, process privileges and log access.

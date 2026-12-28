@@ -1,9 +1,9 @@
 const assert = require('node:assert/strict')
-const { confirmations, confirmationLink, reviewLink, mail } = require('./signing-helpers.cjs')
+const { confirmations, confirmationLink, reviewLink, mail, widgetId } = require('./signing-helpers.cjs')
 
 module.exports = async ({ browser, session, create, serve, publicForm, submit, job, report }) => {
   const { petition, embed } = await create(await session(browser), 'backlog')
-  const widget = embed.match(/\/api\/js\/widget\/(\d+)/)[1]
+  const widget = widgetId(embed)
   serve(embed)
   const guest = await session(browser)
   const email = 'tail@example.test'

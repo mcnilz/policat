@@ -125,8 +125,9 @@ try {
         if ($worker -notmatch '^[1-9][0-9]*$') { throw 'No FPM worker.' }
         $rights = if ($Profiler -eq 'reli-ptrace') { '--cap-add','SYS_PTRACE','--user','0:0' } else { '--user','82:82' }
         Invoke-DockerCheck run -d --name "$project-reli" --network none --pid "container:$php" --cap-drop ALL @rights `
-            --log-driver local --log-opt max-size=5m --log-opt max-file=2 `
-            reliforp/reli-prof:0.12.0@sha256:85833c0ee09b496645423ef1570dd0f7a165bea61a1adb789a01982de4f36738 inspector:trace --pid=$worker > $null
+            --log-driver local --log-opt max-size=5m --log-opt max-file=2 --memory=640m --entrypoint php `
+            reliforp/reli-prof:0.12.0@sha256:85833c0ee09b496645423ef1570dd0f7a165bea61a1adb789a01982de4f36738 `
+            -d memory_limit=512M /app/reli inspector:trace --pid=$worker > $null
     }
     $stage = 'browser'
     $passed = $false
@@ -157,13 +158,28 @@ try {
         Invoke-DockerCheck @compose exec -T php php /checks/jmeter/spx.php
     }
     if ($Profiler -like 'reli*') {
+        $stage = 'Reli verification'
         $running = Invoke-DockerCheck inspect -f '{{.State.Running}}' "$project-reli"
+        $exitCode = Invoke-DockerCheck inspect -f '{{.State.ExitCode}}' "$project-reli"
+        $children = Invoke-DockerCheck @compose exec -T php cat /proc/1/task/1/children
+        $present = $worker -in ($children -split ' ')
+        if ($running -eq 'true') {
+            $peak = Invoke-DockerCheck exec "$project-reli" cat /sys/fs/cgroup/memory.peak
+            "Reli cgroup peak bytes $peak"
+        }
         $lines = docker logs "$project-reli" 2>&1
+        $bytes = [Text.Encoding]::UTF8.GetByteCount(($lines -join "`n"))
         $frames = ($lines | Select-String '/app/' | Measure-Object).Count
         $database = ($lines | Select-String 'PDO|Doctrine' | Measure-Object).Count
         $denied = ($lines | Select-String 'permission denied|operation not permitted' | Measure-Object).Count
-        "Reli running $running, application lines $frames, database lines $database, permission errors $denied"
-        if ($denied -or !$frames) { throw 'No usable Reli capture.' }
+        "Reli running $running, exit $exitCode, worker present $present"
+        "Application lines $frames, database lines $database, permission errors $denied, log payload bytes $bytes"
+        if ($running -ne 'true' -or !$present -or $denied -or !$frames) {
+            # Never include arguments, paths or stack traces in shared diagnostics.
+            $lines | Select-String -AllMatches 'out of memory|Allowed memory size|Maximum execution time|[A-Za-z]+Exception|[A-Za-z]+Error' |
+                ForEach-Object { $_.Matches.Value } | Sort-Object -Unique | Select-Object -First 5
+            throw 'Incomplete Reli capture.'
+        }
     }
     if ($Scenario -eq 'accounts') {
         $stage = 'account redaction'

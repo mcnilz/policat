@@ -45,24 +45,36 @@ foreach (['park','park0001'] as $term) {
         (SELECT id FROM petition_signing_search WHERE keyword LIKE '$term%') ORDER BY id DESC LIMIT 20");
 }
 observePlan('page', "$rows AND language_id='en' ORDER BY id LIMIT 10000 OFFSET 10000");
+$marked = [];
 foreach (['data','subscriber'] as $kind) {
-    $extra = $kind === 'subscriber' ? ' AND subscribe=1 AND verified=1' : '';
+    // Of the three action widgets, only the first belongs to the campaign owner.
+    $extra = $kind === 'subscriber' ? " AND subscribe=1 AND verified=1 AND widget_id IN ($first)" : '';
     $where = " WHERE petition_id=$action AND status=2 AND download_{$kind}_id IS NULL $extra ORDER BY id LIMIT 100000";
     observePlan($kind, "SELECT id FROM petition_signing" . $where);
     $db->beginTransaction();
     $db->exec("INSERT INTO download (petition_id, filename, type, incremental, created_at, updated_at)
         VALUES ($action,'plan','petition',1,NOW(),NOW())");
-    $update = "UPDATE petition_signing SET download_{$kind}_id=" . (int)$db->lastInsertId() . $where;
+    $batch = (int)$db->lastInsertId();
+    $update = "UPDATE petition_signing SET download_{$kind}_id=$batch" . $where;
     $plan = $db->query("EXPLAIN " . $update)->fetch(PDO::FETCH_ASSOC);
     $start = hrtime(true);
-    $changed = $db->exec($update);
+    $marked[$kind] = $db->exec($update);
     $duration = round((hrtime(true)-$start)/1e6, 2);
+    observePlan("$kind marked", "$rows AND download_{$kind}_id=$batch $extra ORDER BY id LIMIT 10000");
     $db->rollBack();
-    $plans["$kind update"] = [[$plan['type'], $plan['key'], $plan['rows'], $changed, 1, $duration]];
+    $plans["$kind update"] = [[$plan['type'], $plan['key'], $plan['rows'], $marked[$kind], 1, $duration]];
 }
 observePlan('due', 'SELECT * FROM mail_message WHERE due_at<=UNIX_TIMESTAMP() ORDER BY due_at,id LIMIT 100');
-observePlan('reminder', 'SELECT * FROM petition_signing WHERE status=1 AND mailed_at IS NULL
+observePlan('reminder', 'SELECT id FROM petition_signing WHERE status=1 AND mailed_at IS NULL
     AND updated_at<NOW()-INTERVAL 3 DAY ORDER BY status,mailed_at,updated_at,id LIMIT 1000');
-observePlan('cleanup', 'SELECT * FROM petition_signing WHERE status=1 AND created_at<NOW()-INTERVAL 14 DAY
+observePlan('cleanup', 'SELECT id FROM petition_signing WHERE status=1 AND created_at<NOW()-INTERVAL 14 DAY
     ORDER BY status,created_at,id LIMIT 1000');
-return compact('terms','elapsed','plans','storage');
+$db->exec("UPDATE petition_signing SET subscribe=2, subscription_requested_at=NOW()-INTERVAL IF(MOD(id,2),4,15) DAY
+    WHERE widget_id=$first AND status=2 ORDER BY id LIMIT 5000");
+$db->query('ANALYZE TABLE petition_signing')->fetchAll();
+$choices = 'SELECT id FROM petition_signing WHERE status=2 AND (subscribe=2 OR (subscribe=1 AND verified=0))';
+$order = 'ORDER BY subscription_requested_at,id LIMIT 1000';
+observePlan('choice reminder', "$choices AND mailed_at IS NULL AND subscription_requested_at<NOW()-INTERVAL 3 DAY
+    AND subscription_requested_at>=NOW()-INTERVAL 14 DAY $order");
+observePlan('choice cleanup', "$choices AND subscription_requested_at<NOW()-INTERVAL 14 DAY $order");
+return compact('terms','elapsed','plans','storage','marked');

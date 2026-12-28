@@ -1,12 +1,12 @@
 const assert = require('node:assert/strict')
 const { download, parseCsv } = require('./export-helpers.cjs')
 const { search } = require('./search-helpers.cjs')
-const { confirmations, confirmationLink, reviewLink } = require('./signing-helpers.cjs')
+const { confirmations, confirmationLink, reviewLink, widgetId } = require('./signing-helpers.cjs')
 
 module.exports = async ({ browser, session, create, serve, publicForm, submit, job, report }) => {
   const admin = await session(browser)
   const { petition, embed } = await create(admin, 'resumed')
-  const widget = embed.match(/\/api\/js\/widget\/(\d+)/)[1]
+  const widget = widgetId(embed)
   const scope = { type: 'action', id: petition, requested: true }
   await job('withdrawal', { petition, exportOnly: true })
   serve(embed)

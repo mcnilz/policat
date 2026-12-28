@@ -10,7 +10,7 @@ Each bar represents the same two public reads in PHP. Editing the policy label
 caused a partial reload. The warmed pair needed no database reads.
 
 ```mermaid
-xychart-beta
+xychart
     title "SQL reads for a widget script and form"
     x-axis ["Cold", "Warm", "After edit"]
     y-axis "SQL reads" 0 --> 14
@@ -52,10 +52,11 @@ The [probe](../test/characterization/query-plans.php) uses MySQL 8.4 EXPLAIN ANA
 on representative selection predicates. The table shows estimated and observed rows
 at the indicated access step and elapsed milliseconds at the root. Times include
 instrumentation. The probes omit presentation joins, hydration, permission resolution
-and CSV writing. The initial probes only explained marking. A repeat with functional
-checks sharing the host also executed each UPDATE and rolled it back. The marking
-rows below use that repeat and show affected rows, excluding rollback time.
-The repeat inserted the keywords in 277.2 ms. MySQL reported 1,552 KiB of data
+and CSV writing. The initial probes only explained marking. The revised probes
+on `2cc3774` with review changes also executed each UPDATE and rolled it back.
+Marking rows show affected rows, excluding rollback time, while the new
+increment check shared the host. This repeat inserted the keywords in 253.51 ms.
+MySQL reported 1,552 KiB of data
 and 512 KiB of secondary indexes for the search table.
 
 | Selection | Access | Estimate | Observed | ms | Ordering and result |
@@ -67,13 +68,24 @@ and 512 KiB of secondary indexes for the search table.
 | Broad prefix | PRIMARY | 80 | 20 | 0.16 | Descending IDs, 20 primary keyword probes |
 | Selective prefix | search_keyword_idx_idx | 100 | 100 | 0.473 | 75 matches, temporary deduplication and descending sort for 20 |
 | English second page | language_id_idx | 10071 | 20006 | 29.5 | Ascending IDs, skip 10000 of 15004 |
-| Participant increment | signing_inc_dl_data_idx | 10071 | 15004 | 3.52 | Ascending IDs |
-| Participant marking | PRIMARY | 20104 | 15004 | 1044.22 | Ordered update capped at 100000 |
-| Subscriber increment | signing_inc_dl_sub_idx | 5003 | 5003 | 5.74 | Ascending IDs with verification |
-| Subscriber marking | signing_inc_dl_sub_idx | 5003 | 5003 | 420.37 | Ordered range update capped at 100000 |
+| Unmarked participants | signing_inc_dl_data_idx | 9693 | 15004 | 4.85 | Ascending IDs |
+| Participant marking | PRIMARY | 19386 | 15004 | 986.26 | Ordered update capped at 100000 |
+| Marked participants | download_data_id_idx | 9693 | 10000 | 19.4 | First page by batch ID |
+| Unmarked subscribers | signing_inc_dl_sub_idx | 5003 | 5003 | 8.67 | 5001 after widget restriction |
+| Subscriber marking | signing_inc_dl_sub_idx | 5003 | 5001 | 381.89 | Ordered range update capped at 100000 |
+| Marked subscribers | signing_inc_dl_sub_idx | 5001 | 5001 | 10.7 | First page by batch ID |
 | Due mail | mail_due_idx | 4000 | 100 | 0.108 | Due time then ID |
-| Reminder | signing_pending_index2_idx | 5000 | 5000 | 8.88 | Sort by update time and ID for 1000 |
-| Deletion | signing_pending_index2_idx | 5000 | 1000 | 1.50 | Creation time then ID |
+| Reminder | signing_pending_index2_idx | 5000 | 5000 | 10.3 | Sort by update time and ID for 1000 |
+| Deletion | signing_pending_index2_idx | 5000 | 1000 | 0.491 | Covering scan by creation time then ID |
+| Choice reminder | signing_pending_index2_idx | 9443 | 15006 | 28.9 | Sort 3338 matches by request time then ID for 1000 |
+| Choice expiry | signing_subscription_due_idx | 1662 | 1000 | 1.54 | Request time then ID |
+
+Review replaced the preliminary unrestricted subscriber probe and full-row pending
+probes. The increment rows now measure unmarked selection, marking and the actual
+batch ID before rollback. Subscriber queries use the single campaign-owned widget.
+Both pending jobs select IDs. After the signing probes, 5,000 counted rows received
+pending newsletter choices aged four or fifteen days. Each selection is measured
+with the whole limit available. The worker shares its limit across both selections.
 
 Keep the current indexes. The selective lookup sorts a small result. The second page
 scans more rows than it returns and the reminder sorts all pending candidates here.
@@ -104,10 +116,16 @@ the partial file and the previous complete file. This tests an append that fits
 on the planned second page. It does not promise snapshot isolation across arbitrary
 changes to page boundaries.
 
+The additional `inflight-increments` scenario starts both participant and subscriber
+increments before either prepares a page. A new verified subscriber arrives and an
+existing participant confirms a pending choice. The original files preserve membership.
+The next participant file adds only the new signing. The next subscriber file adds
+both eligible addresses. Both histories then show no new rows.
+
 ## Backlog
 
 ```mermaid
-xychart-beta
+xychart
     title "Messages remaining after each worker invocation"
     x-axis ["Start", "First", "Second", "Third"]
     y-axis "Queued messages" 0 --> 220
@@ -185,7 +203,7 @@ stopped before the workload because Docker's local driver rejected compression
 with a single log file. The runner now bounds local logs to two 5 MiB files.
 
 With `reli-ptrace`, container root and only SYS_PTRACE, the inspector remained
-active through counter convergence. The warm run reported 7,474 application
+active through counter convergence on the initial run. The warm run reported 7,474 application
 lines and 1,697 lines matching PDO or Doctrine. Repeated stack frames and idle
 periods prevent interpreting those counts as time percentages. The capture also
 showed password hashing. It includes setup and polling, misses other workers and
@@ -193,6 +211,25 @@ does not quantify dropped samples. All 75 requests succeeded with 19 verified
 signings. Submission p50/p95 was 104/142 ms, throughput 11.28 requests/s and
 2.71 confirmations/s, VM CPU 13.19%, used memory 1,901 MiB and PHP peak 3,688 KiB.
 Compare the two warm controls above. One run cannot establish the overhead.
+
+A repeat completed all signings but the inspector stopped before the final
+check. Its 66,274 bytes of UTF-8 log payload contained only 683 application lines.
+Two further attempts exited with code 255 while the selected worker was still
+present. They captured 189,709 and 480,352 bytes, respectively. All 75 samples
+passed in each run. The third interruption reported a PHP memory limit error
+in the inspector. The first two causes are unproven. Exclude all three from
+overhead comparisons. The runner checks the inspector and worker separately.
+Payload size uses LF separators and excludes Docker framing and compression.
+
+The final sidecar uses a 512 MiB inspector PHP limit instead of the image's
+256 MiB and a 640 MiB container ceiling. The application limits are unchanged.
+The bounded warm run completed all 75 samples and kept the worker and inspector
+alive through verification. It captured 678,998 bytes and 6,967 application lines
+with a 104 MiB sidecar peak, 14.55% VM CPU and 1,968 MiB VM memory in use.
+Submission p50/p95 was 103/118 ms at 11.31 requests/s and 2.71 confirmations/s.
+The observed peak was below both limits. This run alone cannot establish that
+the higher limit prevents recurrence. Check exit status, redacted failure class
+and memory pressure on subsequent runs before trusting the samples.
 
 The runner stops and removes the sidecar before destroying the PHP project.
 No raw frames are copied to the report. Docker operators can read local logs
@@ -206,6 +243,8 @@ been reviewed for the deployment. No live profiling was performed.
 The [38 existing functional scenarios](security.md#integrated-verification), including
 the extended `open-form`, plus `daily-counts`, `resumed` and `backlog` ran in isolated
 projects with up to three concurrent setups. All 41 regular scenarios passed.
+The additional increment scenario passed separately after review, bringing the
+regular total to 42. The revised plans, backlog and resumed download passed again.
 The series began at `4403415` with the test changes. The countryless regression
 was then run separately before and after the fix in `90014d8`. The access, export
 and increment runs used that fix. All 84 scope checks passed, 15 files rejected
@@ -256,7 +295,7 @@ commit only if a replacement still passes the countryless case. Neither profiler
 requires a runtime rollback. Omit the profiler option and start a fresh run.
 
 ```mermaid
-xychart-beta
+xychart
     title "Cold mixed workload across runs"
     x-axis ["Baseline 1", "Baseline 2", "Final", "Repeat"]
     y-axis "New confirmations per second" 0 --> 2.5

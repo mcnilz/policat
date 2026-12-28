@@ -65,4 +65,10 @@ async function reviewLink(page, link) {
   return response
 }
 
-module.exports = { reviewLink, mail, recipients, confirmations, confirmationLink, checkParticipation }
+function widgetId(embed) {
+  const match = embed.match(/\/api\/js\/widget\/(\d+)/)
+  assert(match, 'Missing widget ID in the embed script')
+  return match[1]
+}
+
+module.exports = { reviewLink, mail, recipients, confirmations, confirmationLink, checkParticipation, widgetId }

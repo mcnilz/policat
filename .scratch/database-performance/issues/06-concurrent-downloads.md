@@ -13,6 +13,16 @@
 - [x] Use the paired runs from 02 to test one measured bottleneck if present. Preserve bounded work and record the decision with download times, signing latency, writes and storage.
 - [x] If the schema changes, update the Doctrine schema, check generated output and verify fresh installation, forward migration and restoration before retaining the change.
 
+## Comments
+
+On `4403415` with the new `resumed` test files from `90014d8`, run
+`./characterize.ps1 -Scenario resumed` on a fresh installation. As the action's
+data owner, request an English subscriber CSV for 10,001 English and one German
+verified opt-ins with no country. Expect a two-page preparation. Creation returned
+HTTP 500 before any page or new submission. Supplying a country with identical
+ownership passed. Restoring NULL reproduced the error. The form filtered the
+single scalar result without first normalizing NULL to an array.
+
 ## Resolution
 
 The [resumed export regression](../../../docs/performance-checks.md#search-and-downloads) reproduces the countryless HTTP 500 fixed in `90014d8`. All 15 scoped files rejected other accounts. Disjoint participant and subscriber increments reconciled to 14 and 3 rows respectively. Withdrawal blocked both partial and completed files. Keep page limits and schema. The [plans](../../../docs/performance-checks.md#mysql-plans) cover selection and marking.

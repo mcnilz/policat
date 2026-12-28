@@ -13,4 +13,4 @@
 
 ## Resolution
 
-The [combined results](../../../docs/performance-checks.md#integrated-verification) cover 41 regular scenarios, both fault probes, four unprofiled workloads and a separate repeat of the slower cold mixed run. No schema changes were retained. No reproducible timing regression was established. Keep the countryless export fix and the optional synthetic diagnostics. Deployment and capacity remain unverified.
+The [combined results](../../../docs/performance-checks.md#integrated-verification) cover 41 regular scenarios plus one added during review, both fault probes, four unprofiled workloads and a separate repeat of the slower cold mixed run. No schema changes were retained. No reproducible timing regression was established. Keep the countryless export fix and the optional synthetic diagnostics. Deployment and capacity remain unverified.
