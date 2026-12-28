@@ -16,6 +16,12 @@ Use the [five standard triage roles](docs/agents/triage-labels.md) when assignin
 
 Use a single project glossary and ADR directory. Follow [the domain documentation rules](docs/agents/domain.md) when exploring a feature or drafting specs and tickets.
 
+## README maintenance
+
+- Update the [project README](README.md) in the same change whenever project status, prerequisites, setup steps, commands or workflows described there change.
+- Keep the [documentation index](docs/README.md) in sync when adding, moving, renaming or removing documents under `docs/`. Group entries by topic and update each one-sentence description when the document's purpose changes.
+- Before finishing, verify affected links and check that the index covers every other Markdown file under `docs/`.
+
 ## Before changing behavior
 
 1. Read [the plan](docs/modernization-plan.md) when choosing work. Phase 0 covers discovery and documentation only. A backlog entry is a proposal, not authorization to implement it.

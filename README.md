@@ -2,6 +2,8 @@
 
 PoliCAT is an open-source platform for running multilingual petitions. Organizers can manage campaigns, translate petitions and embed signing forms on partner websites. Supporters can sign a petition and confirm their participation by email. Organizers can then check the verified signatures in the dashboard and see the public counter update.
 
+Browse the [documentation index](docs/README.md) for setup guides, architecture, test scenarios and performance results.
+
 ## About this refresh
 
 This repository is an **AI-assisted refresh of the original PoliCAT platform** developed at webvariants. The original software powered campaigns including the European Stop TTIP initiative. This fork picks up the codebase from March 2020.
