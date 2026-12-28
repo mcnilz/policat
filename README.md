@@ -25,6 +25,8 @@ Check out the `refresh` branch and run these commands from the repository root i
 
 Run `init` once per empty database. On subsequent visits, `./dev.ps1 start` brings the services back with your existing data and credentials.
 
+See [Local services and credentials](docs/local-development.md#local-services-and-credentials) for all browser links, passwords, optional Grafana dashboards and container access.
+
 The [homepage](http://127.0.0.1:18080/) shows the four active actions from **Demo | Stadtgarten · City Garden**. Each has German and English widgets. Sign in and open the petition's data view to explore twelve fictional signings in different states.
 
 Open [PoliCAT](http://127.0.0.1:18080/login) and sign in as `admin@example.test`. Setup generates a unique password in the Git-ignored file `.local/admin`. To copy it without printing it in the terminal, run the following in a private session with clipboard sync disabled.

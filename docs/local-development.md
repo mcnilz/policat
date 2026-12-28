@@ -11,7 +11,40 @@ Use Git, PowerShell 7 and Docker Desktop with Linux containers. Run from the rep
 ./dev.ps1 browser
 ```
 
-Sign in at [PoliCAT](http://127.0.0.1:18080/login) with `admin@example.test`. Use `Get-Content -Raw .local/admin | Set-Clipboard` in a private session, paste the password and clear the clipboard. Avoid clipboard sync, history and terminal transcripts. The database, application seed and administrator password are separate random values. Never share .local or reuse credentials. The initializer refuses any existing tables, including a partial installation.
+## Local services and credentials
+
+After `./dev.ps1 start` and the first `./dev.ps1 init`, open these links on the Docker host. Use `./dev.ps1 status` to check availability. The initializer refuses any existing tables, including a partial installation.
+
+| Service | Open in your browser | Access |
+|---|---|---|
+| PoliCAT | [Homepage and demo actions](http://127.0.0.1:18080/) | Public, no login |
+| PoliCAT administration | [Sign in](http://127.0.0.1:18080/login) · [Dashboard](http://127.0.0.1:18080/admin) · [New action](http://127.0.0.1:18080/action/new) | `admin@example.test` with the generated password from `.local/admin` |
+| Widget preview | [Example for widget 1](http://127.0.0.1:18081/1) | No login. Replace `1` with the numeric ID from the widget script URL. The bare port returns 404. |
+| Mailpit | [Local inbox](http://127.0.0.1:18025/) | No login. Run `./dev.ps1 mail` to process queued messages. |
+| Health check | [Readiness](http://127.0.0.1:18080/ready) | No login. Checks PHP, MySQL, Memcached and Mailpit. |
+| Grafana (optional) | [Grafana](http://127.0.0.1:13000/) · [Signing](http://127.0.0.1:13000/d/policat-signing) · [Clients](http://127.0.0.1:13000/d/policat-clients) · [Delivery](http://127.0.0.1:13000/d/policat-mail) | Anonymous viewer. Only available with the [telemetry setup](telemetry.md#start-and-verify). It uses a separate database and the same host ports. Stop the base project first. |
+
+Before sign-in, PoliCAT serves the login form with HTTP 401 on protected pages. Copy the administrator password in a private PowerShell session from the repository root. Disable clipboard history and sync first. Clear the clipboard after pasting.
+
+```powershell
+Get-Content -Raw .local/admin | Set-Clipboard
+```
+
+### Container access
+
+Only the browser endpoints above are published. Use Docker Compose from the repository root for the standard installation.
+
+| Internal service | Address or command | Access |
+|---|---|---|
+| MySQL | `docker compose exec mysql mysql -u policat -p policat` | At the prompt paste the password from `.local/database`. Use the clipboard command above with that filename. The database and user are both `policat` on `mysql:3306`. The separate root password is in `.local/root`. |
+| PHP | `docker compose exec php php symfony` | Docker access. FastCGI on `php:9000` is for Nginx. |
+| Mailpit SMTP | `mail:1025` | No authentication. Local delivery only. |
+| Memcached | `memcached:11211` | No authentication. Internal network only. |
+| Optional telemetry | [Grafana Explore](http://127.0.0.1:13000/explore) | Use the viewer to query Prometheus, Loki and Tempo. The Collector accepts OTLP only on loopback inside the shared PHP network namespace. |
+
+Keep `.local/` private. The application seed in `.local/application` is separate from the login and database passwords. Never reuse these values.
+
+### Automated browser check
 
 The browser test builds Chromium in Docker and runs it in the gateway network namespace. It uses port 80 inside that namespace, so links from the automated test are intended for the test browser. A second loopback origin on port 18081 serves the exact generated script tag to a fresh session. The test creates a campaign, an English action and widget, explicitly enables required verification in Settings, checks the pending count and calls the mail worker. It reads only the matching Mailpit message and submits the review form from its validation link. Allow 90 seconds for the public count to change from zero to one. The outer widget cache lifetime is 60 seconds. Each run adds synthetic records. Do not clear caches during the check.
 
