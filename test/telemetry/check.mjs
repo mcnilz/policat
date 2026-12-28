@@ -3,14 +3,21 @@ import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
+import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 const args = process.platform === 'win32'
   ? ['-d', 'extension_dir=' + join(dirname(execFileSync('php', ['-r', 'echo PHP_BINARY;']).toString()), 'ext'), '-d', 'extension=curl']
   : [];
 const probe = 'test/telemetry/probe.php';
+const dir = mkdtempSync(join(tmpdir(), 'policat-'));
+const state = join(dir, 'budget');
+writeFileSync(state, '0\n');
 const env = {
   ...process.env,
   POLICAT_OTLP_LOCAL_PROBE: '1',
+  POLICAT_TRACE_STATE: state,
+  POLICAT_TRACES_PER_MINUTE: '600000',
   OTEL_RESOURCE_ATTRIBUTES: 'private=resource-canary',
   OTEL_SERVICE_NAME: 'service-canary',
   OTEL_PHP_AUTOLOAD_ENABLED: 'true',
@@ -109,6 +116,38 @@ try {
     }
   }
   assert.equal(ids.size, cases.length);
+  env.POLICAT_TRACES_PER_MINUTE = '1';
+  writeFileSync(state, '0\n');
+  await Promise.all(Array.from({length: 5}, () => cli('1')));
+  assert.equal(signals.filter(([path]) => path === '/v1/traces').length, 1);
+  assert.equal(signals.filter(([path]) => path === '/v1/metrics').length, 10);
+  signals.length = 0;
+  env.POLICAT_TRACES_PER_MINUTE = '0';
+  assert.equal(await cli('1'), '');
+  assert.deepEqual(signals.map(([path]) => path), ['/v1/logs', '/v1/metrics', '/v1/logs', '/v1/metrics']);
+  assert.doesNotMatch(JSON.stringify(signals), /traceId|spanId/);
+  signals.length = 0;
+  const denied = spawn('php', [...args, '-S', '127.0.0.1:19481', probe], {
+    env: {...env, POLICAT_TRACES_PER_MINUTE: '60', POLICAT_TRACE_STATE: state + '.absent'},
+  });
+  try {
+    await once(denied.stderr, 'data');
+    const forged = '00-' + 'a'.repeat(32) + '-' + 'b'.repeat(16) + '-01';
+    for (const traceparent of [forged, forged, 'invalid']) {
+      const response = await fetch('http://127.0.0.1:19481/?error', {
+        headers: {traceparent, baggage: 'a=baggage-canary'},
+      });
+      assert.equal(response.status, 500);
+      await response.text();
+    }
+  } finally {
+    denied.kill();
+    await once(denied, 'close');
+  }
+  assert.equal(signals.filter(([path]) => path === '/v1/metrics').length, 3);
+  assert.doesNotMatch(JSON.stringify(signals), /traceId|spanId|canary/);
+  signals.length = 0;
+  env.POLICAT_TRACES_PER_MINUTE = '600000';
   reject = true;
   assert.match(await cli('1'), /^(Local telemetry drops: 3\r?\n){2}$/);
   assert.equal(signals.length, 6);
@@ -139,4 +178,6 @@ try {
   receiver.closeAllConnections();
 }
 assert.match(await cli('1'), /drops: 3/);
+unlinkSync(state);
+rmdirSync(dir);
 console.log('Local OTLP lifecycle checks passed');

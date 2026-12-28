@@ -20,6 +20,7 @@ final class Telemetry {
   private static int $started;
   private static bool $registered = false;
   private static int $drops = 0;
+  private static bool $record = false;
 
   public static function start(string $entry, ?Closure $commandFailed = null): void {
     if (getenv('POLICAT_OTLP_LOCAL_PROBE') !== '1'
@@ -34,6 +35,13 @@ final class Telemetry {
     }
     self::$started = (int) (microtime(true) * 1e9);
     self::$entry = $entry;
+    try {
+      require_once __DIR__ . '/TraceBudget.php';
+      self::$record = TraceBudget::admit((string) getenv('POLICAT_TRACE_STATE'),
+        (string) getenv('POLICAT_TRACES_PER_MINUTE'));
+    } catch (Throwable) {
+      self::$record = false;
+    }
   }
 
   public static function delivered(): void {
@@ -46,7 +54,7 @@ final class Telemetry {
     }
     $entry = self::$entry;
     self::$entry = null;
-    self::$drops = 3;
+    self::$drops = self::$record ? 3 : 2;
     $last = error_get_last();
     $failed = $commandFailed || http_response_code() >= 500 || in_array($last['type'] ?? null,
       [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true);
@@ -72,21 +80,25 @@ final class Telemetry {
     $resource = ResourceInfo::create(Attributes::create(['service.name' => 'policat']));
     $labels = ['entry' => $entry, 'outcome' => $failed ? 'error' : 'completed'];
     $quiet = new NullLogger();
-    $traces = TracerProvider::builder()->setResource($resource)->setLogger($quiet)
-      ->addSpanProcessor(new SimpleSpanProcessor(new SpanExporter(new LocalTransport('traces', $deadline), $quiet), $quiet))
-      ->build();
-    $span = $traces->getTracer('policat')->spanBuilder('policat.execution')
-      ->setParent(Context::getRoot())->setStartTimestamp(self::$started)->setAttributes($labels)->startSpan();
-    if ($failed) {
-      $span->setStatus(StatusCode::STATUS_ERROR);
+    $context = Context::getRoot();
+    if (self::$record) {
+      $traces = TracerProvider::builder()->setResource($resource)->setLogger($quiet)
+        ->addSpanProcessor(new SimpleSpanProcessor(new SpanExporter(new LocalTransport('traces', $deadline), $quiet), $quiet))
+        ->build();
+      $span = $traces->getTracer('policat')->spanBuilder('policat.execution')
+        ->setParent($context)->setStartTimestamp(self::$started)->setAttributes($labels)->startSpan();
+      if ($failed) {
+        $span->setStatus(StatusCode::STATUS_ERROR);
+      }
+      $span->end($ended);
+      $context = $span->storeInContext($context);
     }
-    $span->end($ended);
 
     $logs = LoggerProvider::builder()->setResource($resource)->setLogger($quiet)
       ->addLogRecordProcessor(new SimpleLogRecordProcessor(new LogsExporter(new LocalTransport('logs', $deadline), $quiet)))
       ->build();
     $logs->getLogger('policat')->emit((new LogRecord('policat.execution'))
-      ->setAttributes($labels)->setContext($span->storeInContext(Context::getRoot())));
+      ->setAttributes($labels)->setContext($context));
 
     $reader = new ExportingReader(new MetricExporter(new LocalTransport('metrics', $deadline),
       TemporalityPreference::delta(), $quiet));

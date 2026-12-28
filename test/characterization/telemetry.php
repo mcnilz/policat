@@ -3,15 +3,15 @@
 $file = '/tmp/otel-counts';
 $counts = is_file($file) ? json_decode(file_get_contents($file), true) : [];
 if (PHP_SAPI === 'cli') {
+    echo json_encode($counts), "\n";
     foreach (['widget', 'frontend', 'cli'] as $entry) {
-        foreach (['traces', 'logs', 'metrics'] as $signal) {
-            if (empty($counts[$entry][$signal]) || $counts[$entry][$signal] !== $counts[$entry]['metrics']) {
-                throw new Exception('Missing signal');
-            }
+        $seen = $counts[$entry] ?? [];
+        if (empty($seen['traces']) || $seen['traces'] > ($seen['metrics'] ?? 0)
+            || $seen['logs'] !== $seen['metrics'] || $seen['traces'] !== ($seen['linked'] ?? 0)) {
+            throw new Exception('Missing signal');
         }
     }
     if (isset($counts['invalid'])) throw new Exception('Unexpected OTLP data');
-    echo json_encode($counts), "\n";
     exit;
 }
 $signal = basename($_SERVER['REQUEST_URI']);
@@ -31,6 +31,9 @@ if (!in_array($entry, ['widget', 'frontend', 'cli'], true)
     $counts['invalid'] = true;
 } else {
     $counts[$entry][$signal] = ($counts[$entry][$signal] ?? 0) + 1;
+    if ($signal === 'logs' && !empty($item['traceId'])) {
+        $counts[$entry]['linked'] = ($counts[$entry]['linked'] ?? 0) + 1;
+    }
 }
 file_put_contents($file, json_encode($counts), LOCK_EX);
 echo '{}';

@@ -2,4 +2,6 @@ services:
   php:
     environment:
       POLICAT_OTLP_LOCAL_PROBE: "1"
+      POLICAT_TRACES_PER_MINUTE: "600000"
+      POLICAT_TRACE_STATE: /tmp/trace-budget
       OTEL_RESOURCE_ATTRIBUTES: "private=resource-canary"

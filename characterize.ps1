@@ -108,6 +108,9 @@ try {
     $stage = 'startup'
     $started = $true
     Invoke-DockerCheck @compose up -d --wait --build > $null
+    if ($Telemetry -ne 'off') {
+        Invoke-DockerCheck @compose exec -T php php -r 'file_put_contents("/tmp/trace-budget", "0\n");'
+    }
     if ($Telemetry -eq 'probe') {
         Invoke-DockerCheck @compose exec -d php php -S 127.0.0.1:4318 /checks/telemetry.php
     }
