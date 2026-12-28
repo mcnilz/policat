@@ -16,7 +16,11 @@ Use the [five standard triage roles](docs/agents/triage-labels.md) when assignin
 
 Use a single project glossary and ADR directory. Follow [the domain documentation rules](docs/agents/domain.md) when exploring a feature or drafting specs and tickets.
 
-## README maintenance
+## Documentation maintenance
+
+- Lead with current behavior, working instructions and outstanding issues. Check them against the source, configuration and executable tests.
+- Preserve historical findings, failed attempts, measurements and decisions. Label them with the revision or epic they describe and point readers to the current guidance.
+- When a documented defect is fixed, update its status wherever it appears. Link the resolution and regression test, and distinguish verified fixes from checks still required before release.
 
 - Update the [project README](README.md) in the same change whenever project status, prerequisites, setup steps, commands or workflows described there change.
 - Keep the [documentation index](docs/README.md) in sync when adding, moving, renaming or removing documents under `docs/`. Group entries by topic and update each one-sentence description when the document's purpose changes.

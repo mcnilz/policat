@@ -1,12 +1,12 @@
 # Characterization baseline at bf26aff
 
-Use the [post-review comparison](matched-measurements.md) for performance. It supersedes the timing comparison below with identical starting fixtures, separate cache creation and invalidation counts, and a final database check after a failed batch. The current runner reports retained identity fields, earlier file access, delivery after deletion and the count after later opt-in as observations. See the decisions on [later opt-in](retries.md#later-opt-in-decision), [export retention](withdrawal.md#export-retention-decision) and [mail cancellation](withdrawal.md#mail-cancellation-decision).
+Use the [Epic 7 baseline](performance-baseline.md) for current performance comparisons. Within Epic 2, the [post-review comparison](matched-measurements.md) superseded the timings below with identical starting fixtures, separate cache creation and invalidation counts, and a final database check after a failed batch.
 
-This is the repeat run for [Epic 2](../.scratch/characterization-tests/spec.md). A passing scenario can reproduce a defect. Compare the observed outcomes and the reported failures when evaluating a later revision.
+This report records the repeat run for [Epic 2](../.scratch/characterization-tests/spec.md). At that revision, a passing scenario could reproduce a defect. The [retry test](../test/characterization/retries.cjs) now requires the signing to stay counted during a later opt-in. The [withdrawal test](../test/characterization/withdrawal.cjs) checks ticket contents, file revocation and mail cancellation.
 
 ## Reproduce
 
-Use the [functional prerequisites](characterization.md) from a clean checkout in PowerShell 7. The repeat used Windows, PowerShell 7.7.0, Docker Engine 29.10.2, Compose 5.8.1 and a Linux VM with 21 CPUs and 16,000 MiB. Each invocation initializes schema 250 on MySQL 8.4 with generated secrets, synthetic data, an internal network and Mailpit. Keep captures local. Never run the historical stress plan against a live service.
+Use the [functional prerequisites](characterization.md) from a clean checkout in PowerShell 7. The repeat used Windows, PowerShell 7.7.0, Docker Engine 29.10.2, Compose 5.8.1 and a Linux VM with 21 CPUs and 16,000 MiB. At `bf26aff`, each invocation initialized schema 250 on MySQL 8.4 with generated secrets, synthetic data, an internal network and Mailpit. Current installations use [schema version 4](local-development.md#database-baseline). Keep captures local. Never run the historical stress plan against a live service.
 
 ```powershell
 $scenarios = 'signing','verification','retries','concurrency','waves','maintenance','withdrawal',
@@ -80,12 +80,12 @@ Throughput was lower with competing work. Two short bursts per state cannot isol
 
 ## Suspected defects and privacy findings
 
-- [Simultaneous submissions](concurrency.md) can retain two pending rows for one identity. Following both distinct links remains untested.
-- [Deletion](withdrawal.md) left an earlier file accessible to its owner and identity details in a ticket. The worker delivered queued thank-you mail after deletion. No owner notification arrived in the ten-second observation window.
+- [Simultaneous submissions](concurrency.md) could retain two pending rows for one identity. Epic 2 did not test both distinct links. The [Epic 6 concurrency test](../test/characterization/concurrency.cjs) covers both approval orders and concurrent use.
+- [Deletion](withdrawal.md) left an earlier file accessible to its owner and identity details in a ticket. The worker delivered queued thank-you mail after deletion. No owner notification arrived in the ten-second observation window. [Epic 6 resolved these findings](withdrawal.md#owner-follow-up).
 - [Strict exports](export-characterization.md) returned HTTP 500 for nine participant creation requests and two campaign subscriber preparations. All four diagnostic campaign preparations failed. [The investigation](../.scratch/characterization-tests/issues/09-verify-campaign-and-widget-access-boundaries.md) points to integer conversion and a missing action.
 
 ## Unresolved decisions and limits
 
 The [duplicate submission rule](concurrency.md#participation-rule), [repeat recipient selection](waves.md#repeat-recipient-selection), [denial of unauthorized subscriber requests](access-characterization.md#subscriber-access-decision), [incremental CSV rule](incremental-exports.md#incremental-csv-rule) and [unresolved deletion ticket deadlines](withdrawal.md#unresolved-deletion-tickets) are settled.
 
-Strict participant files and campaign CSV contents remain unverified. Diagnostic success cannot close that product gap. Billing, providers and external OpenECI are disabled. The wave check covers list and pledge selection on the server. Fixed-target email enters the measurement mix through confirmation only. These observations establish a local regression baseline without certifying production readiness.
+Epic 2 left strict participant files and campaign CSV contents unverified. [Epic 3](php-modernization.md#reproduce-the-functional-checks) closed that gap. See the [current export checks](export-characterization.md) for verified subscriber access. The original run disabled billing, providers and external OpenECI. It covered list and pledge selection on the server and included fixed-target email only through confirmation. These results do not certify production readiness.

@@ -10,7 +10,7 @@ This repository is an **AI-assisted refresh of the original PoliCAT platform** d
 
 AI coding agents help trace how the original system works, update dependencies, implement changes and write tests. The project keeps the existing applications and checks their behavior as the code evolves. You can follow the work in the [modernization plan](docs/modernization-plan.md) and the [Git-tracked issues](.scratch/local-development/issues/).
 
-**Current status.** The local PHP 8.5 build, signing and confirmation journey, and strict MySQL export checks have passed. Security review and production hardening remain ahead. Use synthetic data only and keep the development environment private. See the [PHP modernization results](docs/php-modernization.md).
+**Current status.** Local checks passed for PHP 8.5, signing, confirmation and exports on strict MySQL. The [temporary Composer audit exception](docs/local-development.md#supported-php-runtime) for three email validator advisories blocks release. Security review and production hardening remain outstanding. Use synthetic data only and keep the development environment private.
 
 ## Quick start
 
@@ -29,7 +29,7 @@ Run `init` once per empty database. On subsequent visits, `./dev.ps1 start` brin
 
 See [Local services and credentials](docs/local-development.md#local-services-and-credentials) for all browser links, passwords, optional Grafana dashboards and container access.
 
-The [homepage](http://127.0.0.1:18080/) shows the four active actions from **Demo | Stadtgarten · City Garden**. Each has German and English widgets. Sign in and open the petition's data view to explore twelve fictional signings in different states.
+The [homepage](http://127.0.0.1:18080/) shows the four active actions from **Demo | Stadtgarten · City Garden**. Each has German and English widgets. Sign in and open the petition's data view to see six counted participants. The [demo fixtures](docs/local-development.md#demo-campaign) also include six pending, blocked or duplicate signings outside that list.
 
 Open [PoliCAT](http://127.0.0.1:18080/login) and sign in as `admin@example.test`. Setup generates a unique password in the Git-ignored file `.local/admin`. To copy it without printing it in the terminal, run the following in a private session with clipboard sync disabled.
 
@@ -43,7 +43,7 @@ Clear the clipboard after signing in. Keep the entire `.local/` directory privat
 
 For a guided walkthrough, follow the [manual browser check](docs/local-development.md#manual-browser-check). Start with a [new action](http://127.0.0.1:18080/action/new), create an active translation and save a widget. Enable required email verification in the action settings.
 
-Open `http://127.0.0.1:18081/ID` in a private window, replacing `ID` with the widget ID. Sign with a synthetic address under `example.test`. Run `./dev.ps1 mail`, then open [Mailpit](http://127.0.0.1:18025) and follow the confirmation link. The signing should move from pending to verified. Allow up to 90 seconds for the public count to update.
+Open `http://127.0.0.1:18081/ID` in a private window, replacing `ID` with the widget ID. Sign with a synthetic address under `example.test`. Run `./dev.ps1 mail`, then open [Mailpit](http://127.0.0.1:18025) and follow the confirmation link. Approve the signing on the review page. Opening the link alone leaves the signing pending. The signing should move from pending to verified. Allow up to 90 seconds for the public count to update.
 
 To run the same workflow automatically, use the browser test. Each run creates a new campaign, petition, widget and signing.
 

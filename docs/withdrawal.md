@@ -6,7 +6,7 @@ Three supporters opt in through separate embedded forms and confirm using Mailpi
 
 ## Epic 6 link behavior
 
-The [supporter link controls](security.md#supporter-links-in-epic-6) now apply. The test checks HEAD, GET, missing form proof and swapped purposes before approving each operation. Replays show the generic unavailable page. The original file and mail observations below remain separate release checks.
+The [supporter link controls](security.md#supporter-links-in-epic-6) now apply. The test checks HEAD, GET, missing form proof and swapped purposes before approving each operation. Replays show the generic unavailable page.
 
 ### Owner follow-up
 
@@ -14,9 +14,11 @@ Two concurrent protected requests and a replay for each purpose left two counted
 
 The generic first notice uses the configured installation URL plus the dashboard path. Set the global mail sender and site URL before use. If no global sender is available the notice uses the widget sender, subject to normal mail policy. The deletion replaced the pending thank-you message with an owner notification. Exactly one notice reached the intended owner in Mailpit, without the supporter name or address. This confirms acceptance for the new path. It does not isolate the historical transport failure. See [deletion task maintenance](#deletion-task-maintenance) for grouping and retention.
 
-The original file still returned both withdrawn addresses and the worker still delivered the deleted signing's queued thank-you message. These are release blockers.
+The [withdrawal scenario](../test/characterization/withdrawal.cjs) requires HTTP 403 for previously issued files affected by either operation. It checks that the deleted supporter receives no queued thank-you message and that the owner receives a generic notice. See [retention and release checks](security.md#retention-and-release-checks) for external copies and messages already in flight.
 
 ## Historical observations
+
+The following results come from [Epic 2](characterization-baseline.md). Epic 6 changed link handling, file access and delivery.
 
 | Stage | Public count | Verified and searchable | Search terms | Fresh subscriber CSV | Deletion tickets | Queued messages |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -26,34 +28,34 @@ The original file still returned both withdrawn addresses and the worker still d
 
 Unsubscribe returned success twice. Only the subscription flag changed among the observed participation fields. Deletion returned success once, then a missing-data page, both with HTTP 200. The signing and its search terms disappeared. The control remained verified, counted, searchable and present in every new subscriber download.
 
-## Privacy findings and open decisions
+### Privacy findings in Epic 2
 
 - The original subscriber file remained available to the same authenticated owner with all three records after each request. Earlier mail also remained in the local sink.
 - The worker delivered the queued thank-you message to the deleted signing's address. The ticket retained the deleted supporter's name and email for the campaign data owner.
-- **Possible delivery failure.** Deletion added one queue entry. After the worker drained all three entries, Mailpit held six messages (three confirmation and three thank-you), with no owner notification during the ten-second observation window. [Ticket::notifyAdmin](../lib/model/doctrine/Ticket.class.php) attempts notification. [The spool](../lib/mailer/policatDoctrineSpool.class.php) deletes before sending and catches delivery exceptions. This run does not establish a cause. The scenario reports missing delivery separately and checks recipient and multiplicity if delivery succeeds.
-- Both links act on GET and use the same deletion code. See `executeUnsubscribe` and `executeDelete` in the [widget controller](../apps/widget/modules/widget/actions/actions.class.php), and the history of the unsubscribe link (`a76e5b9`) and deletion ticket (`60f870f`).
+- **Possible delivery failure.** Deletion added one queue entry. After the worker drained all three entries, Mailpit held six messages (three confirmation and three thank-you), with no owner notification during the ten-second observation window. The spool at `bf26aff` deleted entries before sending and caught delivery exceptions. The cause of the missing notice was never established.
+- Both links acted on GET and used the same deletion code. See the history of the unsubscribe link (`a76e5b9`) and deletion ticket (`60f870f`).
 
 ## Export retention decision
 
 Delete server-side export files after 24 hours. Unsubscribe or deletion must immediately invalidate affected exports, even within that window. Deny further access through existing links and allow fresh exports under current permissions. Preserve incremental download history separately. Whether a production cleanup job existed is unknown.
 
-Epic 6 should verify revoked and unaffected downloads, repeated requests, the 24-hour boundary and incremental exports. The original run did not cover file expiry, ticket closure, external copies or backups.
+The [incremental download scenario](../test/characterization/increments.cjs) checks expiry, revocation and download history. [Ticket 19](../.scratch/security-privacy/issues/19-export-retention.md#resolution) records the affected and unaffected file checks.
 
 ## Deletion ticket follow-up
 
-Commit `60f870f` (#161) introduced a task for the data owner. The maintainer confirmed the purpose described in the [ticket text](../lib/model/doctrine/TicketTable.class.php#L148). The owner needs to remove the supporter's data from existing exports, downloads and mailing lists outside PoliCAT.
+Commit `60f870f` (#161) introduced a task for the data owner. The maintainer confirmed the purpose described in the [ticket text](../lib/model/doctrine/TicketTable.class.php). The owner needs to remove the supporter's data from existing exports, downloads and mailing lists outside PoliCAT.
 
-Keep only the supporter's email address as an identifier in the ticket. Omit the name. Preserve the [close handler](../apps/frontend/modules/ticket/actions/actions.class.php#L216) that deletes the ticket. Send the owner a generic notice linking to the authenticated dashboard. Include no personal data in the subject, body or link. The [current notification code](../lib/model/doctrine/Ticket.class.php#L36) includes the ticket text. Delivery was not observed in the test.
+The dashboard ticket identifies the supporter by email only. Closing it calls [deleteTicket](../apps/frontend/modules/ticket/actions/actions.class.php). For deletion requests, [Ticket::notifyAdmin](../lib/model/doctrine/Ticket.class.php) delegates to [DeletionNotices::created](../lib/util/DeletionNotices.class.php). The notice links to the authenticated dashboard and omits the supporter's name and address.
 
-In Epic 6, verify the ticket contents, removal on closure and delivery of a notice without personal data.
+The [withdrawal test](../test/characterization/withdrawal.cjs) verifies ticket contents, removal on closure and delivery of the generic notice.
 
-The [optional duplicate check](../lib/model/doctrine/TicketTable.class.php#L223) prevents creation of a matching open ticket before notification. It defaults to off and the [deletion path](../apps/widget/modules/widget/actions/actions.class.php#L582) does not enable it. [Pledge digests](../lib/task/geoCronTask.class.php#L126) group target emails separately. Neither mechanism explains a missing notice after a ticket was created. Trace the queued message through transport acceptance before attributing the failure to suppression.
+The [widget controller](../apps/widget/modules/widget/actions/actions.class.php) creates a separate ticket for each deletion. The [optional duplicate check](../lib/model/doctrine/TicketTable.class.php) is off for this path. [Pledge digests](../lib/task/geoCronTask.class.php) group target emails independently of owner notifications.
 
 ## Deletion notification schedule
 
 Create a separate ticket immediately for each deletion request. Notify the responsible data owner immediately about the first ticket. Group further tickets for that owner during the next 24 hours and send one summary at the end of the window only if additional tickets arrived. Keep each ticket visible in the dashboard from creation. Both notices must omit personal data.
 
-Verify that a second owner receives an independent immediate notice, a single ticket produces no summary, and additional tickets do not postpone the first owner's deadline.
+The [deletion notice test](../test/characterization/deletion-notices.cjs) checks independent owner windows, the absence of a summary for a single ticket and the fixed deadline for additional tickets.
 
 ## Unresolved deletion tickets
 

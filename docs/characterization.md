@@ -1,6 +1,6 @@
 # Functional characterization
 
-See the [complete suite](characterization-baseline.md) for scenario commands and observed defects, and the [matched measurements](matched-measurements.md) for the current load comparison.
+Use the [Epic 7 baseline](performance-baseline.md) for paired load comparisons and the [integrated verification](performance-checks.md#integrated-verification) for the broader functional suite. The [Epic 2 baseline](characterization-baseline.md) preserves the original scenario commands and observed defects.
 
 Use the [local development prerequisites](local-development.md) with Compose 2.24.4 or newer for the override tags. From the repository root in PowerShell 7 run
 

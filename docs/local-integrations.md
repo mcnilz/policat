@@ -1,8 +1,10 @@
 # Integration boundaries for local development
 
-Epic 4 removed Facebook page tabs, Tawk.to, XHProf/XHGui, Rapidmail, PayPal and OpenECI. Run `./characterize.ps1 retained` for contact, billing, provider settings, sharing, donations and API offsets. The following inventory records the original decisions.
+Epic 4 removed Facebook page tabs, Tawk.to, XHProf/XHGui, Rapidmail, PayPal and OpenECI. Run `./characterize.ps1 retained` for [regression checks](../test/characterization/retained.cjs) covering contact, billing, provider settings, sharing, donations and API offsets.
 
-Static review of the two routing files, controllers, schema, StoreTable, Composer graph and crontab at 5c64998. The checks below are for ticket 08. No provider account or live request is needed. Keep the existing petition, translation, ownership, quota, opt-in and verification logic. Do not start the historical crontab.
+## Historical integration inventory
+
+The table records the original integration boundaries at `5c64998` and the local isolation decisions for ticket 08. See the sections below for subsequent changes. Use synthetic data with no live provider accounts or external requests. Do not start the historical crontab.
 
 | Boundary and data flow | Local decision and check |
 | --- | --- |
@@ -20,9 +22,9 @@ No background scheduler is required for these checks. A container network cannot
 
 ## Billing and payment decision
 
-PoliCAT is intended for self-hosted open-source use. Preserve the full billing workflow, including products, orders, tax calculation, invoices, payment status, campaign activation and quotas. Manual bank transfer is the only payment method to retain. Verify that an operator can issue an invoice and [record receipt of payment](../apps/frontend/modules/order/actions/actions.class.php#L225) without an external payment provider.
+PoliCAT is intended for self-hosted open-source use. Preserve the full billing workflow, including products, orders, tax calculation, invoices, payment status, campaign activation and quotas. Manual bank transfer is the only payment method to retain. Verify that an operator can issue an invoice and [record receipt of payment via `executePaid`](../apps/frontend/modules/order/actions/actions.class.php) without an external payment provider.
 
-Remove integrated payment options other than bank transfer, including PayPal checkout and PayPal donation forms. Trace routes, callbacks, settings, dependencies and stored fields separately from the retained billing workflow.
+Epic 4 removed [PayPal checkout](../.scratch/legacy-removal/issues/05-remove-paypal-checkout.md#resolution) and [PayPal donation forms](../.scratch/legacy-removal/issues/06-remove-paypal-donations.md#resolution). External donation links remain available.
 
 ## API v2 and collaboration
 
@@ -30,13 +32,13 @@ Collaboration between organizations is a core PoliCAT use case. Retain and moder
 
 ## Profiling in production
 
-The maintainer used profiling under real production traffic. Remove the historical XHProf request hooks and helper along with the XHGui profiling infrastructure. Keep profiling optional and support production diagnostics without a cloud service.
+The maintainer used profiling under real production traffic. Epic 4 [removed the XHProf request hooks and XHGui infrastructure](../.scratch/legacy-removal/issues/03-remove-profiling-hooks.md#resolution).
 
 See the [isolated PHP-SPX and Reli evaluation](performance-checks.md#local-profiling) for PHP 8.5 compatibility, privileges, captured data and measured overhead. Restrict both tools to synthetic diagnostics pending deployment review.
 
 ## Support and contact
 
-Remove Tawk.to without replacing it with another live chat. Remove the scripts, user attributes and chat settings from both frontend layouts and their menus. Keep the [internal contact form](../apps/frontend/modules/d_home/actions/actions.class.php#L108) and ticket workflow. Let operators configure an optional support link in the backend. Verify that internal contact and ticket handling work with and without a support link and that neither layout contacts Tawk.to.
+Epic 4 removed Tawk.to. [The contact form](../apps/frontend/modules/d_home/actions/actions.class.php) uses `executeContact` and the internal ticket workflow. Administrators can configure an optional support link. The [frontend checks](frontend-build.md#operator-checks) cover both layouts.
 
 ## Self-hosted bot protection
 
@@ -52,28 +54,28 @@ Verify registration and signing with synthetic requests, including repeated subm
 
 ## Bounce handling
 
-Retain and modernize the provider-independent bounce interface. Keep webhooks optional, preserve [bounce fields in subscriber exports](php-modernization.md#remaining-observations) and suppress further delivery attempts to permanently undeliverable addresses.
+Retain and modernize the provider-independent bounce interface. Keep webhooks optional, preserve [bounce fields in subscriber exports](../lib/model/doctrine/Download.class.php) and suppress further delivery attempts to permanently undeliverable addresses.
 
-The [hard bounce handler](../apps/widget/modules/api_v2_incomming/actions/actions.class.php#L172) checks verification independently of counting. Preserve the [administrative setting](../lib/model/doctrine/StoreTable.class.php#L335) that permits immediate deletion of unverified signings. If enabled, deleting a counted but unverified signing must reduce the public count by one. If disabled, record the bounce and keep the signing and count. Always retain verified signings, including those awaiting a separate newsletter opt-in.
+The [`recordSigningBounce` handler](../apps/widget/modules/api_v2_incomming/actions/actions.class.php) checks verification independently of counting. Preserve the [administrative setting](../lib/model/doctrine/StoreTable.class.php) that permits immediate deletion of unverified signings. If enabled, deleting a counted but unverified signing must reduce the public count by one. If disabled, record the bounce and keep the signing and count. Always retain verified signings, including those awaiting a separate newsletter opt-in.
 
 Verify both settings with pending, counted unverified and verified signings. Replaying a bounce must not decrement the count twice.
 
 ## Newsletter export providers
 
-The maintainer confirmed that Rapidmail was a customer request. Remove the Rapidmail adapter, its settings and provider-specific calls. Retain the [general newsletter export interface](../lib/mailexport/Mailexport.class.php) for future providers. Rapidmail is currently the only registered provider. Verify that an empty provider list causes no outbound requests and that opt-in handling and manual CSV exports still work.
+Epic 4 [removed Rapidmail](../.scratch/legacy-removal/issues/04-remove-rapidmail.md#resolution). [MailExport::SERVICES](../lib/mailexport/Mailexport.class.php) is empty. The scheduled `policat:mailexport` task has no registered provider to call. Manual [subscriber CSV downloads](export-characterization.md#subscriber-export-rule) remain available.
 
 ## OpenECI removal
 
 The maintainer confirmed that a customer requested the OpenECI integration. The European Citizens' Initiative continues, but initiatives registered since 1 January 2023 must use the [European Commission's central system](https://citizens-initiative.europa.eu/how-it-works/history_en) for online collection.
 
-Remove the entire OpenECI integration, including its action type, embedded form, settings, API calls, scheduled counter imports and integration-specific fields. Preserve general referral functionality. The [incremental export scenario](incremental-exports.md#referral-display) currently uses OpenECI to expose a CSV column. Separate shared referral behavior from OpenECI-specific reporting and retain coverage for shared behavior on a supported action type.
+Epic 4 [removed OpenECI](../.scratch/legacy-removal/issues/07-remove-openeci.md#resolution), including the action type and scheduled counter imports. The [incremental export scenario](incremental-exports.md#referral-display) now checks referral display on an ordinary petition.
 
 ## Facebook page tabs and sharing
 
-Remove Facebook page tabs completely, including canvas and tab routes, templates, SDK references, configuration and page mappings. Preserve the independent ability to share an action.
+Epic 4 removed Facebook page tabs, canvas and tab routes, templates, SDK references, configuration and page mappings. Sharing remains independent.
 
 Administrators configure the available sharing channels centrally in the backend. Organizers choose a subset for each action. Verify that two actions can show different selections and that a centrally disabled channel disappears from both, even if previously selected.
 
 ## External donation links
 
-Keep the [external donation page link](../apps/frontend/lib/form/EditPetitionForm.class.php#L383), including [language-specific URLs and explanatory text](../apps/frontend/lib/form/TranslationForm.class.php#L274). Preserve the organizer's choice to let [widget owners edit the link and text](../apps/frontend/lib/form/EditWidgetForm.class.php#L228). Verify both permission settings and translated links independently of PayPal when removing the integration.
+Keep the [external donation page link](../apps/frontend/lib/form/EditPetitionForm.class.php), including [language-specific URLs and explanatory text](../apps/frontend/lib/form/TranslationForm.class.php). Preserve the organizer's choice to let [widget owners edit the link and text](../apps/frontend/lib/form/EditWidgetForm.class.php). The `retained` scenario checks donation links independently of PayPal.

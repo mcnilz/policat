@@ -1,6 +1,6 @@
 # Signing with identical starting data
 
-Use this comparison for Epic 2. Earlier measurements in the [coverage report](characterization-baseline.md) used different starting data. After review, both workloads create the same six signing widgets, one counted duplicate control, 19 export fixtures and two authenticated competitor sessions before preparing the cache. Only the mixed runs issue competing requests during measurement.
+Use the [Epic 7 baseline](performance-baseline.md) for current comparisons. This report preserves the corrected Epic 2 comparison. Earlier measurements in the [coverage report](characterization-baseline.md) used different starting data. After review, both workloads create the same six signing widgets, one counted duplicate control, 19 export fixtures and two authenticated competitor sessions before preparing the cache. Only the mixed runs issue competing requests during measurement.
 
 Run the [signing-only series](signing-measurements.md) followed by the [mixed series](concurrent-measurements.md) sequentially on an idle Docker host. Repeat failed states separately. The first cold run used `13fbd43`, the remaining runs used `f37c37e` with the same measurement code and setup. The environment and resource limits match the [repeat run](characterization-baseline.md#reproduce). Each cold start had zero cache files and hits. Warm starts had 80 files and 78 warm-up hits.
 

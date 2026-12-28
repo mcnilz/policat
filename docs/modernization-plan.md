@@ -8,11 +8,11 @@ Martin confirmed there is no installed system to migrate and no mandatory legacy
 
 The target is a self-hosted open-source platform. [Keep the full billing workflow and retain manual bank transfer as the only payment method](local-integrations.md#billing-and-payment-decision). Preserve [external donation links, translations and widget owner settings](local-integrations.md#external-donation-links).
 
-[Remove Facebook page tabs and preserve sharing](local-integrations.md#facebook-page-tabs-and-sharing). Administrators configure channels centrally and organizers select which ones to show per action.
+Epic 4 [removed Facebook page tabs and preserved sharing](local-integrations.md#facebook-page-tabs-and-sharing). Administrators configure channels centrally and organizers select which ones to show per action.
 
-[Remove OpenECI completely](local-integrations.md#openeci-removal) and preserve general referral functionality.
+Epic 4 [removed OpenECI](local-integrations.md#openeci-removal) and preserved general referral functionality.
 
-[Remove Rapidmail and keep the general newsletter export interface](local-integrations.md#newsletter-export-providers) for future providers.
+Epic 4 [removed Rapidmail and kept the newsletter export interface](local-integrations.md#newsletter-export-providers) for future providers.
 
 [Retain and modernize API v2](local-integrations.md#api-v2-and-collaboration) to support collaboration between organizations, a core PoliCAT use case.
 
@@ -20,7 +20,7 @@ The target is a self-hosted open-source platform. [Keep the full billing workflo
 
 [Use self-hosted bot protection](local-integrations.md#self-hosted-bot-protection). Keep additional CAPTCHA checks configurable in administration.
 
-[Remove Tawk.to](local-integrations.md#support-and-contact). Preserve internal contact and ticket handling and add an optional support link configurable in the backend.
+Epic 4 [removed Tawk.to](local-integrations.md#support-and-contact). Internal contact and ticket handling remain available alongside an optional support link.
 
 ## Epic checklist
 
@@ -43,7 +43,7 @@ The [clean installation](local-development.md#database-baseline) now starts at v
 
 ## Epic 2 findings to address
 
-Epic 2 recorded the behavior, including failures that the characterization scenarios allow. The following work remains open unless marked resolved. Use the linked reproductions to verify each change and turn agreed outcomes into regression checks.
+The middle column records the original Epic 2 findings. The last column tracks the fixes and regression checks. Deployment and storage checks remain separate [release requirements](security.md#retention-and-release-checks).
 
 | Epic and work package | Finding | Follow-up and verification |
 | --- | --- | --- |
@@ -55,10 +55,10 @@ Epic 2 recorded the behavior, including failures that the characterization scena
 | 6 · Security and Privacy · R2 | With mandatory verification, [later opt-in](retries.md) temporarily removed a verified participant from the count. | Resolved in [ticket 04](../.scratch/security-privacy/issues/04-newsletter-consent.md#resolution). Keep the verified signing counted. Require confirmation only for the new opt-in. [Remind once after three days and discard only the unconfirmed opt-in after fourteen days](maintenance-characterization.md#agreed-maintenance-rules). Check both counters and subscriber exports through confirmation or cleanup. |
 | 6 · Security and Privacy · R2 | Maintenance skips signings that count immediately, including outstanding newsletter opt-ins. | Resolved in [ticket 05](../.scratch/security-privacy/issues/05-pending-deadlines.md#resolution). [Keep the signing counted](maintenance-characterization.md#agreed-maintenance-rules). Only an outstanding opt-in triggers one reminder after three days and removal of that opt-in after fourteen days. Test both immediate-count modes. |
 | 6 · Security and Privacy · R4 | A limited member requesting subscribers received participant data instead. | Resolved in [ticket 16](../.scratch/security-privacy/issues/16-data-access.md#resolution). [Hide unauthorized subscriber controls and return HTTP 403](access-characterization.md#subscriber-access-decision) on direct requests. Verify no substitute file or download state changes. Preserve authorized participant access. |
-| 6 · Security and Privacy · R4 | An earlier subscriber CSV remained accessible after unsubscribe and deletion. | [Delete server-side export files after 24 hours](withdrawal.md#export-retention-decision). Immediately revoke affected exports on unsubscribe or deletion. Preserve incremental history and test unaffected files. |
-| 6 · Security and Privacy · R4 and R3 | The [deletion ticket](withdrawal.md#deletion-ticket-follow-up) retained the supporter's name and email. The owner notification did not arrive during the test. | [Owner follow-up](withdrawal.md#owner-follow-up) now retains only the address until closure and verifies generic notification in Mailpit. The [24-hour summary](withdrawal.md#deletion-notification-schedule) remains open. |
-| 6 · Security and Privacy · R3 | A queued thank-you message was delivered after deletion. | [Cancel unsent signing mail](withdrawal.md#mail-cancellation-decision), including confirmed target deliveries, on deletion. Preserve the owner notice. Unsubscribe cancels only newsletter-related mail. |
-| 6 · Security and Privacy · R4 | Unresolved deletion tickets retain the supporter's email address. | [Configure deadlines centrally](withdrawal.md#unresolved-deletion-tickets). Default to reminders on days 7 and 14, escalation on day 21 and removal of personal data on day 30. |
+| 6 · Security and Privacy · R4 | An earlier subscriber CSV remained accessible after unsubscribe and deletion. | Resolved in [ticket 19](../.scratch/security-privacy/issues/19-export-retention.md#resolution). [Delete server-side export files after 24 hours](withdrawal.md#export-retention-decision). Immediately revoke affected exports on unsubscribe or deletion. Preserve incremental history and test unaffected files. |
+| 6 · Security and Privacy · R4 and R3 | The [deletion ticket](withdrawal.md#deletion-ticket-follow-up) retained the supporter's name and email. The owner notification did not arrive during the test. | Resolved in [ticket 13](../.scratch/security-privacy/issues/13-deletion-notice.md#resolution) and [ticket 14](../.scratch/security-privacy/issues/14-notice-batching.md#resolution). The [owner notice](withdrawal.md#owner-follow-up) omits personal data. Additional tickets for that owner trigger one [24-hour summary](withdrawal.md#deletion-notification-schedule). |
+| 6 · Security and Privacy · R3 | A queued thank-you message was delivered after deletion. | Resolved in [ticket 11](../.scratch/security-privacy/issues/11-cancel-mail.md#resolution). [Cancel unsent signing mail](withdrawal.md#mail-cancellation-decision), including confirmed target deliveries, on deletion. Preserve the owner notice. Unsubscribe cancels only newsletter-related mail. |
+| 6 · Security and Privacy · R4 | Unresolved deletion tickets retain the supporter's email address. | Resolved in [ticket 15](../.scratch/security-privacy/issues/15-deletion-follow-up.md#resolution). [Configure deadlines centrally](withdrawal.md#unresolved-deletion-tickets). Default to reminders on days 7 and 14, escalation on day 21 and removal of personal data on day 30. |
 | 7 · Database and Performance · D1 | Intermittent HTTP 500 responses occurred during [submission](signing-measurements.md) and [confirmation](matched-measurements.md) under load. | [Investigation completed](signing-failures.md). The previous file cache reproduced both failures under controlled contention. Eight regular runs passed. Historical failures without matching traces remain unattributed. |
 
 **Epic 8 · Operational Readiness · O1** should rerun the agreed checks in CI and review unresolved failures and privacy risks before release. A successful rerun must not hide a failed attempt.
@@ -73,7 +73,7 @@ Epic 7 established the [paired baseline](performance-baseline.md) and [verified 
 
 ## Epic 3 export follow-up
 
-Keep the [bounce information in subscriber exports](php-modernization.md#remaining-observations). Ticket 18 corrected the swapped values without changing the CSV headers or their order. Increments verifies both columns with distinct, nonempty values.
+Keep the [bounce information in subscriber exports](export-characterization.md#subscriber-export-rule). Ticket 18 corrected the swapped values without changing the CSV headers or their order. The [incremental export test](../test/characterization/increments.cjs) verifies both columns with distinct, nonempty values.
 
 ## Work packages
 
