@@ -8,12 +8,19 @@ extensions:
     endpoint: 127.0.0.1:13133
     path: /ready
 processors:
+  # Independent FPM requests can finish exporting in a different order.
+  # Use receipt time for local delta accumulation. Preserve span and log times.
+  transform/receipt:
+    metric_statements:
+      - set(datapoint.time, Now()) where metric.aggregation_temporality == AGGREGATION_TEMPORALITY_DELTA
+      - set(datapoint.start_time_unix_nano, datapoint.time_unix_nano - 1) where metric.aggregation_temporality == AGGREGATION_TEMPORALITY_DELTA
   deltatocumulative:
     max_stale: 15m
     max_streams: 2048
 exporters:
-  otlp_http/metrics:
-    endpoint: http://127.0.0.1:9090/api/v1/otlp
+  prometheus:
+    endpoint: 127.0.0.1:9464
+    metric_expiration: 15m
   otlp_http/traces:
     endpoint: http://127.0.0.1:4418
   otlp_http/logs:
@@ -29,5 +36,5 @@ service:
       exporters: [otlp_http/logs]
     metrics:
       receivers: [otlp]
-      processors: [deltatocumulative]
-      exporters: [otlp_http/metrics]
+      processors: [transform/receipt, deltatocumulative]
+      exporters: [prometheus]

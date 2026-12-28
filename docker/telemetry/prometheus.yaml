@@ -1,0 +1,7 @@
+# Scrape one cumulative snapshot instead of writing competing points in the same millisecond.
+scrape_configs:
+  - job_name: policat
+    scrape_interval: 1s
+    scrape_timeout: 900ms
+    static_configs:
+      - targets: ["127.0.0.1:9464"]

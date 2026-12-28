@@ -1,5 +1,7 @@
 # Local OpenTelemetry checks
 
+Keep collection off by default. See the [measured costs and unresolved overhead](telemetry-measurements.md) before enabling it. For the disposable load harness, `-Telemetry probe` uses a high-rate test receiver and `-Telemetry stack` runs the private LGTM stack at twelve traces per minute without publishing any host ports.
+
 Use a disposable project, synthetic data and Mailpit only. Run the [local setup](local-development.md) first to generate secrets and assets. Stop the base project to free its ports. Never deploy the local PHP image. The [validator exception](../.scratch/operational-readiness/issues/01-mail-validator.md) is a release blocker.
 
 ## Start and verify
@@ -21,6 +23,10 @@ The [LGTM 0.44.0 bundle](https://github.com/grafana/docker-otel-lgtm/releases/ta
 The bundle is limited to two CPUs and 2 GiB including a 512 MiB temporary /data filesystem. Stop or recreate LGTM to discard the signals. Prometheus also has a two-hour retention target. A full filesystem can lose signals earlier. The Collector keeps at most 2,048 delta streams for 15 minutes of inactivity. Restarting it resets cumulative totals.
 
 ## Admission
+
+The local Collector treats each delta as an event at receipt, using a one-nanosecond interval for accumulation. Execution duration is measured by PHP. Log and trace timestamps remain unchanged. Prometheus scrapes cumulative counters and histograms on private loopback once per second. Bursts within a scrape period are combined. Rates need a prior scrape and may miss the first burst. Restarting before a scrape can lose the final increment. For an isolated ordering check run `node test/telemetry/order.mjs policat-otel-check` once on a fresh stack.
+
+The exporter uses a shared 150 ms deadline across serialization and network calls, a 16 KiB limit per signal and no retries. A slow startup can exhaust the deadline before the last signal. Check for `Local telemetry drops` in restricted diagnostics and use the readiness and data source checks above. A successful response only confirms local acceptance. Reconcile business results with durable records and Mailpit.
 
 Collection is off by default. The overlay opts in via `POLICAT_OTLP_LOCAL_PROBE=1`. Set `POLICAT_TRACES_PER_MINUTE` before starting Compose (local default 12). Use a decimal integer without padding, up to ten digits. Zero, absent or invalid values in PHP deny new traces. Metrics and logs remain independent. No caller-supplied propagation is accepted.
 

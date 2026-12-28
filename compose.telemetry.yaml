@@ -45,6 +45,7 @@ services:
       PYROSCOPE_EXTRA_ARGS: "-usage-stats.enabled=false"
     volumes:
       - ./docker/telemetry/collector.yaml:/otel-lgtm/otelcol-config.yaml:ro
+      - ./docker/telemetry/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
       - ./docker/telemetry/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/policat.yaml:ro
       - ./docker/telemetry/dashboards:/etc/policat-dashboards:ro
     healthcheck:

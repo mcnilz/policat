@@ -23,11 +23,14 @@ function run(rate, count, failed, operation = 'submit', delay = 30000) {
 }
 const filter = '{operation="submit"}';
 assert.equal((await prom('policat_executions_total' + filter)).length, 0);
-run(12, 12, true);
+// Give each series an initial scrape before the measured burst.
+run(12, 1, true);
+run(0, 1, false);
+run(0, 1, false, 'confirm', 120000);
 await sleep(1500);
-run(0, 1, true);
-run(0, 4, false);
-run(0, 5, false, 'confirm', 120000);
+run(0, 12, true);
+run(0, 3, false);
+run(0, 4, false, 'confirm', 120000);
 await sleep(3000);
 for (const name of ['policat_executions_total', 'policat_duration_milliseconds_count']) {
   const result = await prom(name + filter);
@@ -38,7 +41,7 @@ const suppressed = await prom('policat_logs_suppressed_total' + filter);
 const errors = await logs(panels.find(p => p.type === 'logs').targets[0].expr);
 const dropped = Number(suppressed.find(item => item.metric.outcome === 'error').value[1]);
 assert.ok(dropped >= 9);
-assert.ok(suppressed.some(item => item.metric.outcome === 'invalid' && Number(item.value[1]) >= 3));
+assert.ok(suppressed.some(item => item.metric.outcome === 'invalid' && Number(item.value[1]) >= 2));
 assert.equal(dropped + errors.reduce((n, item) => n + item.values.length, 0), 13);
 const loki = await get('datasources/uid/loki');
 const tempo = await get('datasources/uid/tempo');

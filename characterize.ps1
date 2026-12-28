@@ -3,7 +3,7 @@ param(
     [ValidatePattern('^[a-z][a-z0-9-]*$')][string]$Scenario = 'signing',
     [ValidateSet('local', 'chromium', 'firefox', 'webkit')][string]$Engine = 'local',
     [switch]$ForceFailure,
-    [ValidateSet('off','probe','zero','unavailable')][string]$Telemetry = 'off',
+    [ValidateSet('off','probe','zero','unavailable','stack')][string]$Telemetry = 'off',
     [ValidateSet('none','spx','reli','reli-ptrace')][string]$Profiler = 'none'
 )
 $ErrorActionPreference = 'Stop'
@@ -17,6 +17,7 @@ $compose = 'compose','-p',$project,'-f',"$PSScriptRoot/docker-compose.yml",'-f',
 if ($Telemetry -ne 'off') {
     $compose += '-f',"$checks/telemetry.yaml"
     if ($Telemetry -eq 'zero') { $compose += '-f',"$checks/zero-traces.yaml" }
+    if ($Telemetry -eq 'stack') { $compose += '-f',"$checks/stack.yaml" }
 }
 if ($Scenario -ceq 'concurrency') {
     $compose += '-f',"$checks/concurrency.yaml"
@@ -36,6 +37,13 @@ if ($Scenario -match '^jmeter-.*(cold|warm)$' -or $Scenario -eq 'open-form') {
 function Invoke-DockerCheck {
     & docker @args 2>$null
     if ($LASTEXITCODE) { throw 'Docker operation failed.' }
+}
+
+function Get-CollectorUsage {
+    $values = Invoke-DockerCheck @compose exec -T lgtm sh -ec 'cat /sys/fs/cgroup/cpu.stat /sys/fs/cgroup/memory.peak; du -sk /data'
+    if ($values[0] -notmatch '^usage_usec (\d+)$') { throw 'No collector CPU sample.' }
+    $cpu = [long]$Matches[1]
+    return @($cpu, [long]$values[-2], [long]($values[-1] -split '\s+')[0])
 }
 
 $stage = 'setup'
@@ -140,6 +148,7 @@ try {
             reliforp/reli-prof:0.12.0@sha256:85833c0ee09b496645423ef1570dd0f7a165bea61a1adb789a01982de4f36738 `
             -d memory_limit=512M /app/reli inspector:trace --pid=$worker > $null
     }
+    if ($Telemetry -eq 'stack') { $initialUsage = Get-CollectorUsage }
     $stage = 'browser'
     $passed = $false
     docker run --rm --name "$project-browser" --network "container:$gateway" `
@@ -165,6 +174,17 @@ try {
             }
         }
     if ($LASTEXITCODE -or !$passed) { throw 'Scenario failed.' }
+    if ($Telemetry -eq 'stack') {
+        $stage = 'collector verification'
+        $usage = Get-CollectorUsage
+        $cost = [math]::Round(($usage[0]-$initialUsage[0])/1000), ($usage[1]/1024), ($usage[2]-$initialUsage[2])
+        "LGTM CPU ms, peak KiB, data delta KiB $($cost -join ',')"
+        $drops = docker @compose logs --no-color php 2>$null |
+            Select-String 'Local telemetry drops: (\d+)' |
+            ForEach-Object { [int]$_.Matches[0].Groups[1].Value } | Measure-Object -Sum
+        "Signals reported lost in PHP container logs $([int]$drops.Sum)"
+        Invoke-DockerCheck @compose exec -T php php /checks/stack.php $Scenario
+    }
     if ($Telemetry -in 'probe','zero') {
         $stage = 'local OTLP verification'
         Invoke-DockerCheck @compose exec -T php php /checks/telemetry.php $Scenario $Telemetry

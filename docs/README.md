@@ -9,6 +9,7 @@ Start with the [quick start](../README.md#quick-start) to run PoliCAT locally or
 - [Frontend build](frontend-build.md) explains how to rebuild the frontend assets and check the results.
 - [Local integrations](local-integrations.md) lists external services and explains which were removed, disabled or replaced for local use.
 - [OpenTelemetry](telemetry.md) shows how to collect and verify telemetry in a disposable local environment.
+- [Telemetry measurements](telemetry-measurements.md) compares signing costs with collection disabled, enabled and unavailable.
 
 ## Architecture and modernization
 
