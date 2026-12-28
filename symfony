@@ -11,4 +11,5 @@
 
 chdir(dirname(__FILE__));
 require_once(dirname(__FILE__).'/config/ProjectConfiguration.class.php');
+Telemetry::start('cli');
 include(sfCoreAutoload::getInstance()->getBaseDir().'/command/cli.php');

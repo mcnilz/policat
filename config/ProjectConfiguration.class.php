@@ -8,7 +8,10 @@
  * http://www.opensource.org/licenses/mit-license.php
  */
 
+// Only the explicit application providers may export signals.
+putenv('OTEL_PHP_AUTOLOAD_ENABLED=false');
 require_once __DIR__ . '/../lib/vendor/autoload.php'; // from composer
+require_once __DIR__ . '/../lib/telemetry/Telemetry.php';
 if (!class_exists('Memcache')) {
   // PHP 7 support for memcache is back! see https://pecl.php.net/package/memcache version 4 🙂
   require_once __DIR__ . '/../lib/memcacheshim/memcacheshim.php';
