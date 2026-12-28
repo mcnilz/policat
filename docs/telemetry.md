@@ -28,6 +28,14 @@ For a single Linux host, provision one private regular file containing zero and 
 
 One nonblocking file lock and one bounded read check the previous admission. Only a grant writes a timestamp. Contention, malformed state and missing storage deny admission. There is no catch-up after idle time. Use local storage only because filesystem I/O itself has no hard deadline. Run `php test/telemetry/budget.php` and `node test/telemetry/check.mjs` to exercise pacing, drop counts and context isolation.
 
+## Signing dashboard
+
+Open [Signing](http://127.0.0.1:13000/d/policat-signing). Filter by operation and outcome. Durations cover PHP execution up to export. The dashboard uses five-minute counter rates. Missing series or fewer than two observations can leave gaps. Cumulative sample counts reset with the Collector or stale stream eviction. Quantiles interpolate within explicit millisecond buckets at 1, 5, 10, 25, 50, 75, 100, 150, 200, 250, 350, 500, 750, 1000, 2000, 5000 and 10000. Values above the last finite bound cannot be resolved.
+
+Expand an error log with a trace ID to follow its Tempo link. Use the trace's logs link to return to Loki. Technical error logs share one admission per second via a second file with the same initialization and permissions, suffixed `.errors`. Missing coordination suppresses those logs and increments the suppression counter. Validation failures including replays use `invalid`. Unchanged submissions use `duplicate`. The client receives no diagnostic labels.
+
+On a fresh disposable stack without schema or other traffic, run `node test/telemetry/dashboard.mjs policat-otel-check` once for synthetic error and duration checks. Run `node test/telemetry/fpm.mjs policat-otel-check` to exercise controlled HTTP failures on both apps across a graceful FPM reload. Repeat the latter after setting `$env:POLICAT_TRACES_PER_MINUTE='0'` and running `docker @stack up -d --wait`. Clear the variable after testing. The browser checks use separate projects with `./characterize.ps1 signing -Telemetry zero`, `./characterize.ps1 protection -Telemetry probe` and `./characterize.ps1 concurrency -Telemetry probe`.
+
 ## Stop and clean up
 
 ```powershell

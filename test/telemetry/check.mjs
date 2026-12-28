@@ -13,6 +13,7 @@ const probe = 'test/telemetry/probe.php';
 const dir = mkdtempSync(join(tmpdir(), 'policat-'));
 const state = join(dir, 'budget');
 writeFileSync(state, '0\n');
+writeFileSync(state + '.errors', '0\n');
 const env = {
   ...process.env,
   POLICAT_OTLP_LOCAL_PROBE: '1',
@@ -57,7 +58,7 @@ receiver.listen(4318, '127.0.0.1');
 await once(receiver, 'listening');
 try {
   assert.equal(await cli('0'), '');
-  assert.match(await cli('1', '16M'), /drops: 3/);
+  assert.match(await cli('1', '16M'), /drops: 2/);
   assert.equal(signals.length, 0);
   assert.equal(await cli('1'), '');
   assert.equal(signals.length, 6);
@@ -80,6 +81,7 @@ try {
   }
   assert.doesNotMatch(diagnostics, /canary|Local telemetry drops/);
   for (const [command, code] of [['-V', 0], ['missing:telemetry-probe', 1]]) {
+    writeFileSync(state + '.errors', '0\n');
     const task = spawn('php', [...args, 'symfony', command], { env });
     assert.equal((await once(task, 'close'))[0], code);
   }
@@ -100,7 +102,10 @@ try {
     }
     const span = traces.scopeSpans[0].spans[0];
     const log = logs.scopeLogs[0].logRecords[0];
-    const metric = metrics.scopeMetrics[0].metrics[0];
+    const metric = metrics.scopeMetrics[0].metrics.find(item => item.name === 'policat.executions');
+    const duration = metrics.scopeMetrics[0].metrics.find(item => item.name === 'policat.duration');
+    assert.equal(duration.unit, 'ms');
+    assert.equal(duration.histogram.dataPoints[0].count, '1');
     assert.equal(span.name, 'policat.execution');
     assert.equal(log.body.stringValue, span.name);
     assert.equal(log.traceId, span.traceId);
@@ -112,7 +117,7 @@ try {
     assert.equal(metric.sum.dataPoints[0].asInt, '1');
     for (const item of [span, log, metric.sum.dataPoints[0]]) {
       assert.deepEqual(Object.fromEntries(item.attributes.map(a => [a.key, a.value.stringValue])),
-        {entry, outcome});
+        {entry, outcome, operation: entry});
     }
   }
   assert.equal(ids.size, cases.length);
@@ -145,6 +150,8 @@ try {
     await once(denied, 'close');
   }
   assert.equal(signals.filter(([path]) => path === '/v1/metrics').length, 3);
+  assert.equal(signals.filter(([path]) => path === '/v1/logs').length, 0);
+  assert.equal(JSON.stringify(signals).match(/policat.logs.suppressed/g).length, 3);
   assert.doesNotMatch(JSON.stringify(signals), /traceId|spanId|canary/);
   signals.length = 0;
   env.POLICAT_TRACES_PER_MINUTE = '600000';
@@ -179,5 +186,6 @@ try {
 }
 assert.match(await cli('1'), /drops: 3/);
 unlinkSync(state);
+unlinkSync(state + '.errors');
 rmdirSync(dir);
 console.log('Local OTLP lifecycle checks passed');

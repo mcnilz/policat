@@ -178,6 +178,7 @@ class widgetActions extends policatActions
       // It is a signing form
       if ($request->hasParameter($this->form->getName()))
       {
+        Telemetry::signing('submit', 'invalid');
         if ($this->petition->isBefore() || $this->petition->isAfter() || $this->require_billing) {
           return $this->renderText(json_encode(array('over' => true)));
         }
@@ -190,7 +191,12 @@ class widgetActions extends policatActions
         }
         $ajax_response_form = $this->form;
         $this->form->bind($values);
-        if ($this->form->isValid() && $this->form->saveParticipation())
+        $valid = $this->form->isValid();
+        $changed = $valid && $this->form->saveParticipation();
+        if ($valid) {
+          Telemetry::signing('submit', $changed ? 'accepted' : 'duplicate');
+        }
+        if ($changed)
         {
           if (sfConfig::get('sf_environment') === 'stress') // ONLY FOR STRESS TEST !!!
             $extra['code'] = $this->form->getObject()->getId() . '-' . $this->form->getObject()->getValidationData();
@@ -266,6 +272,7 @@ class widgetActions extends policatActions
   }
 
   public function executeValidate(sfWebRequest $request) {
+    Telemetry::signing($request->isMethod('post') ? 'confirm' : 'preview', 'invalid');
     return $this->supporterLink($request, 'validate');
   }
 
@@ -361,6 +368,7 @@ class widgetActions extends policatActions
         }
         $this->purposeLabel = $this->getContext()->getI18N()->__($labels[$purpose]);
         $this->setTemplate('review');
+        if ($purpose === 'validate') Telemetry::signing('preview', 'review');
         return;
       }
 
@@ -386,6 +394,7 @@ class widgetActions extends policatActions
         }
       }
       $connection->commit();
+      if ($purpose === 'validate') Telemetry::signing('confirm', 'confirmed');
     } finally {
       if ($post && $connection->getTransactionLevel() > 0) {
         $connection->rollback();

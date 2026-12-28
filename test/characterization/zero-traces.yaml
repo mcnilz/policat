@@ -1,0 +1,4 @@
+services:
+  php:
+    environment:
+      POLICAT_TRACES_PER_MINUTE: "0"

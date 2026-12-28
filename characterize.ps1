@@ -3,7 +3,7 @@ param(
     [ValidatePattern('^[a-z][a-z0-9-]*$')][string]$Scenario = 'signing',
     [ValidateSet('local', 'chromium', 'firefox', 'webkit')][string]$Engine = 'local',
     [switch]$ForceFailure,
-    [ValidateSet('off','probe','unavailable')][string]$Telemetry = 'off',
+    [ValidateSet('off','probe','zero','unavailable')][string]$Telemetry = 'off',
     [ValidateSet('none','spx','reli','reli-ptrace')][string]$Profiler = 'none'
 )
 $ErrorActionPreference = 'Stop'
@@ -16,6 +16,7 @@ $checks = "$PSScriptRoot/test/characterization"
 $compose = 'compose','-p',$project,'-f',"$PSScriptRoot/docker-compose.yml",'-f',"$checks/compose.yaml"
 if ($Telemetry -ne 'off') {
     $compose += '-f',"$checks/telemetry.yaml"
+    if ($Telemetry -eq 'zero') { $compose += '-f',"$checks/zero-traces.yaml" }
 }
 if ($Scenario -ceq 'concurrency') {
     $compose += '-f',"$checks/concurrency.yaml"
@@ -109,9 +110,9 @@ try {
     $started = $true
     Invoke-DockerCheck @compose up -d --wait --build > $null
     if ($Telemetry -ne 'off') {
-        Invoke-DockerCheck @compose exec -T php php -r 'file_put_contents("/tmp/trace-budget", "0\n");'
+        Invoke-DockerCheck @compose exec -T php php -r 'foreach (["", ".errors"] as $suffix) file_put_contents("/tmp/trace-budget".$suffix, "0\n");'
     }
-    if ($Telemetry -eq 'probe') {
+    if ($Telemetry -in 'probe','zero') {
         Invoke-DockerCheck @compose exec -d php php -S 127.0.0.1:4318 /checks/telemetry.php
     }
     $stage = 'initialization'
@@ -164,9 +165,9 @@ try {
             }
         }
     if ($LASTEXITCODE -or !$passed) { throw 'Scenario failed.' }
-    if ($Telemetry -eq 'probe') {
+    if ($Telemetry -in 'probe','zero') {
         $stage = 'local OTLP verification'
-        Invoke-DockerCheck @compose exec -T php php /checks/telemetry.php
+        Invoke-DockerCheck @compose exec -T php php /checks/telemetry.php $Scenario $Telemetry
     }
     if ($Profiler -eq 'spx') {
         Invoke-DockerCheck @compose exec -T php php /checks/jmeter/spx.php

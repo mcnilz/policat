@@ -21,6 +21,16 @@ final class Telemetry {
   private static bool $registered = false;
   private static int $drops = 0;
   private static bool $record = false;
+  private static string $operation;
+  private static string $outcome;
+
+  public static function signing(string $operation, string $outcome): void {
+    if (self::$entry === 'widget' && in_array($operation, ['submit', 'preview', 'confirm'], true)
+        && in_array($outcome, ['invalid', 'accepted', 'duplicate', 'review', 'confirmed'], true)) {
+      self::$operation = $operation;
+      self::$outcome = $outcome;
+    }
+  }
 
   public static function start(string $entry, ?Closure $commandFailed = null): void {
     if (getenv('POLICAT_OTLP_LOCAL_PROBE') !== '1'
@@ -35,6 +45,8 @@ final class Telemetry {
     }
     self::$started = (int) (microtime(true) * 1e9);
     self::$entry = $entry;
+    self::$operation = $entry;
+    self::$outcome = 'completed';
     try {
       require_once __DIR__ . '/TraceBudget.php';
       self::$record = TraceBudget::admit((string) getenv('POLICAT_TRACE_STATE'),
@@ -54,7 +66,7 @@ final class Telemetry {
     }
     $entry = self::$entry;
     self::$entry = null;
-    self::$drops = self::$record ? 3 : 2;
+    self::$drops = self::$record ? 2 : 1;
     $last = error_get_last();
     $failed = $commandFailed || http_response_code() >= 500 || in_array($last['type'] ?? null,
       [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true);
@@ -78,7 +90,7 @@ final class Telemetry {
     $ended = (int) (microtime(true) * 1e9);
     $deadline = hrtime(true) + 150000000;
     $resource = ResourceInfo::create(Attributes::create(['service.name' => 'policat']));
-    $labels = ['entry' => $entry, 'outcome' => $failed ? 'error' : 'completed'];
+    $labels = ['entry' => $entry, 'operation' => self::$operation, 'outcome' => $failed ? 'error' : self::$outcome];
     $quiet = new NullLogger();
     $context = Context::getRoot();
     if (self::$record) {
@@ -94,17 +106,31 @@ final class Telemetry {
       $context = $span->storeInContext($context);
     }
 
-    $logs = LoggerProvider::builder()->setResource($resource)->setLogger($quiet)
-      ->addLogRecordProcessor(new SimpleLogRecordProcessor(new LogsExporter(new LocalTransport('logs', $deadline), $quiet)))
-      ->build();
-    $logs->getLogger('policat')->emit((new LogRecord('policat.execution'))
-      ->setAttributes($labels)->setContext($context));
+    $state = getenv('POLICAT_TRACE_STATE');
+    $emit = !$failed || ($state && TraceBudget::admit($state . '.errors', '60'));
+    if ($emit) {
+      ++self::$drops;
+      $logs = LoggerProvider::builder()->setResource($resource)->setLogger($quiet)
+        ->addLogRecordProcessor(new SimpleLogRecordProcessor(new LogsExporter(new LocalTransport('logs', $deadline), $quiet)))
+        ->build();
+      $logs->getLogger('policat')->emit((new LogRecord('policat.execution'))
+        ->setAttributes($labels)->setContext($context));
+    }
 
     $reader = new ExportingReader(new MetricExporter(new LocalTransport('metrics', $deadline),
       TemporalityPreference::delta(), $quiet));
     $metrics = MeterProvider::builder()->setResource($resource)->setLogger($quiet)->addReader($reader)->build();
-    $counter = $metrics->getMeter('policat')->createCounter('policat.executions', '1');
+    $meter = $metrics->getMeter('policat');
+    $counter = $meter->createCounter('policat.executions', '1');
     $counter->add(1, $labels, Context::getRoot());
+    $duration = $meter->createHistogram('policat.duration', 'ms', advisory: [
+      'ExplicitBucketBoundaries' => [1, 5, 10, 25, 50, 75, 100, 150, 200, 250, 350, 500, 750, 1000, 2000, 5000, 10000],
+    ]);
+    $duration->record(max(0, $ended - self::$started) / 1e6, $labels, Context::getRoot());
+    if (!$emit) {
+      $suppressed = $meter->createCounter('policat.logs.suppressed', '1');
+      $suppressed->add(1, $labels, Context::getRoot());
+    }
     $reader->collect();
   }
 }

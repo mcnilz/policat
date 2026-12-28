@@ -6,10 +6,15 @@ if (PHP_SAPI === 'cli') {
     echo json_encode($counts), "\n";
     foreach (['widget', 'frontend', 'cli'] as $entry) {
         $seen = $counts[$entry] ?? [];
-        if (empty($seen['traces']) || $seen['traces'] > ($seen['metrics'] ?? 0)
-            || $seen['logs'] !== $seen['metrics'] || $seen['traces'] !== ($seen['linked'] ?? 0)) {
+        $traces = $seen['traces'] ?? 0;
+        if (($argv[2] === 'zero') !== ($traces === 0) || empty($seen['metrics'])
+            || $seen['logs'] !== $seen['metrics'] || $traces !== ($seen['linked'] ?? 0)) {
             throw new Exception('Missing signal');
         }
+    }
+    if ($argv[1] === 'signing' && (($counts['submit.accepted'] ?? 0) !== 1
+        || ($counts['confirm.confirmed'] ?? 0) !== 1 || empty($counts['preview.review']))) {
+        throw new Exception('Missing signing outcome');
     }
     if (isset($counts['invalid'])) throw new Exception('Unexpected OTLP data');
     exit;
@@ -18,10 +23,16 @@ $signal = basename($_SERVER['REQUEST_URI']);
 $payload = file_get_contents('php://input');
 $data = json_decode($payload, true);
 $group = array_values($data)[0][0];
+if ($signal === 'metrics') {
+    $metrics = array_column($group['scopeMetrics'][0]['metrics'], null, 'name');
+    if (($metrics['policat.duration']['histogram']['dataPoints'][0]['count'] ?? null) !== '1') {
+        $counts['invalid'] = true;
+    }
+}
 $item = match ($signal) {
     'traces' => $group['scopeSpans'][0]['spans'][0],
     'logs' => $group['scopeLogs'][0]['logRecords'][0],
-    'metrics' => $group['scopeMetrics'][0]['metrics'][0]['sum']['dataPoints'][0],
+    'metrics' => $metrics['policat.executions']['sum']['dataPoints'][0],
 };
 $labels = array_column($item['attributes'], 'value', 'key');
 $entry = $labels['entry']['stringValue'] ?? '';
@@ -31,6 +42,14 @@ if (!in_array($entry, ['widget', 'frontend', 'cli'], true)
     $counts['invalid'] = true;
 } else {
     $counts[$entry][$signal] = ($counts[$entry][$signal] ?? 0) + 1;
+    if ($signal === 'metrics') {
+        $key = $labels['operation']['stringValue'] . '.' . $labels['outcome']['stringValue'];
+        if (preg_match('/^(submit|preview|confirm|frontend|widget|cli)\.(accepted|invalid|duplicate|confirmed|review|completed|error)$/D', $key)) {
+            $counts[$key] = ($counts[$key] ?? 0) + 1;
+        } else {
+            $counts['invalid'] = true;
+        }
+    }
     if ($signal === 'logs' && !empty($item['traceId'])) {
         $counts[$entry]['linked'] = ($counts[$entry]['linked'] ?? 0) + 1;
     }
