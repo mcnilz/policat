@@ -29,7 +29,7 @@ Open `http://127.0.0.1:18081/ID` in a private window, substituting the widget ID
 ./dev.ps1 mail  # one bounded queue pass
 docker compose exec -T php composer validate --no-check-publish
 docker compose exec -T php composer check-platform-reqs
-docker compose build --no-cache php # includes an online Composer audit during build
+docker compose build --no-cache php # online audit with the temporary local exception
 docker compose stop memcached
 ./dev.ps1 status # expected failure naming memcached
 docker compose start memcached
@@ -98,6 +98,8 @@ Use the digest-pinned Node 24 Linux amd64 build image. npm ci verifies the v3 lo
 ## Supported PHP runtime
 
 The local image uses PHP 8.5 and Composer 2. Both applications and the CLI install from the repository root `composer.json` and `composer.lock`. The image validates the manifest for a project, installs the lock, checks the installed platform requirements and audits the lock. The old PHP 7.2 deployment recipe and separate trial builds are available in the pre-Epic 3 revision `6d7121c`.
+
+The local build prints the audit and temporarily accepts only the [three known validator findings on 3.2.6](../.scratch/operational-readiness/issues/01-mail-validator.md). Use only isolated synthetic tests and Mailpit. Keep the unfiltered Composer audit mandatory before release. Test the exception with `php test/telemetry/audit.php`.
 
 To repeat the PHP build independently of the running development stack, run
 

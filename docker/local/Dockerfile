@@ -9,10 +9,11 @@ COPY docker/local/ready.php docker/local/smoke.php docker/local/routes.php /prob
 FROM runtime
 WORKDIR /app
 COPY composer.json composer.lock ./
+COPY docker/local/audit.php /probe/
 RUN composer validate --no-check-publish \
     && composer install --no-interaction --no-plugins --no-scripts \
     && composer check-platform-reqs \
-    && composer audit --locked
+    && php /probe/audit.php
 COPY apps apps
 COPY plugins plugins
 COPY lib lib

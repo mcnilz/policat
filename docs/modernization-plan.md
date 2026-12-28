@@ -33,6 +33,7 @@ The target is a self-hosted open-source platform. [Keep the full billing workflo
 - [x] **[Epic 7 · Database and Performance](../.scratch/database-performance/spec.md#resolution)** (D1)
 - [ ] **[Epic 7B · OpenTelemetry](../.scratch/opentelemetry/spec.md)** (D2)
 - [ ] **Epic 8 · Operational Readiness** (O1)
+  - [ ] [Mandatory before production: remove the mail validator exception](../.scratch/operational-readiness/issues/01-mail-validator.md)
 
 Link each epic title to its spec when published. Track partial progress in the [individual tickets](agents/issue-tracker.md). Check an epic in the same commit that closes its verified spec. Reopen the checkbox if an outcome becomes outstanding again.
 
