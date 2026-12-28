@@ -6,10 +6,10 @@
 
 **Status:** ready-for-agent
 
-- [ ] Run the isolated JMeter smoke check, then repeat cold and warm signing alone and during simultaneous search and export. Use identical resource limits, synthetic data and the local mail sink. Record revisions, cache state, competing workloads and every failed or skipped operation.
-- [ ] Correlate each failing request with redacted application, PHP and database diagnostics. Distinguish HTTP 500 responses from setup failures and requests without a recorded status. Keep raw captures local and exclude identifiers, credentials and confirmation URLs.
-- [ ] Compare failed and successful controls against durable pending, counted and verified signings, related queue entries, sink deliveries and public counters. Account for the setup control and any partial or duplicate effects.
-- [ ] Document the cause of each reproduced failure with a regression case. For any unresolved failure, record the remaining uncertainty and the next diagnostic step. Preserve failed attempts alongside successful reruns.
+- [x] Run the isolated JMeter smoke check, then repeat cold and warm signing alone and during simultaneous search and export. Use identical resource limits, synthetic data and the local mail sink. Record revisions, cache state, competing workloads and every failed or skipped operation.
+- [x] Correlate each failing request with redacted application, PHP and database diagnostics. Distinguish HTTP 500 responses from setup failures and requests without a recorded status. Keep raw captures local and exclude identifiers, credentials and confirmation URLs.
+- [x] Compare failed and successful controls against durable pending, counted and verified signings, related queue entries, sink deliveries and public counters. Account for the setup control and any partial or duplicate effects.
+- [x] Document the cause of each reproduced failure with a regression case. For any unresolved failure, record the remaining uncertainty and the next diagnostic step. Preserve failed attempts alongside successful reruns.
 
 ## Comments
 
@@ -31,3 +31,11 @@ Run each scenario separately from the repository root.
 ./characterize.ps1 -Scenario jmeter-mixed-cold
 ./characterize.ps1 -Scenario jmeter-mixed-warm
 ```
+
+## Resolution
+
+Verified on 28 December 2026. The [investigation](../../../docs/signing-failures.md) records the historical failures, controls, diagnostic limits and next checks. The smoke check and two sequential series passed with all 600 measured HTTP samples successful. Each profile ended with 19 verified signings including setup. The repeat series also verified public counter convergence.
+
+The controlled cache comparison reproduced a disappearing lock file in the former storage during submission and confirmation. A failed submission rolled back. Two confirmations rolled back and another returned HTTP 500 after committing. Replaying all links left one verified signing and one confirmation message per supporter. The current storage already handles this case. No production change or performance tuning was needed.
+
+The separate database interruption reproduced two concurrent failures and one skipped confirmation. The reporter now records both errors and correlates them with the two rollbacks. No untraced historical incident can be attributed conclusively to either experiment.

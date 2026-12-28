@@ -22,13 +22,19 @@ function request(label, path, assertion = '') {
       </elementProp>
     </HTTPSamplerProxy>
     <hashTree>
-      ${post ? `<HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" enabled="true" testname="Form"><collectionProp name="HeaderManager.headers">
+      <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" enabled="true" testname="Sample"><collectionProp name="HeaderManager.headers">
+        <elementProp name="" elementType="Header">
+          <stringProp name="Header.name">X-Load-Sample</stringProp>
+          <stringProp name="Header.value">\${index}</stringProp>
+        </elementProp>
+        ${post ? `
         <elementProp name="" elementType="Header">
           <stringProp name="Header.name">Content-Type</stringProp>
           <stringProp name="Header.value">application/x-www-form-urlencoded</stringProp>
         </elementProp>
         ${label === 'confirm' ? '<elementProp name="" elementType="Header"><stringProp name="Header.name">Cookie</stringProp><stringProp name="Header.value">${cookie}</stringProp></elementProp>' : ''}
-      </collectionProp></HeaderManager><hashTree/>` : ''}
+        ` : ''}
+      </collectionProp></HeaderManager><hashTree/>
       <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" enabled="true" testname="Check ${label}">
         <stringProp name="scriptLanguage">groovy</stringProp>
         <stringProp name="cacheKey">true</stringProp>

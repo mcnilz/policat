@@ -27,5 +27,11 @@ register_shutdown_function(function () use ($profiler) {
     $row = compact('label','reads','writes','begin','commit','rollback','sqlMs','peak') + MeasurementLogger::$counts;
     $row['start'] = $_SERVER['REQUEST_TIME_FLOAT'];
     $row['end'] = microtime(true);
+    $row['status'] = http_response_code();
+    $row['vanished'] = isset($_SERVER['LOAD_VANISHED']);
+    $row['sample'] = filter_var($_SERVER['HTTP_X_LOAD_SAMPLE'] ?? '', FILTER_VALIDATE_INT);
+    $row['exception'] = $_SERVER['LOAD_EXCEPTION'] ?? null;
+    $last = error_get_last();
+    $row['fatal'] = in_array($last['type'] ?? null, [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true);
     file_put_contents('/tmp/load.jsonl', json_encode($row) . "\n", FILE_APPEND | LOCK_EX);
 });

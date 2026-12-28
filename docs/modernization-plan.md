@@ -57,15 +57,15 @@ Epic 2 recorded the behavior, including failures that the characterization scena
 | 6 · Security and Privacy · R4 and R3 | The [deletion ticket](withdrawal.md#deletion-ticket-follow-up) retained the supporter's name and email. The owner notification did not arrive during the test. | [Owner follow-up](withdrawal.md#owner-follow-up) now retains only the address until closure and verifies generic notification in Mailpit. The [24-hour summary](withdrawal.md#deletion-notification-schedule) remains open. |
 | 6 · Security and Privacy · R3 | A queued thank-you message was delivered after deletion. | [Cancel unsent signing mail](withdrawal.md#mail-cancellation-decision), including confirmed target deliveries, on deletion. Preserve the owner notice. Unsubscribe cancels only newsletter-related mail. |
 | 6 · Security and Privacy · R4 | Unresolved deletion tickets retain the supporter's email address. | [Configure deadlines centrally](withdrawal.md#unresolved-deletion-tickets). Default to reminders on days 7 and 14, escalation on day 21 and removal of personal data on day 30. |
-| 7 · Database and Performance · D1 | Intermittent HTTP 500 responses occurred during [submission](signing-measurements.md) and [confirmation](matched-measurements.md) under load. | Diagnose before tuning. Repeat cold and warm runs with and without concurrent search and export. Keep failed attempts, reconcile durable counts and trace the failing request with redacted diagnostics. The cause is unknown. |
+| 7 · Database and Performance · D1 | Intermittent HTTP 500 responses occurred during [submission](signing-measurements.md) and [confirmation](matched-measurements.md) under load. | [Investigation completed](signing-failures.md). The previous file cache reproduced both failures under controlled contention. Eight regular runs passed. Historical failures without matching traces remain unattributed. |
 
 **Epic 8 · Operational Readiness · O1** should rerun the agreed checks in CI and review unresolved failures and privacy risks before release. A successful rerun must not hide a failed attempt.
 
 ## Epic 7 failure investigation and profiling
 
-[Epic 7 issue 01](../.scratch/database-performance/issues/01-diagnose-signing-http-500.md) tracks the earlier findings and the additional cold and warm failures observed during Epic 5.
+[Epic 7 issue 01](../.scratch/database-performance/issues/01-diagnose-signing-http-500.md) tracks the earlier findings and the additional cold and warm failures observed during Epic 5. The [controlled comparison](signing-failures.md#reproduced-file-cache-race) reproduced HTTP 500 responses before and after commit with the previous file cache. The existing Epic 6 handling passed under the same contention.
 
-The maintainer could not recall comparable intermittent HTTP 500 responses in production. Investigate the three failed warm signing-only attempts in Epic 7 before tuning. Two returned HTTP 500 and the third lacked a recorded HTTP status. The observations do not establish a cache fault. Capture redacted diagnostics for the failed request and compare the resulting signing, queue and counter state with successful controls.
+The maintainer could not recall comparable intermittent HTTP 500 responses in production. Two historical warm signing-only attempts returned HTTP 500 and a third lacked a recorded HTTP status. On recurrence, use the [request diagnostics](signing-failures.md#what-a-failure-tells-us) to compare signing, queue, delivery and counter state with successful controls.
 
 Epic 4 removes the legacy XHProf and XHGui integration. [Evaluate self-hosted profiling alternatives](local-integrations.md#profiling-in-production) in Epic 7 and preserve the ability to profile production traffic without a cloud service.
 

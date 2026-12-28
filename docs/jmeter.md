@@ -14,6 +14,8 @@ The real queue worker delivers to Mailpit. The runner selects exactly one messag
 
 ## Reusing the batches
 
+See the [signing failure investigation](signing-failures.md) for redacted diagnostics, the controlled rollback and the file-cache comparison. Keep these fault checks separate from throughput measurements.
+
 Call `submit(rows, threads, report)` and `confirm(rows, threads, report)` from [workflow.cjs](../test/characterization/jmeter/workflow.cjs). Pass synthetic rows with `widget`, `email` under `example.test` and optional `fields` keyed by form field name. Run the worker separately and pass only recipients with a unique matching confirmation to the second batch. Each batch allows 1–16 threads and 1–1000 rows without recycling, with a 120-second process timeout. The Java heap runs from 64 to 256 MiB. The process also uses native memory.
 
 Each call starts a separate JVM and returns successful HTTP sample start times and durations in milliseconds by operation. A failed sample fails the check. Startup, assertion execution, worker invocation and mailbox polling add time outside the HTTP sample durations. This check establishes the workflow only. Use separate runs for performance measurements.

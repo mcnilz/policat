@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict')
 const { submit, confirm } = require('./workflow.cjs')
+const { diagnose, checkCounters, effectsFor } = require('./diagnose.cjs')
 
 async function prime(widget) {
   const local = async path => {
@@ -28,9 +29,21 @@ module.exports = async (context, warm, mixed = false) => {
     ...cases[i % cases.length], email: 'load' + i + '@example.test'
   }))
   const duplicate = { ...cases[1], email: 'existing@example.test' }
-  await submit([duplicate], 1, report)
-  console.log('PROCESS_QUEUE')
-  await confirm([duplicate], 1, report)
+  async function trace(phase, inputs, operation) {
+    try {
+      return await operation()
+    } catch (error) {
+      report('Failed ' + phase + '. Reading durable effects before cleanup.')
+      if (phase === 'submission') report('Confirmation batch skipped, planned ' + rows.length)
+      await diagnose(context, cases, inputs, error.samples).catch(() => report('Incomplete diagnostic snapshot'))
+      throw error
+    }
+  }
+  await trace('setup control', [duplicate], async () => {
+    await submit([duplicate], 1, report)
+    console.log('PROCESS_QUEUE')
+    await confirm([duplicate], 1, report)
+  })
   const compete = await require('./compete.cjs')(context)
   const counts = async () => {
     const totals = await job('load-counts', { cases })
@@ -56,29 +69,27 @@ module.exports = async (context, warm, mixed = false) => {
   assert.equal(files > 0 && hits > 0, warm)
   const { snapshot, results } = require('./results.cjs')
   const before = snapshot()
-  const run = async (phase, operation) => {
-    try {
-      return await (mixed ? compete(phase, operation) : operation())
-    } catch (error) {
-      report('Failed ' + phase + ' batch. Reading durable effects before cleanup.')
-      try {
-        const totals = await counts()
-        report('Observed pending, counted, verified including setup ' +
-          [0,1,2].map(i => totals.reduce((sum, row) => sum + row[i], 0)))
-      } catch {
-        report('Database snapshot unavailable')
-      }
-      throw error
-    }
-  }
-  const sent = await run('submit', () => submit([...rows,{ ...duplicate, duplicate: true }], 2, report))
-  await observe(3,0)
+  const inputs = [...rows,{ ...duplicate, duplicate: true }]
+  const run = (phase, operation) => mixed ? compete(phase, operation) : operation()
+  const sent = await trace('submission', inputs, async () => {
+    const samples = await run('submit', () => submit(inputs, 2, report))
+    await observe(3,0)
+    const queued = await effectsFor(job, inputs)
+    report('Linked queue entries before delivery including control ' + queued.map(row => row[4]))
+    for (const effect of queued.slice(0,-1)) assert.deepEqual(effect, [1,1,0,0,1])
+    assert.deepEqual(queued.at(-1), [1,0,1,1,0])
+    return samples
+  })
   console.log('PROCESS_QUEUE')
-  const confirmed = await run('confirm', () => confirm(rows, 2, report))
+  const confirmed = await trace('confirmation', inputs, () => run('confirm', () => confirm(rows, 2, report)))
   const after = snapshot()
-  await observe(0,3)
+  await trace('final counts', inputs, () => observe(0,3))
   const { events: measured } = await job('load-data')
   results(sent, confirmed, measured, before, after, report)
+  const effects = await effectsFor(job, inputs)
+  report('Linked queue entries after confirmation ' + effects.map(row => row[4]))
+  for (const effect of effects) assert.deepEqual(effect.slice(0,4), [1,0,1,1])
+  await checkCounters(cases, [3,4,3,3,3,3], report)
   if (mixed) {
     const searches = measured.filter(e => e.label === 'search')
     const exports = measured.filter(e => e.label === 'export')

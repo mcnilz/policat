@@ -19,19 +19,33 @@ async function batch(phase, input, threads, report) {
     await execFile('/opt/jmeter/bin/jmeter', ['-n', '-t', 'plan.jmx', '-j', '/dev/null', '-l', 'samples.csv',
       '-Jsample_variables=index', ...omit.map(key => '-Jjmeter.save.saveservice.' + key + '=false')], { cwd, timeout: 120000 }).catch(() => { processFailed = true })
     const csv = await fs.readFile(cwd + '/samples.csv', 'utf8').catch(() => '')
-    if (!csv.trim()) report('No readable samples for ' + phase + ', planned inputs ' + input.length)
+    if (processFailed) report('JMeter process failed during ' + phase)
+    if (!csv.trim()) report('No readable samples for ' + phase + ', planned inputs ' + input.length + ', attempts unknown')
     const [header, ...lines] = csv.trim().split(/\r?\n/)
     assert.match(header, /^timeStamp,elapsed,label,responseCode,success,(?:"index"|index)$/)
     const failures = lines.filter(line => !/^\d+,\d+,(script|page|submit|confirm),200,true,/.test(line))
     if (failures.length) report('JMeter ' + phase + ' batch HTTP samples, errors: ' + lines.length + ', ' + failures.length)
-    const attempts = lines.filter(line => line.split(',')[2] === phase)
-    report(phase + ' planned, attempted, failed ' +
-      [input.length, attempts.length, failures.filter(line => line.split(',')[2] === phase).length])
-    assert(!processFailed)
+    for (const label of phase === 'submit' ? ['script', 'page', 'submit'] : ['confirm']) {
+      const attempts = lines.filter(line => line.split(',')[2] === label)
+      const errors = failures.filter(line => line.split(',')[2] === label)
+      report(label + ' planned, attempted, failed, skipped ' +
+        [input.length, attempts.length, errors.length, input.length - attempts.length])
+      for (const line of errors) {
+        const status = line.split(',')[3]
+        report('Failed JMeter operation: ' + label + (/^\d{3}$/.test(status) ? ' HTTP ' + status : ' without HTTP status'))
+      }
+    }
+    if (failures.length || processFailed) {
+      const error = new Error('Unsuccessful JMeter batch')
+      error.samples = failures.map(line => {
+        const parts = line.split(',')
+        return { label: parts[2], index: Number(parts.at(-1).replaceAll('"','')) }
+      })
+      throw error
+    }
     const samples = lines.map(line => {
       const [start, elapsed, label, status, success, index] = line.split(',')
       assert(['script', 'page', 'submit', 'confirm'].includes(label))
-      if (success !== 'true') report('Failed JMeter operation: ' + label + (/^\d{3}$/.test(status) ? ' HTTP ' + status : ' transport error'))
       assert.equal(success, 'true')
       assert.equal(status, '200')
       assert.match(index, /^(?:"\d+"|\d+)$/)
@@ -70,9 +84,17 @@ async function confirmationPath(email) {
   return { delivered: Date.parse(message.Created), path: [new URL(link).pathname, cookie, 'approval=' + approval].join(',') }
 }
 
-async function confirm(rows, threads, report) {
+async function confirm(rows, threads, report, beforeBatch) {
   const paths = []
-  for (const { email } of rows) paths.push(await confirmationPath(email))
+  for (const { email } of rows) {
+    try {
+      paths.push(await confirmationPath(email))
+    } catch (error) {
+      report('Confirmation preparation failed after ' + paths.length + ' previews. Skipped confirmations ' + rows.length)
+      throw error
+    }
+  }
+  if (beforeBatch) await beforeBatch()
   const samples = await batch('confirm', paths.map(item => item.path), threads, report)
   return samples.map(sample => ({ ...sample, delivered: paths[sample.index].delivered }))
 }

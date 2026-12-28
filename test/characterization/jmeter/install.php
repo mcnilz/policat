@@ -15,6 +15,9 @@ $hook = <<<'PHP'
             // Never capture request paths, SQL parameters, messages or trace arguments.
             $source = basename($error->getFile()) . ':' . $error->getLine();
             $kind = get_class($error) . ' ' . (int)$error->getCode();
+            if (preg_match('/^[A-Za-z_]+ -?[0-9]+ [A-Za-z_.]+:[0-9]+$/D', "$kind $source")) {
+                $_SERVER['LOAD_EXCEPTION'] = "$kind $source";
+            }
             file_put_contents('/tmp/load-failures', "$kind $source\n", FILE_APPEND | LOCK_EX);
         });
         if (!is_file('/tmp/errors-only')) {

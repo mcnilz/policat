@@ -1,8 +1,13 @@
 <?php
 $cache = '/app/cache/sf_tag_cache';
 $log = '/tmp/load.jsonl';
+if (isset($params['probe'])) {
+    file_put_contents('/tmp/cache-probe', $params['probe']);
+} elseif (is_file('/tmp/cache-probe')) {
+    unlink('/tmp/cache-probe');
+}
 if (!empty($params['reset']) && is_dir($cache)) {
-    if (!rename($cache, '/tmp/setup-cache')) throw new RuntimeException();
+    if (!rename($cache, '/tmp/setup-cache-' . bin2hex(random_bytes(6)))) throw new RuntimeException();
 }
 $files = is_dir($cache) ? iterator_count(new RecursiveIteratorIterator(
     new RecursiveDirectoryIterator($cache, FilesystemIterator::SKIP_DOTS))) : 0;
