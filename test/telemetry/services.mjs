@@ -10,12 +10,12 @@ function sample(backlog) {
   execFileSync('docker', ['compose', '-p', project, '-f', 'docker-compose.yml', '-f', 'compose.telemetry.yaml',
     'exec', '-T', 'php', 'php', '-r', `require "config/ProjectConfiguration.class.php";
     $db = new PDO("mysql:host=mysql;dbname=policat", "policat", trim(file_get_contents("/run/secrets/password")));
-    $db->exec("CREATE TEMPORARY TABLE mail_message (due_at BIGINT, created_at DATETIME)");
-    $db->exec("INSERT INTO mail_message VALUES (UNIX_TIMESTAMP()+60, UTC_TIMESTAMP()),(NULL, UTC_TIMESTAMP())");
-    if (${backlog}) $db->exec("INSERT INTO mail_message VALUES (0,UTC_TIMESTAMP()-INTERVAL 30 SECOND),(UNIX_TIMESTAMP()-10,UTC_TIMESTAMP())");
+    $db->exec("CREATE TEMPORARY TABLE mail_message (due_at BIGINT, created_at DATETIME, outcome VARCHAR(16))");
+    $db->exec("INSERT INTO mail_message VALUES (UNIX_TIMESTAMP()+60, UTC_TIMESTAMP(), 'temporary'),(NULL, UTC_TIMESTAMP(), 'uncertain')");
+    if (${backlog}) $db->exec("INSERT INTO mail_message VALUES (0,UTC_TIMESTAMP()-INTERVAL 30 SECOND,'ready'),(UNIX_TIMESTAMP()-10,UTC_TIMESTAMP(),'temporary')");
     for ($i=0; $i<3; $i++) {
       Telemetry::start("cli");
-      Telemetry::queueStatus($db, 1);
+      Telemetry::queueStatus($db);
       $cache = new Memcached();
       $cache->addServer("memcached", 11211);
       $cache->get("cache-canary");

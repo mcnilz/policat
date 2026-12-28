@@ -38,6 +38,7 @@ module.exports = async ({ job, report }) => {
   const withdrawn = [...final, [1, 'uncertain', null]]
   assert.deepEqual(await run('withdraw'), withdrawn)
   assert.deepEqual(await run('recover'), withdrawn)
+  assert.deepEqual(await run('cancel'), withdrawn)
   assert.equal(await count(), 4)
   report('Late SMTP refusal after deletion did not schedule or deliver another attempt')
   report('Permanent failure, backoff, exhaustion, early polling and successful recovery verified')

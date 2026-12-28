@@ -1,11 +1,12 @@
 <?php
 $mode = $params['mode'];
 Telemetry::start('cli');
-if (in_array($mode, ['refusal', 'before', 'control', 'uncertain', 'temporary', 'permanent'], true)) {
+if (in_array($mode, ['refusal', 'before', 'control', 'uncertain', 'temporary', 'permanent', 'cancel'], true)) {
     $spool = new policatDoctrineSpool('MailMessage', 'messagePlain', 'getSpooledMessages');
     $message = (new Swift_Message('Queue check'))->setFrom('sender@example.test')
         ->setTo('queue@example.test')->setBody('Synthetic queue check');
     $spool->queueMessage($message);
+    if ($mode === 'cancel') MailSuppression::record('queue@example.test');
 }
 if ($mode === 'withdraw') {
     $signing = PetitionSigningTable::getInstance()->findOneByEmail('fern@example.test');
@@ -17,7 +18,7 @@ if (in_array($mode, ['recover', 'retry'], true)) {
     $db->exec("UPDATE mail_message SET due_at = 0 WHERE outcome = 'temporary'");
 }
 if (getenv('POLICAT_OTLP_LOCAL_PROBE') === '1' && in_array($mode, ['before', 'overlap', 'poll'], true)) {
-    Telemetry::queueStatus($db, (int) $db->query("SELECT COUNT(*) FROM mail_message WHERE outcome='uncertain'")->fetchColumn());
+    Telemetry::queueStatus($db);
 }
 if ($mode === 'status') {
     exec('php symfony policat:send-emails --status', $output, $exit);
@@ -55,6 +56,7 @@ if ($reject) {
             $verb = strtoupper(substr($line, 0, 4));
             if ($verb === 'RCPT') {
                 $envelopes++;
+                if ($mode === 'permanent') usleep(100000);
                 if ($mode === 'withdraw') {
                     // Hold the 451 until deletion has committed during the active send.
                     $signing->delete();

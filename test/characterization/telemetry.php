@@ -15,7 +15,12 @@ if (PHP_SAPI === 'cli') {
     }
     if ($argv[1] === 'telemetry-widget') {
         $starts = $counts['starts'] ?? [];
-        foreach (json_decode(file_get_contents('/exchange/ajax-windows'), true) as [$start, $end]) {
+        $windows = json_decode(file_get_contents('/exchange/ajax-windows'), true, flags: JSON_THROW_ON_ERROR);
+        if (count($windows) !== 2 || count($starts) !== ($argv[2] === 'probe' ? 2 : 0)) {
+            throw new Exception('Unexpected AJAX count');
+        }
+        foreach ($windows as [$start, $end]) {
+            if (!is_numeric($start) || !is_numeric($end) || $end <= $start) throw new Exception('Invalid AJAX timing');
             $matches = array_filter($starts, static fn($time) => $time >= $start && $time <= $end);
             if (count($matches) !== ($argv[2] === 'zero' ? 0 : 1)) throw new Exception('Ambiguous AJAX timing');
         }
@@ -37,8 +42,10 @@ if (PHP_SAPI === 'cli') {
         throw new Exception('Missing signing outcome');
     }
     if ($argv[1] === 'mail-recovery') {
-        foreach (['enqueue', 'claim', 'send', 'temporary', 'permanent', 'exhausted'] as $event) {
-            if (empty($counts['totals']['mail.' . $event])) throw new Exception('Missing mail outcome');
+        if ($argv[2] === 'probe' && empty($counts['delayedRejection'])) throw new Exception('Missing SMTP wait');
+        foreach (['enqueue'=>8, 'claim'=>12, 'send'=>3, 'temporary'=>6, 'permanent'=>1, 'exhausted'=>1, 'cancel'=>1] as $event=>$expected) {
+            if (($counts['totals']['mail.' . $event] ?? 0) !== $expected) throw new Exception('Incorrect mail outcome');
+            if ($argv[2] === 'probe' && empty($counts['children']['mail.' . $event])) throw new Exception('Missing mail span');
         }
         if (empty($counts['backlog']) || ($counts['queue']['due'] ?? null) !== 0
             || ($counts['queue']['oldest'] ?? null) !== 0
@@ -47,10 +54,37 @@ if (PHP_SAPI === 'cli') {
     if (isset($counts['invalid'])) throw new Exception('Unexpected OTLP data');
     exit;
 }
+function clientKey(array $point): string {
+    $attributes = array_column($point['attributes'], 'value', 'key');
+    $client = $attributes['client']['stringValue'] ?? '';
+    $result = $attributes['result']['stringValue'] ?? '';
+    if (!in_array($client, ['mysql', 'cache', 'tagging', 'mail'], true)
+        || !in_array($result, ['ok', 'error', 'hit', 'miss', 'invalidated', 'written', 'conflict',
+            'enqueue', 'claim', 'send', 'cancel', 'temporary', 'permanent', 'exhausted', 'uncertain'], true)) {
+        throw new UnexpectedValueException('Invalid client labels');
+    }
+    return $client . '.' . $result;
+}
+
 $signal = basename($_SERVER['REQUEST_URI']);
 $payload = file_get_contents('php://input');
 $data = json_decode($payload, true);
 $group = array_values($data)[0][0];
+try {
+    foreach ($group['scopeMetrics'][0]['metrics'] ?? [] as $metric) {
+        if (str_starts_with($metric['name'], 'policat.client.')) {
+            foreach ($metric['sum']['dataPoints'] as $point) clientKey($point);
+        }
+    }
+    foreach ($group['scopeSpans'][0]['spans'] ?? [] as $span) {
+        if ($span['name'] !== 'policat.execution') clientKey($span);
+    }
+} catch (UnexpectedValueException) {
+    $counts['invalid'] = true;
+    file_put_contents($file, json_encode($counts), LOCK_EX);
+    http_response_code(400);
+    exit;
+}
 if ($signal === 'metrics') {
     $metrics = array_column($group['scopeMetrics'][0]['metrics'], null, 'name');
     foreach (['due', 'oldest', 'observed', 'uncertain'] as $gauge) {
@@ -59,8 +93,7 @@ if ($signal === 'metrics') {
         if ($gauge === 'due' && !empty($counts['queue']['due'])) $counts['backlog'] = true;
     }
     foreach ($metrics['policat.client.calls']['sum']['dataPoints'] ?? [] as $point) {
-        $attributes = array_column($point['attributes'], 'value', 'key');
-        $key = $attributes['client']['stringValue'] . '.' . $attributes['result']['stringValue'];
+        $key = clientKey($point);
         $counts['totals'][$key] = ($counts['totals'][$key] ?? 0) + (int) $point['asInt'];
     }
     foreach (['calls', 'time'] as $name) {
@@ -90,8 +123,10 @@ if ($signal === 'traces') {
             || $span['startTimeUnixNano'] < $item['startTimeUnixNano'] || $span['endTimeUnixNano'] > $item['endTimeUnixNano']) {
             $counts['invalid'] = true;
         }
-        $attrs = array_column($span['attributes'], 'value', 'key');
-        $key = $attrs['client']['stringValue'] . '.' . $attrs['result']['stringValue'];
+        $key = clientKey($span);
+        if ($key === 'mail.permanent' && $span['endTimeUnixNano'] - $span['startTimeUnixNano'] >= 100000000) {
+            $counts['delayedRejection'] = true;
+        }
         $counts['children'][$key] = ($counts['children'][$key] ?? 0) + 1;
     }
 }
@@ -104,7 +139,7 @@ if (!in_array($entry, ['widget', 'frontend', 'cli'], true)
 } else {
     $counts[$entry][$signal] = ($counts[$entry][$signal] ?? 0) + 1;
     if ($signal === 'traces' && ($labels['operation']['stringValue'] ?? '') === 'submit'
-        && count($counts['starts'] ?? []) < 2) {
+        && count($counts['starts'] ?? []) < 3) {
         $counts['starts'][] = (int) $item['startTimeUnixNano'] / 1e6;
     }
     if ($signal === 'metrics') {
@@ -122,5 +157,8 @@ if (!in_array($entry, ['widget', 'frontend', 'cli'], true)
         $counts[$entry]['linked'] = ($counts[$entry]['linked'] ?? 0) + 1;
     }
 }
+$usage = getrusage();
+$counts['receiverCpuUs'] = ($usage['ru_utime.tv_sec'] + $usage['ru_stime.tv_sec']) * 1000000
+    + $usage['ru_utime.tv_usec'] + $usage['ru_stime.tv_usec'];
 file_put_contents($file, json_encode($counts), LOCK_EX);
 echo '{}';

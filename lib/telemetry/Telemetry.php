@@ -29,8 +29,8 @@ final class Telemetry {
     if (self::$entry !== null && class_exists(ClientWork::class, false)) ClientWork::mail($event, $start);
   }
 
-  public static function queueStatus(PDO $db, int $uncertain): void {
-    if (self::$entry === 'cli' && class_exists(ClientWork::class, false)) ClientWork::observeQueue($db, $uncertain);
+  public static function queueStatus(PDO $db): void {
+    if (self::$entry === 'cli' && class_exists(ClientWork::class, false)) ClientWork::observeQueue($db);
   }
 
   public static function dashboard(string $operation): void {

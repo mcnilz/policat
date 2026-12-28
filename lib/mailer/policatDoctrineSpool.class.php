@@ -111,13 +111,14 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
       $message = unserialize($row->{$this->column});
       SupporterLink::dispatch($message, time(), $lifetimes);
       $this->responses->reset();
+      $start = hrtime(true);
       try {
         if (!$transport->isStarted()) {
           $transport->start();
         }
       } catch (Swift_TransportException $error) {
         // No envelope was submitted. A connection failure can safely be retried.
-        $this->failure($pdo, $id, $attempt, $error->getCode() ?: 421, true);
+        $this->failure($pdo, $id, $attempt, $error->getCode() ?: 421, $start, true);
         continue;
       }
 
@@ -143,7 +144,7 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
       try {
         $sent = $transport->send($message, $failed);
       } catch (Swift_TransportException $error) {
-        $this->failure($pdo, $id, $attempt, $error->getCode());
+        $this->failure($pdo, $id, $attempt, $error->getCode(), $start);
         try {
           $transport->stop();
         } catch (Swift_TransportException $ignored) {
@@ -159,7 +160,7 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
         Telemetry::mail('send', $start);
         $pdo->prepare('DELETE FROM mail_message WHERE id = ?')->execute([$id]);
       } elseif (!$sent) {
-        $this->failure($pdo, $id, $attempt, $this->responses->code());
+        $this->failure($pdo, $id, $attempt, $this->responses->code(), $start);
       } else {
         Telemetry::mail('uncertain', $start);
       }
@@ -178,8 +179,7 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
     return $claim->rowCount() === 1;
   }
 
-  private function failure(PDO $pdo, $id, $attempt, $code, $beforeSend = false) {
-    $start = hrtime(true);
+  private function failure(PDO $pdo, $id, $attempt, $code, $start, $beforeSend = false) {
     if ($code < 400 || $code >= 600) {
       if (!$beforeSend) Telemetry::mail('uncertain', $start);
       return;

@@ -24,8 +24,9 @@ try {
 } catch (PDOException) {
     // Missing access is distinct from an empty workload.
 }
-$clients = is_file('/tmp/otel-counts') ? json_decode(file_get_contents('/tmp/otel-counts'), true)['window'] ?? [] : [];
-$resources = [];
+$receiver = is_file('/tmp/otel-counts') ? json_decode(file_get_contents('/tmp/otel-counts'), true) : [];
+$clients = $receiver['window'] ?? [];
+$resources = ['receiver' => $receiver['receiverCpuUs'] ?? 0];
 foreach (file('/sys/fs/cgroup/cpu.stat') as $line) {
     if (str_starts_with($line, 'usage_usec ')) $resources['cpu'] = (int) substr($line, 11);
 }

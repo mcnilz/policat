@@ -93,13 +93,15 @@ final class ClientWork {
     }
   }
 
-  public static function observeQueue(PDO $db, int $uncertain): void {
+  public static function observeQueue(PDO $db): void {
     if (!self::$current) return;
     try {
-      $row = $db->query("SELECT COUNT(*), COALESCE(MAX(UNIX_TIMESTAMP() -
-        IF(due_at = 0, UNIX_TIMESTAMP(created_at), due_at)), 0)
-        FROM mail_message WHERE due_at <= UNIX_TIMESTAMP()")->fetch(PDO::FETCH_NUM);
-      if ($row) self::$current->queue = [(int) $row[0], max(0, (int) $row[1]), time(), $uncertain];
+      $row = $db->query("SELECT COUNT(IF(due_at <= UNIX_TIMESTAMP(), 1, NULL)),
+        MAX(IF(due_at <= UNIX_TIMESTAMP(), UNIX_TIMESTAMP() -
+          IF(due_at = 0, UNIX_TIMESTAMP(created_at), due_at), NULL)),
+        UNIX_TIMESTAMP(), COUNT(IF(outcome = 'uncertain', 1, NULL))
+        FROM mail_message")->fetch(PDO::FETCH_NUM);
+      if ($row) self::$current->queue = [(int) $row[0], max(0, (int) $row[1]), (int) $row[2], (int) $row[3]];
     } catch (Throwable) {
       // Absence is not a zero observation.
     }
