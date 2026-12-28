@@ -27,6 +27,8 @@ The first argument selects the action. For example, `./dev.ps1 status` and `./de
 
 ## Local services and credentials
 
+`./dev.ps1 start` includes the [local telemetry stack](telemetry.md) with a shared budget of twelve traces per minute. Metrics remain active even with a zero trace budget. Use `./dev.ps1 start -NoTelemetry` to disable collection and remove the temporary Grafana stack. A normal start enables it again. The database volume is preserved. Stop and reset discard telemetry history.
+
 After `./dev.ps1 start` and the first `./dev.ps1 init`, open these links on the Docker host. Use `./dev.ps1 status` to check availability. The initializer refuses any existing tables, including a partial installation.
 
 | Service | Open in your browser | Access |
@@ -36,7 +38,7 @@ After `./dev.ps1 start` and the first `./dev.ps1 init`, open these links on the 
 | Widget preview | [Example for widget 1](http://127.0.0.1:18081/1) | No login. Replace `1` with the numeric ID from the widget script URL. The bare port returns 404. |
 | Mailpit | [Local inbox](http://127.0.0.1:18025/) | No login. Run `./dev.ps1 mail` to process queued messages. |
 | Health check | [Readiness](http://127.0.0.1:18080/ready) | No login. Checks PHP, MySQL, Memcached and Mailpit. |
-| Grafana (optional) | [Grafana](http://127.0.0.1:13000/) · [Signing](http://127.0.0.1:13000/d/policat-signing) · [Clients](http://127.0.0.1:13000/d/policat-clients) · [Delivery](http://127.0.0.1:13000/d/policat-mail) | Anonymous viewer. Only available with the [telemetry setup](telemetry.md#start-and-verify). It uses a separate database and the same host ports. Stop the base project first. |
+| Grafana | [Grafana](http://127.0.0.1:13000/) · [Signing](http://127.0.0.1:13000/d/policat-signing) · [Clients](http://127.0.0.1:13000/d/policat-clients) · [Delivery](http://127.0.0.1:13000/d/policat-mail) | Anonymous viewer. Included by default. |
 
 Before sign-in, PoliCAT serves the login form with HTTP 401 on protected pages. Copy the administrator password in a private PowerShell session from the repository root. Disable clipboard history and sync first. Clear the clipboard after pasting.
 
@@ -54,7 +56,7 @@ Only the browser endpoints above are published. Use Docker Compose from the repo
 | PHP | `docker compose exec php php symfony` | Docker access. FastCGI on `php:9000` is for Nginx. |
 | Mailpit SMTP | `mail:1025` | No authentication. Local delivery only. |
 | Memcached | `memcached:11211` | No authentication. Internal network only. |
-| Optional telemetry | [Grafana Explore](http://127.0.0.1:13000/explore) | Use the viewer to query Prometheus, Loki and Tempo. The Collector accepts OTLP only on loopback inside the shared PHP network namespace. |
+| Telemetry | [Grafana Explore](http://127.0.0.1:13000/explore) | Use the viewer to query Prometheus, Loki and Tempo. The Collector accepts OTLP only on loopback inside the shared PHP network namespace. |
 
 Keep `.local/` private. The application seed in `.local/application` is separate from the login and database passwords. Never reuse these values.
 

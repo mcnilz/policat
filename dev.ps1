@@ -2,7 +2,8 @@
 param(
     [ValidateSet('start','status','logs','stop','smoke','init','assets','clear','mail','browser','reset')]
     [string]$Action = 'status',
-    [switch]$ConfirmReset
+    [switch]$ConfirmReset,
+    [switch]$NoTelemetry
 )
 $ErrorActionPreference = 'Stop'
 $project = 'policat-local'
@@ -10,8 +11,12 @@ if ($env:POLICAT_TEST_ID) {
     if ($env:POLICAT_TEST_ID -cnotmatch '^[a-f0-9]{32}$') { throw 'Expected a disposable test ID.' }
     $project = "policat-test-$env:POLICAT_TEST_ID"
 }
+$compose = 'compose','-p',$project,'-f',"$PSScriptRoot/docker-compose.yml"
+if (!$NoTelemetry -or $Action -ne 'start') {
+    $compose += '-f',"$PSScriptRoot/compose.telemetry.yaml"
+}
 function Invoke-Compose {
-    & docker compose -f "$PSScriptRoot/docker-compose.yml" -p $project @args
+    & docker @compose @args
     if ($LASTEXITCODE) { throw 'Compose failed. Check ./dev.ps1 status.' }
 }
 function Test-Ready {
@@ -24,7 +29,7 @@ switch ($Action) {
     reset {
         if (!$ConfirmReset) { throw 'Reset deletes the local database. Pass -ConfirmReset to proceed.' }
         Invoke-Compose down --volumes
-        & $PSCommandPath start
+        & $PSCommandPath start -NoTelemetry:$NoTelemetry
         & $PSCommandPath init
     }
     logs {
@@ -58,6 +63,11 @@ switch ($Action) {
                 [IO.File]::WriteAllText($path, [BitConverter]::ToString($bytes).Replace('-', ''))
             }
         }
+        if ($NoTelemetry) {
+            # Remove only the local collector before replacing its PHP network namespace.
+            docker @compose -f "$PSScriptRoot/compose.telemetry.yaml" rm -sf lgtm
+            if ($LASTEXITCODE) { throw 'Could not stop local telemetry.' }
+        }
         Invoke-Compose up -d --wait --build
         Test-Ready
     }
@@ -70,7 +80,7 @@ switch ($Action) {
     init {
         Test-Ready
         Invoke-Compose exec -T php php symfony doctrine:build-sql > $null
-        Get-Content -Raw "$PSScriptRoot/.local/admin" | docker compose -f "$PSScriptRoot/docker-compose.yml" -p $project exec -T php php /probe/init.php --demo
+        Get-Content -Raw "$PSScriptRoot/.local/admin" | docker @compose exec -T php php /probe/init.php --demo
         if ($LASTEXITCODE) { throw 'Database initialization failed.' }
         Invoke-Compose exec -T php php symfony policat:open-actions
     }

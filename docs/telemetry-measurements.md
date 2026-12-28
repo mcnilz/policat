@@ -1,6 +1,6 @@
 # Epic 7B telemetry measurements
 
-**Keep collection off by default.** The high-admission diagnostic exceeded the [predeclared limits](../.scratch/opentelemetry/issues/08-verification.md) in both mixed profiles, including the repeat. With warm competing traffic CPU per completion increased by 26.9% and 25.5%. Cold increases were 26% and 38.5%. Preview latency crossed the tail limit in all four comparisons. Removing the receiver did not consistently remove these regressions. None of the observed peak PHP differences approached 2 MiB. These results do not authorize deployment or establish capacity.
+**Local development enables telemetry by default.** The performance harness still defaults to off for baseline measurements. The high-admission diagnostic exceeded the [predeclared limits](../.scratch/opentelemetry/issues/08-verification.md) in both mixed profiles, including the repeat. With warm competing traffic CPU per completion increased by 26.9% and 25.5%. Cold increases were 26% and 38.5%. Preview latency crossed the tail limit in all four comparisons. Removing the receiver did not consistently remove these regressions. None of the observed peak PHP differences approached 2 MiB. These results do not authorize deployment or establish capacity.
 
 ## Method and coverage
 

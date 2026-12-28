@@ -1,10 +1,12 @@
 # Local OpenTelemetry checks
 
-Keep collection off by default. See the [measured costs and unresolved overhead](telemetry-measurements.md) before enabling it. For the disposable load harness, `-Telemetry probe` uses a high-rate test receiver and `-Telemetry stack` runs the private LGTM stack at twelve traces per minute without publishing any host ports.
+`./dev.ps1 start` enables collection for local development. Open [Grafana](http://127.0.0.1:13000/) after startup. Use `./dev.ps1 start -NoTelemetry` for an uninstrumented session. See the [measured costs and unresolved overhead](telemetry-measurements.md). For the disposable load harness, `-Telemetry probe` uses a high-rate test receiver and `-Telemetry stack` runs the private LGTM stack at twelve traces per minute without publishing any host ports.
 
 Use a disposable project, synthetic data and Mailpit only. Run the [local setup](local-development.md) first to generate secrets and assets. Stop the base project to free its ports. Never deploy the local PHP image. The [validator exception](../.scratch/operational-readiness/issues/01-mail-validator.md) is a release blocker.
 
 ## Start and verify
+
+The following checks use a separate disposable project. For everyday use, follow [local development](local-development.md#local-services-and-credentials).
 
 From the repository root in PowerShell, choose a new project name and keep it for cleanup.
 
@@ -28,7 +30,7 @@ The local Collector treats each delta as an event at receipt, using a one-nanose
 
 The exporter uses a shared 150 ms deadline across serialization and network calls, a 16 KiB limit per signal and no retries. A slow startup can exhaust the deadline before the last signal. Check for `Local telemetry drops` in restricted diagnostics and use the readiness and data source checks above. A successful response only confirms local acceptance. Reconcile business results with durable records and Mailpit.
 
-Collection is off by default. The overlay opts in via `POLICAT_OTLP_LOCAL_PROBE=1`. Set `POLICAT_TRACES_PER_MINUTE` before starting Compose (local default 12). Use a decimal integer without padding, up to ten digits. Zero, absent or invalid values in PHP deny new traces. Metrics and logs remain independent. No caller-supplied propagation is accepted.
+The base Compose file and characterization harness leave collection off. The development launcher adds the overlay, which opts in via `POLICAT_OTLP_LOCAL_PROBE=1`. Set `POLICAT_TRACES_PER_MINUTE` before starting Compose (local default 12). Use a decimal integer without padding, up to ten digits. Zero, absent or invalid values in PHP deny new traces. Metrics and logs remain independent. No caller-supplied propagation is accepted.
 
 For a single Linux host, provision one private regular file containing zero and a newline on a local filesystem. Set `POLICAT_TRACE_STATE` to that same file and the same rate in both pools and CLI jobs. Use a single shared mount across containers. Never rotate, replace or reset the file while workers run. The disposable overlay seeds it once per PHP container. Production must keep it across worker replacements. The monotonic clock is host-specific. After a host reboot, stop workers, wait a full minute and reinitialize before enabling. Do not enable tracing across multiple hosts with this coordinator.
 
@@ -93,4 +95,4 @@ node test/telemetry/grafana.mjs
 docker @stack down --volumes
 ```
 
-The last command deletes the disposable project's database as well. Keep the project name separate from the base installation. Omit the overlay for normal development.
+The last command deletes the disposable project's database as well. Keep the project name separate from the base installation. Run `./dev.ps1 start` to return to the normal local project.
