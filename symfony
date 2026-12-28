@@ -11,5 +11,8 @@
 
 chdir(dirname(__FILE__));
 require_once(dirname(__FILE__).'/config/ProjectConfiguration.class.php');
-Telemetry::start('cli');
+// Symfony's cli.php exits directly, also after rendering a caught exception.
+Telemetry::start('cli', static function () use (&$statusCode, &$e): bool {
+    return $e instanceof Exception || (is_numeric($statusCode) && (int) $statusCode !== 0);
+});
 include(sfCoreAutoload::getInstance()->getBaseDir().'/command/cli.php');

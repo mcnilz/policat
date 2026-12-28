@@ -18,11 +18,20 @@ const env = {
 
 const signals = [];
 let stall = false;
+const waits = [];
+let reject = false;
 const receiver = createServer(async (req, res) => {
   let payload = '';
   for await (const chunk of req) payload += chunk;
   signals.push([req.url, JSON.parse(payload)]);
-  if (!stall) res.end('{}');
+  if (stall) {
+    const start = performance.now();
+    res.on('close', () => waits.push(performance.now() - start));
+  } else if (reject) {
+    res.writeHead(503).end('receiver-canary');
+  } else {
+    res.end('{}');
+  }
 });
 
 async function cli(enabled, limit = '32M') {
@@ -46,6 +55,8 @@ try {
   assert.equal(await cli('1'), '');
   assert.equal(signals.length, 6);
   const server = spawn('php', [...args, '-S', '127.0.0.1:19481', probe], { env });
+  let diagnostics = '';
+  server.stderr.on('data', chunk => diagnostics += chunk);
   try {
     await once(server.stderr, 'data');
     for (const path of ['early', 'error']) {
@@ -58,12 +69,23 @@ try {
     }
   } finally {
     server.kill();
+    await once(server, 'close');
   }
-  assert.equal(signals.length, 12);
+  assert.doesNotMatch(diagnostics, /canary|Local telemetry drops/);
+  for (const [command, code] of [['-V', 0], ['missing:telemetry-probe', 1]]) {
+    const task = spawn('php', [...args, 'symfony', command], { env });
+    assert.equal((await once(task, 'close'))[0], code);
+  }
+  const cases = [
+    ['cli', 'completed'], ['cli', 'completed'],
+    ['widget', 'completed'], ['widget', 'error'],
+    ['cli', 'completed'], ['cli', 'error'],
+  ];
+  assert.equal(signals.length, cases.length * 3);
   assert.doesNotMatch(JSON.stringify(signals), /canary|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/);
   const ids = new Set();
-  for (let i = 0; i < signals.length; i += 3) {
-    const group = signals.slice(i, i + 3);
+  for (const [entry, outcome] of cases) {
+    const group = signals.splice(0, 3);
     assert.deepEqual(group.map(([path]) => path), ['/v1/traces', '/v1/logs', '/v1/metrics']);
     const [traces, logs, metrics] = group.map(([, data]) => Object.values(data)[0][0]);
     for (const signal of [traces, logs, metrics]) {
@@ -83,18 +105,21 @@ try {
     assert.equal(metric.sum.dataPoints[0].asInt, '1');
     for (const item of [span, log, metric.sum.dataPoints[0]]) {
       assert.deepEqual(Object.fromEntries(item.attributes.map(a => [a.key, a.value.stringValue])),
-        {entry: i < 6 ? 'cli' : 'widget', outcome: i === 9 ? 'error' : 'completed'});
+        {entry, outcome});
     }
   }
-  assert.equal(ids.size, 4);
-  const task = spawn('php', [...args, 'symfony', '-V'], { env });
-  assert.equal((await once(task, 'close'))[0], 0);
-  assert.equal(signals.length, 15);
+  assert.equal(ids.size, cases.length);
+  reject = true;
+  assert.match(await cli('1'), /^(Local telemetry drops: 3\r?\n){2}$/);
+  assert.equal(signals.length, 6);
+  reject = false;
   stall = true;
   const start = performance.now();
   assert.match(await cli('1'), /drops: 3/);
   assert.ok(performance.now() - start < 1500);
-  assert.equal(signals.length, 17);
+  assert.equal(signals.length, 8);
+  assert.equal(waits.length, 2);
+  assert.ok(waits.every(ms => ms < 225));
 } finally {
   receiver.close();
   receiver.closeAllConnections();

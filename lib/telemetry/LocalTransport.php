@@ -1,7 +1,7 @@
 <?php
 
 use OpenTelemetry\SDK\Common\Export\TransportInterface;
-use OpenTelemetry\SDK\Common\Future\{CancellationInterface, CompletedFuture, FutureInterface};
+use OpenTelemetry\SDK\Common\Future\{CancellationInterface, CompletedFuture, ErrorFuture, FutureInterface};
 
 final class LocalTransport implements TransportInterface {
   public function __construct(
@@ -35,10 +35,11 @@ final class LocalTransport implements TransportInterface {
       $ok = curl_exec($curl) && curl_getinfo($curl, CURLINFO_RESPONSE_CODE) === 200
         && in_array(trim($body), ['', '{}', '{"partialSuccess":{}}'], true);
     }
-    if (!$ok) {
-      Telemetry::drop();
-    }
     // Never pass receiver-controlled text to SDK diagnostics.
+    if (!$ok) {
+      return new ErrorFuture(new RuntimeException('Local OTLP export failed'));
+    }
+    Telemetry::delivered();
     return new CompletedFuture(null);
   }
 

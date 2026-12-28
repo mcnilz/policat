@@ -21,43 +21,44 @@ final class Telemetry {
   private static bool $registered = false;
   private static int $drops = 0;
 
-  public static function start(string $entry): void {
+  public static function start(string $entry, ?Closure $commandFailed = null): void {
     if (getenv('POLICAT_OTLP_LOCAL_PROBE') !== '1'
         || !in_array($entry, ['cli', 'frontend', 'widget'], true)) {
       return;
     }
     if (!self::$registered) {
-      register_shutdown_function([self::class, 'finish']);
+      register_shutdown_function(static function () use ($commandFailed) {
+        self::finish($commandFailed && $commandFailed());
+      });
       self::$registered = true;
     }
     self::$started = (int) (microtime(true) * 1e9);
     self::$entry = $entry;
   }
 
-  public static function drop(): void {
-    ++self::$drops;
+  public static function delivered(): void {
+    --self::$drops;
   }
 
-  public static function finish(): void {
+  public static function finish(bool $commandFailed = false): void {
     if (self::$entry === null) {
       return;
     }
     $entry = self::$entry;
     self::$entry = null;
+    self::$drops = 3;
     $last = error_get_last();
-    $failed = http_response_code() >= 500 || in_array($last['type'] ?? null,
+    $failed = $commandFailed || http_response_code() >= 500 || in_array($last['type'] ?? null,
       [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true);
     try {
       // Avoid loading the protobuf runtime near the application's memory ceiling.
       $limit = ini_parse_quantity(ini_get('memory_limit'));
-      if ($limit > 0 && $limit - memory_get_usage(true) < 16 * 1024 * 1024) {
-        error_log('Local telemetry drops: 3');
-        return;
+      if ($limit <= 0 || $limit - memory_get_usage(true) >= 16 * 1024 * 1024) {
+        require_once __DIR__ . '/LocalTransport.php';
+        self::export($entry, $failed);
       }
-      require_once __DIR__ . '/LocalTransport.php';
-      self::export($entry, $failed);
     } catch (Throwable) {
-      self::drop();
+      // Report only the remaining signal count, including failures before send.
     }
     if (self::$drops) {
       error_log('Local telemetry drops: ' . self::$drops);
