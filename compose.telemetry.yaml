@@ -1,5 +1,9 @@
 services:
   php:
+    image: ${COMPOSE_PROJECT_NAME}-php-telemetry
+    build:
+      args:
+        POLICAT_OTLP: "1"
     command:
       - sh
       - -ec

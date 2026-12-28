@@ -1,0 +1,18 @@
+# Isolated FPM microbenchmark. Build the local PHP image first.
+services:
+  php:
+    image: ${POLICAT_BENCH_IMAGE:-policat-local-php}
+    network_mode: none
+    volumes:
+      - ./:/bench:ro
+      - ../../lib/telemetry:/app/lib/telemetry:ro
+    command: ["sh", "-ec", "echo 0 >/tmp/pace; php -S 127.0.0.1:4318 /bench/cost.php >/dev/null 2>&1 & exec php-fpm"]
+  gateway:
+    image: nginx:alpine
+    network_mode: service:php
+    volumes:
+      - ./bench.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
+      interval: 2s
+      retries: 10

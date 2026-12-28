@@ -3,28 +3,21 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const root = 'http://127.0.0.1:13000/api/';
-async function get(path) {
-  const response = await fetch(root + path, {signal: AbortSignal.timeout(5000)});
-  assert.equal(response.status, 200);
-  return response.json();
-}
-const proxy = 'datasources/proxy/uid/';
-const prom = async expr => (await get(proxy + 'prometheus/api/v1/query?query=' + encodeURIComponent(expr))).data.result;
+import { get, proxy, prom } from './query.mjs';
 const logs = async expr => (await get(proxy + 'loki/loki/api/v1/query_range?query=' + encodeURIComponent(expr))).data.result;
 const dashboard = (await get('dashboards/uid/policat-signing')).dashboard;
 const panels = dashboard.panels;
 assert.ok(panels.length >= 7);
 const project = process.argv[2];
 if (!/^policat-otel-[a-z0-9-]+$/.test(project)) throw new Error('Expected disposable telemetry project');
-function run(rate, count, failed) {
+function run(rate, count, failed, operation = 'submit', delay = 30000) {
   execFileSync('docker', ['compose', '-p', project, '-f', 'docker-compose.yml', '-f', 'compose.telemetry.yaml',
     'exec', '-T', '-e', 'POLICAT_TRACES_PER_MINUTE=' + rate, 'php', 'php', '-r',
     `require "config/ProjectConfiguration.class.php";
      for ($i=0; $i<${count}; ++$i) {
        Telemetry::start("widget");
-       Telemetry::signing("submit", "invalid");
-       usleep(30000);
+       Telemetry::signing("${operation}", "invalid");
+       usleep(${delay});
        Telemetry::finish(${failed});
      }`], {timeout: 10000});
 }
@@ -34,6 +27,7 @@ run(12, 12, true);
 await sleep(1500);
 run(0, 1, true);
 run(0, 4, false);
+run(0, 5, false, 'confirm', 120000);
 await sleep(3000);
 for (const name of ['policat_executions_total', 'policat_duration_milliseconds_count']) {
   const result = await prom(name + filter);
@@ -42,7 +36,14 @@ for (const name of ['policat_executions_total', 'policat_duration_milliseconds_c
 }
 const suppressed = await prom('policat_logs_suppressed_total' + filter);
 const errors = await logs(panels.find(p => p.type === 'logs').targets[0].expr);
-assert.equal(Number(suppressed[0].value[1]) + errors.reduce((n, item) => n + item.values.length, 0), 13);
+const dropped = Number(suppressed.find(item => item.metric.outcome === 'error').value[1]);
+assert.ok(dropped >= 9);
+assert.ok(suppressed.some(item => item.metric.outcome === 'invalid' && Number(item.value[1]) >= 3));
+assert.equal(dropped + errors.reduce((n, item) => n + item.values.length, 0), 13);
+const loki = await get('datasources/uid/loki');
+const tempo = await get('datasources/uid/tempo');
+assert.ok(loki.jsonData.derivedFields.some(field => field.matcherRegex === 'trace_id' && field.datasourceUid === 'tempo'));
+assert.equal(tempo.jsonData.tracesToLogsV2.datasourceUid, 'loki');
 assert.ok(errors.some(item => !item.stream.trace_id));
 const id = errors.find(item => item.stream.trace_id)?.stream.trace_id;
 assert.ok(id && /^[a-f0-9]{32}$/.test(id));
@@ -53,8 +54,17 @@ for (const panel of panels.filter(p => p.type === 'timeseries')) {
   const series = await prom(panel.targets[0].expr);
   assert.ok(series.length, panel.title);
   if (panel.title.startsWith('p9')) {
-    const ms = Number(series[0].value[1]);
-    assert.ok(ms >= 25 && ms <= 75, panel.title);
+    for (const [operation, low, high] of [['submit', 25, 75], ['confirm', 100, 150]]) {
+      const ms = Number(series.find(item => item.metric.operation === operation).value[1]);
+      assert.ok(ms >= low && ms <= high, panel.title);
+    }
+  }
+  if (panel.id === 1 || panel.id === 2) {
+    const increases = series.map(s => Number(s.value[1]) * 300);
+    assert.ok(increases.every(n => n > 0));
+    const total = increases.reduce((a, b) => a + b, 0);
+    // Prometheus extrapolates one sparse interval at either end of each stream.
+    assert.ok(total >= 19 && total <= 26, panel.title);
   }
 }
-console.log('Verified dashboard queries, 17 samples, suppressed logs and two-way trace lookup');
+console.log('Verified dashboard queries, 22 samples, suppressed logs and two-way trace lookup');

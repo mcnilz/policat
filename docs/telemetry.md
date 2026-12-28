@@ -32,9 +32,26 @@ One nonblocking file lock and one bounded read check the previous admission. Onl
 
 Open [Signing](http://127.0.0.1:13000/d/policat-signing). Filter by operation and outcome. Durations cover PHP execution up to export. The dashboard uses five-minute counter rates. Missing series or fewer than two observations can leave gaps. Cumulative sample counts reset with the Collector or stale stream eviction. Quantiles interpolate within explicit millisecond buckets at 1, 5, 10, 25, 50, 75, 100, 150, 200, 250, 350, 500, 750, 1000, 2000, 5000 and 10000. Values above the last finite bound cannot be resolved.
 
-Expand an error log with a trace ID to follow its Tempo link. Use the trace's logs link to return to Loki. Technical error logs share one admission per second via a second file with the same initialization and permissions, suffixed `.errors`. Missing coordination suppresses those logs and increments the suppression counter. Validation failures including replays use `invalid`. Unchanged submissions use `duplicate`. The client receives no diagnostic labels.
+Expand an error log with a trace ID to follow its Tempo link. Use the trace's logs link to return to Loki. Each admitted trace gets a log. The link is included only after a successful Collector response. A downstream failure can still lose the trace. Unrecorded technical and validation errors share one additional log per second via a second file with the same initialization and permissions, suffixed `.errors`. Other unrecorded executions increment the suppression counter without logging. Validation failures including replays use `invalid`. Unchanged submissions use `duplicate`. The client receives no diagnostic labels.
 
 On a fresh disposable stack without schema or other traffic, run `node test/telemetry/dashboard.mjs policat-otel-check` once for synthetic error and duration checks. Run `node test/telemetry/fpm.mjs policat-otel-check` to exercise controlled HTTP failures on both apps across a graceful FPM reload. Repeat the latter after setting `$env:POLICAT_TRACES_PER_MINUTE='0'` and running `docker @stack up -d --wait`. Clear the variable after testing. The browser checks use separate projects with `./characterize.ps1 signing -Telemetry zero`, `./characterize.ps1 protection -Telemetry probe` and `./characterize.ps1 concurrency -Telemetry probe`.
+
+## PHP cost probe
+
+Run `docker compose -p policat-otel-cost -f test/telemetry/bench.yaml up -d --wait`, then `docker compose -p policat-otel-cost -f test/telemetry/bench.yaml exec -T php php /bench/fpm-cost.php` and `docker compose -p policat-otel-cost -f test/telemetry/bench.yaml down`. Select the PHP image with `POLICAT_BENCH_IMAGE`. For repeated operations within one process run `php /bench/cost.php` in a separate network-disabled container with the same mounts, without another receiver. Use the same source revision for both images.
+
+28 December 2026 · PHP 8.5 FPM with OPcache, 10 warmups then 100 sequential requests per mode. Local HTTP sink in an isolated network namespace. The optional build adds native protobuf 5.37.1 (BSD-3-Clause). Comparison used the same application source and PHP image with and without that extension.
+
+| Mode | PHP CPU p50/p95 ms | Native extension CPU p50/p95 ms | Extra PHP peak KiB, PHP / native |
+|---|---:|---:|---:|
+| Off | 0.004 / 0.006 | 0.004 / 0.006 | 2.7 / 2.7 |
+| Zero | 4.51 / 5.39 | 1.66 / 2.00 | 400 / 45 |
+| Denied | 4.30 / 5.35 | 1.48 / 1.71 | 400 / 45 |
+| Recorded | 8.75 / 12.36 | 3.17 / 4.07 | 575 / 61 |
+
+These are synthetic start-to-finish hooks after bootstrap. They exclude application work, request teardown, receiver CPU, native allocations outside PHP's allocator and storage. The off path includes measurement overhead. Median and p95 cyclic GC runs were zero. An earlier run during parallel builds had higher PHP medians (8.89 ms at zero and 15.22 ms recorded). Do not infer signing overhead from these results.
+
+In the repeated CLI probe, rebuilding providers produced six cycle collections in 500 unsampled iterations and four with traces. Reusing the SDK instruments and resetting transport state per execution reduced both to zero, with about 19–21 KiB additional peak after warmup and no measurable end growth at the reported precision. CPU remained around 1–2 ms per execution with the PHP serializer. No manual garbage collection. PHP userland objects are request-local in FPM. These numbers predate data-access instrumentation.
 
 ## Stop and clean up
 

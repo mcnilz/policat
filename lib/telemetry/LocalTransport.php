@@ -4,10 +4,15 @@ use OpenTelemetry\SDK\Common\Export\TransportInterface;
 use OpenTelemetry\SDK\Common\Future\{CancellationInterface, CompletedFuture, ErrorFuture, FutureInterface};
 
 final class LocalTransport implements TransportInterface {
-  public function __construct(
-    private string $signal,
-    private int $deadline,
-  ) {}
+  public private(set) bool $accepted = false;
+  private int $deadline;
+
+  public function __construct(private string $signal) {}
+
+  public function begin(int $deadline): void {
+    $this->deadline = $deadline;
+    $this->accepted = false;
+  }
 
   public function contentType(): string {
     return 'application/json';
@@ -22,7 +27,7 @@ final class LocalTransport implements TransportInterface {
       curl_setopt_array($curl, [
         CURLOPT_PROXY => '',
         CURLOPT_TIMEOUT_MS => $remaining,
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_HTTPHEADER => ['Content-Type: ' . $this->contentType()],
         CURLOPT_POSTFIELDS => $payload,
         CURLOPT_WRITEFUNCTION => static function ($handle, $chunk) use (&$body) {
           if (strlen($body) + strlen($chunk) > 1024) {
@@ -39,6 +44,7 @@ final class LocalTransport implements TransportInterface {
     if (!$ok) {
       return new ErrorFuture(new RuntimeException('Local OTLP export failed'));
     }
+    $this->accepted = true;
     Telemetry::delivered();
     return new CompletedFuture(null);
   }

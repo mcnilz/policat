@@ -1,5 +1,8 @@
 services:
   php:
+    build:
+      args:
+        POLICAT_OTLP: "1"
     environment:
       POLICAT_OTLP_LOCAL_PROBE: "1"
       POLICAT_TRACES_PER_MINUTE: "600000"

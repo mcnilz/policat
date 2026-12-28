@@ -7,6 +7,8 @@ COPY --from=composer /usr/bin/composer /usr/local/bin/
 RUN echo 'access.log = /dev/null' >> /usr/local/etc/php-fpm.d/zz-docker.conf
 COPY docker/local/ready.php docker/local/smoke.php docker/local/routes.php /probe/
 FROM runtime
+ARG POLICAT_OTLP=0
+RUN if [ "$POLICAT_OTLP" = 1 ]; then install-php-extensions protobuf-5.37.1; fi
 WORKDIR /app
 COPY composer.json composer.lock ./
 COPY docker/local/audit.php /probe/

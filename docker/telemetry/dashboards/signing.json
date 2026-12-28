@@ -171,7 +171,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Suppressed error logs",
+      "title": "Suppressed execution logs",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

@@ -89,46 +89,56 @@ final class Telemetry {
   private static function export(string $entry, bool $failed): void {
     $ended = (int) (microtime(true) * 1e9);
     $deadline = hrtime(true) + 150000000;
-    $resource = ResourceInfo::create(Attributes::create(['service.name' => 'policat']));
+    // Reuse providers in CLI loops. Never retain a job's span, context or labels.
+    static $resource, $quiet, $transport, $tracer, $logTransport, $logger;
+    static $metricTransport, $reader, $meter, $counter, $duration, $suppressed;
+    $resource ??= ResourceInfo::create(Attributes::create(['service.name' => 'policat']));
     $labels = ['entry' => $entry, 'operation' => self::$operation, 'outcome' => $failed ? 'error' : self::$outcome];
-    $quiet = new NullLogger();
+    $quiet ??= new NullLogger();
     $context = Context::getRoot();
     if (self::$record) {
-      $traces = TracerProvider::builder()->setResource($resource)->setLogger($quiet)
-        ->addSpanProcessor(new SimpleSpanProcessor(new SpanExporter(new LocalTransport('traces', $deadline), $quiet), $quiet))
-        ->build();
-      $span = $traces->getTracer('policat')->spanBuilder('policat.execution')
+      $transport ??= new LocalTransport('traces');
+      $transport->begin($deadline);
+      $tracer ??= TracerProvider::builder()->setResource($resource)->setLogger($quiet)
+        ->addSpanProcessor(new SimpleSpanProcessor(new SpanExporter($transport, $quiet), $quiet))
+        ->build()->getTracer('policat');
+      $span = $tracer->spanBuilder('policat.execution')
         ->setParent($context)->setStartTimestamp(self::$started)->setAttributes($labels)->startSpan();
       if ($failed) {
         $span->setStatus(StatusCode::STATUS_ERROR);
       }
       $span->end($ended);
-      $context = $span->storeInContext($context);
+      if ($transport->accepted) $context = $span->storeInContext($context);
     }
 
     $state = getenv('POLICAT_TRACE_STATE');
-    $emit = !$failed || ($state && TraceBudget::admit($state . '.errors', '60'));
+    $emit = self::$record || (($failed || self::$outcome === 'invalid')
+      && $state && TraceBudget::admit($state . '.errors', '60'));
     if ($emit) {
       ++self::$drops;
-      $logs = LoggerProvider::builder()->setResource($resource)->setLogger($quiet)
-        ->addLogRecordProcessor(new SimpleLogRecordProcessor(new LogsExporter(new LocalTransport('logs', $deadline), $quiet)))
-        ->build();
-      $logs->getLogger('policat')->emit((new LogRecord('policat.execution'))
+      $logTransport ??= new LocalTransport('logs');
+      $logTransport->begin($deadline);
+      $logger ??= LoggerProvider::builder()->setResource($resource)->setLogger($quiet)
+        ->addLogRecordProcessor(new SimpleLogRecordProcessor(new LogsExporter($logTransport, $quiet)))
+        ->build()->getLogger('policat');
+      $logger->emit((new LogRecord('policat.execution'))
         ->setAttributes($labels)->setContext($context));
     }
 
-    $reader = new ExportingReader(new MetricExporter(new LocalTransport('metrics', $deadline),
+    $metricTransport ??= new LocalTransport('metrics');
+    $metricTransport->begin($deadline);
+    $reader ??= new ExportingReader(new MetricExporter($metricTransport,
       TemporalityPreference::delta(), $quiet));
-    $metrics = MeterProvider::builder()->setResource($resource)->setLogger($quiet)->addReader($reader)->build();
-    $meter = $metrics->getMeter('policat');
-    $counter = $meter->createCounter('policat.executions', '1');
+    $meter ??= MeterProvider::builder()->setResource($resource)->setLogger($quiet)
+      ->addReader($reader)->build()->getMeter('policat');
+    $counter ??= $meter->createCounter('policat.executions', '1');
     $counter->add(1, $labels, Context::getRoot());
-    $duration = $meter->createHistogram('policat.duration', 'ms', advisory: [
+    $duration ??= $meter->createHistogram('policat.duration', 'ms', advisory: [
       'ExplicitBucketBoundaries' => [1, 5, 10, 25, 50, 75, 100, 150, 200, 250, 350, 500, 750, 1000, 2000, 5000, 10000],
     ]);
     $duration->record(max(0, $ended - self::$started) / 1e6, $labels, Context::getRoot());
     if (!$emit) {
-      $suppressed = $meter->createCounter('policat.logs.suppressed', '1');
+      $suppressed ??= $meter->createCounter('policat.logs.suppressed', '1');
       $suppressed->add(1, $labels, Context::getRoot());
     }
     $reader->collect();

@@ -129,7 +129,7 @@ try {
   signals.length = 0;
   env.POLICAT_TRACES_PER_MINUTE = '0';
   assert.equal(await cli('1'), '');
-  assert.deepEqual(signals.map(([path]) => path), ['/v1/logs', '/v1/metrics', '/v1/logs', '/v1/metrics']);
+  assert.deepEqual(signals.map(([path]) => path), ['/v1/metrics', '/v1/metrics']);
   assert.doesNotMatch(JSON.stringify(signals), /traceId|spanId/);
   signals.length = 0;
   const denied = spawn('php', [...args, '-S', '127.0.0.1:19481', probe], {
@@ -158,6 +158,7 @@ try {
   reject = true;
   assert.match(await cli('1'), /^(Local telemetry drops: 3\r?\n){2}$/);
   assert.equal(signals.length, 6);
+  assert.doesNotMatch(JSON.stringify(signals.filter(([path]) => path === '/v1/logs')), /traceId|spanId/);
   reject = false;
   stall = true;
   const start = performance.now();
