@@ -67,6 +67,7 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
    */
   public function queueMessage(Swift_Mime_SimpleMessage $message)
   {
+    $started = hrtime(true);
     $object = new $this->model;
 
     if (!$object instanceof Doctrine_Record)
@@ -81,6 +82,7 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
       $object->save();
     }
 
+    Telemetry::mail('enqueue', $started);
     $object->free(true);
   }
 
@@ -122,15 +124,21 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
       if (($message instanceof ParticipationMessage && !$message->eligible($pdo))
           || ($message instanceof TicketNoticeMessage && !$message->isOpen($pdo))
           || !MailSuppression::filterRecipients($message)) {
-        $pdo->prepare('DELETE FROM mail_message WHERE id = ? AND due_at IS NOT NULL')->execute([$id]);
+        $start = hrtime(true);
+        $cancel = $pdo->prepare('DELETE FROM mail_message WHERE id = ? AND due_at IS NOT NULL');
+        $cancel->execute([$id]);
+        if ($cancel->rowCount()) Telemetry::mail('cancel', $start);
         continue;
       }
 
       // Persist uncertainty before crossing the transport boundary. A competing
       // worker with a stale snapshot cannot claim a later attempt.
+      $start = hrtime(true);
       if (!$this->claim($pdo, $id, $attempt)) {
         continue;
       }
+      Telemetry::mail('claim', $start);
+      $start = hrtime(true);
       $failed = [];
       try {
         $sent = $transport->send($message, $failed);
@@ -148,9 +156,12 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
         $failedRecipients = array_merge((array) $failedRecipients, $failed);
       }
       if ($sent > 0 && !$failed) {
+        Telemetry::mail('send', $start);
         $pdo->prepare('DELETE FROM mail_message WHERE id = ?')->execute([$id]);
       } elseif (!$sent) {
         $this->failure($pdo, $id, $attempt, $this->responses->code());
+      } else {
+        Telemetry::mail('uncertain', $start);
       }
       // Partial acceptance stays uncertain. Retrying the whole envelope could
       // duplicate deliveries to recipients who already accepted it.
@@ -168,14 +179,17 @@ class policatDoctrineSpool extends Swift_ConfigurableSpool
   }
 
   private function failure(PDO $pdo, $id, $attempt, $code, $beforeSend = false) {
+    $start = hrtime(true);
     if ($code < 400 || $code >= 600) {
+      if (!$beforeSend) Telemetry::mail('uncertain', $start);
       return;
     }
     $delay = $code < 500 ? (self::RETRY_SECONDS[$attempt - 1] ?? null) : null;
     $outcome = $code >= 500 ? 'permanent' : ($delay ? 'temporary' : 'exhausted');
     $condition = $beforeSend ? 'due_at <= UNIX_TIMESTAMP()' : "outcome = 'uncertain' AND message <> ''";
-    $pdo->prepare("UPDATE mail_message SET outcome = ?, due_at = UNIX_TIMESTAMP() + ?,
-        attempts = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND attempts = ? AND $condition")
-      ->execute([$outcome, $delay, $attempt, $id, $beforeSend ? $attempt - 1 : $attempt]);
+    $update = $pdo->prepare("UPDATE mail_message SET outcome = ?, due_at = UNIX_TIMESTAMP() + ?,
+        attempts = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND attempts = ? AND $condition");
+    $update->execute([$outcome, $delay, $attempt, $id, $beforeSend ? $attempt - 1 : $attempt]);
+    if ($update->rowCount()) Telemetry::mail($outcome, $start);
   }
 }

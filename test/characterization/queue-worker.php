@@ -1,5 +1,6 @@
 <?php
 require 'config/ProjectConfiguration.class.php';
+Telemetry::start('cli');
 $config = ProjectConfiguration::getApplicationConfiguration('frontend', 'prod', false);
 sfContext::createInstance($config);
 

@@ -53,6 +53,30 @@ These are synthetic start-to-finish hooks after bootstrap. They exclude applicat
 
 In the repeated CLI probe, rebuilding providers produced six cycle collections in 500 unsampled iterations and four with traces. Reusing the SDK instruments and resetting transport state per execution reduced both to zero, with about 19–21 KiB additional peak after warmup and no measurable end growth at the reported precision. CPU remained around 1–2 ms per execution with the PHP serializer. No manual garbage collection. PHP userland objects are request-local in FPM. These numbers predate data-access instrumentation.
 
+With the additional client hooks installed, a repeat with no client calls measured 0.004 / 1.58 / 1.54 / 3.21 ms median CPU and 2.7 / 87 / 87 / 104 KiB peak respectively. Cyclic GC p95 stayed at zero. Another run reached 2.46 ms at zero and 6.52 ms recorded. Hook registration and serialization still cost CPU even if no cycles need collecting. One Windows loopback check dropped a signal under concurrent test load and passed on repeat. The cause was not isolated.
+
+## Database and cache
+
+The optional image installs the OpenTelemetry instrumentation extension 1.5.0. Without it, client hooks are absent. The Clients dashboard compares request tails and dashboard traffic with client activity. Metrics aggregate elapsed time and calls even without trace admission. Only recorded paths retain up to 18 database and cache calls and up to 24 calls overall, leaving room for mail. Check `policat.omitted` on the execution span before interpreting a partial trace. Children share the execution parent. No arguments, SQL, keys, payloads or exceptions are exported.
+
+MySQL measurements cover PDO statement execution, direct query and exec and transaction boundaries. They exclude preparation and SQLite. A Doctrine profiler includes preparation and misses direct PDO work. Server summaries include other connections and exclude client waits. Never attach these summaries to individual requests. A decrease in any observed counter or unavailable data invalidates the interval. A reset followed by enough new work can escape detection. Run `node test/telemetry/statement-window.cjs` to check interval arithmetic. The column grant exists only in disposable load tests.
+
+The local tagged file cache reports reads, removals and tag writes. Writes do not prove invalidation. The independent load logger checks for version changes. Memcached uses the driver's result code to distinguish a miss, a conflict, a successful delete or flush and an error. Reproduce the isolated client control with a running test stack:
+
+```powershell
+docker @stack run --rm --no-deps -v "${PWD}/test/characterization:/checks:ro" php sh -ec 'php /probe/configure.php; echo 0 >/app/data/trace-budget; php -S 127.0.0.1:4318 /checks/telemetry.php >/dev/null 2>&1 & sleep 1; php /checks/telemetry-clients.php; php /checks/telemetry.php clients'
+```
+
+In two diagnostic mixed runs all 19 submits and 18 confirmations overlapped both competing operations. Cold / warm MySQL summaries were 9,756 / 10,565 statements in 8,334 / 3,728 ms of server work. Submit PDO calls were 487 / 488 in 1,036 / 514 ms. Doctrine measured 13 / 13.05 reads, 7.74 writes and one transaction per submit in 53.23 / 26.6 ms on average. Search had 36 PDO calls versus 35 Doctrine reads per request in both runs. Earlier client counts included the SQLite cache and are discarded. These runs overlapped other tests and are unsuitable for overhead estimates.
+
+## Mail
+
+In a disposable initialized project poll `php symfony policat:send-emails --status` every minute independently of the sender. This adds one aggregate query while collection is enabled. No scheduler is installed. The Delivery dashboard hides depth, age and uncertainty after 120 seconds without a fresh observation. Check observation age before interpreting a gap. New messages age from creation, retries from eligibility. Future retries and NULL schedules are excluded from due depth. A crash after SMTP acceptance can leave an uncertain row even without a send event. Reconcile with Mailpit before intervening.
+
+Compare enqueue, claim and send rates with temporary, permanent, exhausted, uncertain and cancelled outcomes. Enqueue measures a save attempt that returned normally, not an outer transaction commit. Events are exported on execution completion. A killed worker can lose its final batch. Correlate separate worker and request traces by time only. Carrying context across retries would require durable diagnostic metadata and retention rules on the spool.
+
+Run `node test/telemetry/services.mjs policat-otel-check` on the disposable stack for synthetic panel checks and `./characterize.ps1 mail-recovery -Telemetry probe` separately for the worker and Mailpit checks.
+
 ## Stop and clean up
 
 ```powershell

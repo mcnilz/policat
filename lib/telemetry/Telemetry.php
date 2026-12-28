@@ -11,18 +11,33 @@ use OpenTelemetry\SDK\Metrics\MeterProvider;
 use OpenTelemetry\SDK\Metrics\MetricReader\ExportingReader;
 use OpenTelemetry\SDK\Metrics\TemporalityPreference;
 use OpenTelemetry\SDK\Resource\ResourceInfo;
-use OpenTelemetry\SDK\Trace\SpanProcessor\SimpleSpanProcessor;
+use OpenTelemetry\SDK\Trace\SpanProcessor\BatchSpanProcessor;
 use OpenTelemetry\SDK\Trace\TracerProvider;
 use Psr\Log\NullLogger;
 
 final class Telemetry {
   private static ?string $entry = null;
   private static int $started;
+  private static int $offset;
   private static bool $registered = false;
   private static int $drops = 0;
   private static bool $record = false;
   private static string $operation;
   private static string $outcome;
+
+  public static function mail(string $event, int $start): void {
+    if (self::$entry !== null && class_exists(ClientWork::class, false)) ClientWork::mail($event, $start);
+  }
+
+  public static function queueStatus(PDO $db, int $uncertain): void {
+    if (self::$entry === 'cli' && class_exists(ClientWork::class, false)) ClientWork::observeQueue($db, $uncertain);
+  }
+
+  public static function dashboard(string $operation): void {
+    if (self::$entry === 'frontend' && in_array($operation, ['search', 'export'], true)) {
+      self::$operation = $operation;
+    }
+  }
 
   public static function signing(string $operation, string $outcome): void {
     if (self::$entry === 'widget' && in_array($operation, ['submit', 'preview', 'confirm'], true)
@@ -44,6 +59,7 @@ final class Telemetry {
       self::$registered = true;
     }
     self::$started = (int) (microtime(true) * 1e9);
+    self::$offset = self::$started - hrtime(true);
     self::$entry = $entry;
     self::$operation = $entry;
     self::$outcome = 'completed';
@@ -51,6 +67,8 @@ final class Telemetry {
       require_once __DIR__ . '/TraceBudget.php';
       self::$record = TraceBudget::admit((string) getenv('POLICAT_TRACE_STATE'),
         (string) getenv('POLICAT_TRACES_PER_MINUTE'));
+      require_once __DIR__ . '/ClientWork.php';
+      ClientWork::begin(self::$record);
     } catch (Throwable) {
       self::$record = false;
     }
@@ -87,10 +105,11 @@ final class Telemetry {
   }
 
   private static function export(string $entry, bool $failed): void {
-    $ended = (int) (microtime(true) * 1e9);
+    $work = ClientWork::take();
+    $ended = self::$offset + hrtime(true);
     $deadline = hrtime(true) + 150000000;
     // Reuse providers in CLI loops. Never retain a job's span, context or labels.
-    static $resource, $quiet, $transport, $tracer, $logTransport, $logger;
+    static $resource, $quiet, $transport, $tracer, $processor, $logTransport, $logger;
     static $metricTransport, $reader, $meter, $counter, $duration, $suppressed;
     $resource ??= ResourceInfo::create(Attributes::create(['service.name' => 'policat']));
     $labels = ['entry' => $entry, 'operation' => self::$operation, 'outcome' => $failed ? 'error' : self::$outcome];
@@ -99,15 +118,20 @@ final class Telemetry {
     if (self::$record) {
       $transport ??= new LocalTransport('traces');
       $transport->begin($deadline);
+      $processor ??= new BatchSpanProcessor(new SpanExporter($transport, $quiet),
+        OpenTelemetry\API\Common\Time\Clock::getDefault(), maxQueueSize: 32, maxExportBatchSize: 32,
+        autoFlush: false, logger: $quiet);
       $tracer ??= TracerProvider::builder()->setResource($resource)->setLogger($quiet)
-        ->addSpanProcessor(new SimpleSpanProcessor(new SpanExporter($transport, $quiet), $quiet))
+        ->addSpanProcessor($processor)
         ->build()->getTracer('policat');
       $span = $tracer->spanBuilder('policat.execution')
         ->setParent($context)->setStartTimestamp(self::$started)->setAttributes($labels)->startSpan();
       if ($failed) {
         $span->setStatus(StatusCode::STATUS_ERROR);
       }
+      $work?->spans($tracer, $span, self::$offset);
       $span->end($ended);
+      $processor->forceFlush();
       if ($transport->accepted) $context = $span->storeInContext($context);
     }
 
@@ -141,6 +165,7 @@ final class Telemetry {
       $suppressed ??= $meter->createCounter('policat.logs.suppressed', '1');
       $suppressed->add(1, $labels, Context::getRoot());
     }
+    $work?->metrics($meter, self::$operation);
     $reader->collect();
   }
 }

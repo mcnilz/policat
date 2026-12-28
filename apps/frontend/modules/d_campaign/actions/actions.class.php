@@ -392,6 +392,7 @@ class d_campaignActions extends policatActions {
   }
 
   public function executeData(sfWebRequest $request) {
+    Telemetry::dashboard('search');
     $this->campaign = CampaignTable::getInstance()->findById($request->getParameter('id'), $this->userIsAdmin());
     /* @var $this->campaign Campaign */
     if (!$this->campaign)

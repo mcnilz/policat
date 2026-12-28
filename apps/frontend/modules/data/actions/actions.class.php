@@ -115,6 +115,7 @@ class dataActions extends policatActions {
   }
 
   public function executePager(sfWebRequest $request) {
+    Telemetry::dashboard('search');
     $route_params = $this->getRoute()->getParameters();
     $type = isset($route_params['type']) ? $route_params['type'] : null;
     $page = $request->getParameter('page');
@@ -329,6 +330,7 @@ class dataActions extends policatActions {
   }
 
   public function executeDownload(sfWebRequest $request) {
+    Telemetry::dashboard('export');
     $connection = DownloadTable::getInstance()->getConnection();
     $connection->beginTransaction();
     try {
@@ -358,6 +360,7 @@ class dataActions extends policatActions {
   }
 
   public function executeDownloadIncrement(sfWebRequest $request) {
+    Telemetry::dashboard('export');
     $route_params = $this->getRoute()->getParameters();
     $type = isset($route_params['type']) ? $route_params['type'] : null;
     if ($type !== 'petition') {
@@ -429,6 +432,7 @@ class dataActions extends policatActions {
   }
 
   public function executePrepare(sfWebRequest $request) {
+    Telemetry::dashboard('export');
     $download = DownloadTable::getInstance()->find((int) $request->getParameter('id'));
     /* @var $download Download */
     if (!$this->canAccessDownload($download)) {

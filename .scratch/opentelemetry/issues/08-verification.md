@@ -10,3 +10,7 @@
 - [ ] Verify the complete recorded widget path through PHP and client spans, worker evidence, dashboards and error navigation. Check unsampled counts against independent controls and account for loss during outages. Record coverage and costs before extending to other existing services.
 - [ ] Apply the spec’s comparison protocol. Reconcile durable outcomes and failed attempts, repeat outliers and report deltas against tolerances. Block closure on unexplained regressions, sensitive exposure or unbounded costs.
 - [ ] Repeat privacy probes through browser, caches, OTLP and stored signals. Publish sanitized results and a tested operator guide covering configuration, budget, retention, failure diagnosis, disablement and cleanup. Hand remaining operational risks to Epic 8.
+
+## Comments
+
+Before the matched profiles, use provisional local acceptance thresholds of zero additional business errors or disclosure, at most 10% throughput loss, 20% p95/p99 increase or 10 ms absolute increase (whichever allows more), 25% additional application CPU per completion and 2 MiB additional peak PHP memory. Limit network wait to 150 ms per execution, 16 KiB per signal, no retry. Keep the existing PHP and MySQL limits. Limit the optional LGTM service to 2 CPUs, 2 GiB and 512 MiB temporary data. Report inconclusive samples and repeat outliers before making an enablement decision.

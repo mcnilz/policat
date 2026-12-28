@@ -4,5 +4,7 @@ services:
     mem_limit: 768m
     command: ["sh", "-ec", "php /probe/configure.php && php /checks/jmeter/install.php && exec php-fpm"]
   mysql:
+    volumes:
+      - ./test/characterization/jmeter/summary.sql.dist:/docker-entrypoint-initdb.d/summary.sql:ro
     cpus: 2
     mem_limit: 1g

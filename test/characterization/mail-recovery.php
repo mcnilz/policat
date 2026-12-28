@@ -1,5 +1,6 @@
 <?php
 $mode = $params['mode'];
+Telemetry::start('cli');
 if (in_array($mode, ['refusal', 'before', 'control', 'uncertain', 'temporary', 'permanent'], true)) {
     $spool = new policatDoctrineSpool('MailMessage', 'messagePlain', 'getSpooledMessages');
     $message = (new Swift_Message('Queue check'))->setFrom('sender@example.test')
@@ -14,6 +15,9 @@ if ($mode === 'withdraw') {
 }
 if (in_array($mode, ['recover', 'retry'], true)) {
     $db->exec("UPDATE mail_message SET due_at = 0 WHERE outcome = 'temporary'");
+}
+if (getenv('POLICAT_OTLP_LOCAL_PROBE') === '1' && in_array($mode, ['before', 'overlap', 'poll'], true)) {
+    Telemetry::queueStatus($db, (int) $db->query("SELECT COUNT(*) FROM mail_message WHERE outcome='uncertain'")->fetchColumn());
 }
 if ($mode === 'status') {
     exec('php symfony policat:send-emails --status', $output, $exit);

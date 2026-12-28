@@ -81,10 +81,13 @@ class policatSendEmailsTask extends sfBaseTask {
 
   private function reportStatus() {
     $pdo = Doctrine_Manager::connection()->getDbh();
+    $uncertain = 0;
     foreach ($pdo->query('SELECT outcome, COUNT(*) AS total FROM mail_message GROUP BY outcome') as $row) {
+      if ($row['outcome'] === 'uncertain') $uncertain = (int) $row['total'];
       if (in_array($row['outcome'], ['ready', 'temporary', 'permanent', 'exhausted', 'uncertain'], true)) {
         $this->logSection('emails', sprintf('%s: %d', $row['outcome'], $row['total']));
       }
     }
+    Telemetry::queueStatus($pdo, $uncertain);
   }
 }

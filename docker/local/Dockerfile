@@ -9,6 +9,7 @@ COPY docker/local/ready.php docker/local/smoke.php docker/local/routes.php /prob
 FROM runtime
 ARG POLICAT_OTLP=0
 RUN if [ "$POLICAT_OTLP" = 1 ]; then install-php-extensions protobuf-5.37.1; fi
+RUN if [ "$POLICAT_OTLP" = 1 ]; then install-php-extensions opentelemetry-1.5.0; fi
 WORKDIR /app
 COPY composer.json composer.lock ./
 COPY docker/local/audit.php /probe/

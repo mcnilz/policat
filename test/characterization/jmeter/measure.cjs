@@ -89,6 +89,16 @@ module.exports = async (context, warm, mixed = false) => {
     assert.equal((await confirmations(duplicate.email)).length, 1)
   })
   const final = await job('load-data')
+  const delta = require('./statement-window.cjs')(initial.summary, final.summary)
+  report('MySQL interval statements and server ms ' + (delta ? [delta.calls, delta.ms] : 'unavailable'))
+  const cost = key => (final.resources[key] || 0) - (initial.resources[key] || 0)
+  report('PHP container CPU ms, peak KiB, eth0 bytes, loopback bytes ' +
+    [Math.round(cost('cpu')/1000), final.resources.peak/1024, cost('eth0'), cost('lo')])
+  for (const [label, totals] of Object.entries(final.clients)) {
+    const values = ['mysql.calls','mysql.time','tagging.calls','tagging.time'].map(key =>
+      Number(((totals[key] || 0) - (initial.clients[label]?.[key] || 0)).toFixed(2)))
+    report(label + ' PDO calls/ms and tag cache calls/ms ' + values)
+  }
   const measured = final.events
   reportStorage(initial, final, report)
   const previews = measured.filter(e => e.label === 'preview')
