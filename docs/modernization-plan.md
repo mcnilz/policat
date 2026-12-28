@@ -30,7 +30,7 @@ The target is a self-hosted open-source platform. [Keep the full billing workflo
 - [x] **[Epic 4 · Legacy Removal & Simplification](../.scratch/legacy-removal/spec.md)** (L7, L8)
 - [x] **[Epic 5 · Frontend Modernization](../.scratch/frontend-modernization/spec.md#resolution)** (A1)
 - [x] **[Epic 6 · Security and Privacy](../.scratch/security-privacy/spec.md)** (R2, R3, R4)
-- [ ] **Epic 7 · Database and Performance** (D1)
+- [ ] **[Epic 7 · Database and Performance](../.scratch/database-performance/spec.md)** (D1)
 - [ ] **Epic 8 · Operational Readiness** (O1)
 
 Link each epic title to its spec when published. Track partial progress in the [individual tickets](agents/issue-tracker.md). Check an epic in the same commit that closes its verified spec. Reopen the checkbox if an outcome becomes outstanding again.
