@@ -1,0 +1,12 @@
+# 08: Verify overhead, isolation and recovery
+
+**What to build:** Decide whether operators can enable collection safely and understand its measured costs. Follow the [epic constraints](../spec.md#implementation-decisions).
+
+**Blocked by:** [05: Observe database and cache work under contention](05-data-access.md), [06: Observe queue delay and delivery attempts](06-mail.md), [07: Connect same-origin widget AJAX to PHP](07-widget.md)
+
+**Status:** ready-for-agent
+
+- [ ] Before measurement record numeric tolerances for overhead, export waits and resource limits. Repeat the Epic 7 smoke and four matched profiles off, on at a documented budget and with an unreachable or stalled collector. Test backend interruption and recovery separately.
+- [ ] Verify the complete recorded widget path through PHP and client spans, worker evidence, dashboards and error navigation. Check unsampled counts against independent controls and account for loss during outages. Record coverage and costs before extending to other existing services.
+- [ ] Apply the spec’s comparison protocol. Reconcile durable outcomes and failed attempts, repeat outliers and report deltas against tolerances. Block closure on unexplained regressions, sensitive exposure or unbounded costs.
+- [ ] Repeat privacy probes through browser, caches, OTLP and stored signals. Publish sanitized results and a tested operator guide covering configuration, budget, retention, failure diagnosis, disablement and cleanup. Hand remaining operational risks to Epic 8.

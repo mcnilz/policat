@@ -31,6 +31,7 @@ The target is a self-hosted open-source platform. [Keep the full billing workflo
 - [x] **[Epic 5 · Frontend Modernization](../.scratch/frontend-modernization/spec.md#resolution)** (A1)
 - [x] **[Epic 6 · Security and Privacy](../.scratch/security-privacy/spec.md)** (R2, R3, R4)
 - [x] **[Epic 7 · Database and Performance](../.scratch/database-performance/spec.md#resolution)** (D1)
+- [ ] **[Epic 7B · OpenTelemetry](../.scratch/opentelemetry/spec.md)** (D2)
 - [ ] **Epic 8 · Operational Readiness** (O1)
 
 Link each epic title to its spec when published. Track partial progress in the [individual tickets](agents/issue-tracker.md). Check an epic in the same commit that closes its verified spec. Reopen the checkbox if an outcome becomes outstanding again.
@@ -96,6 +97,7 @@ Each row is separately reviewable. The prerequisite column identifies the minimu
 | P1 L8 · Migration baseline | L7 | [Consolidate historical migrations](../.scratch/legacy-removal/issues/11-consolidate-migrations.md) after cleanup. Verify two fresh installations, a forward migration and restoration. |
 | P2 A1 · Modern assets | L5, T2, L8 | Replace Node Sass and napa in separate changes, retain Grunt where practical, then update one browser library at a time. Compare screenshots and embed behavior on a separate host page. Review dependency audits and licenses. |
 | P2 D1 · Measured optimization | T3, R1, L8 | Compare baseline and candidate under identical limits. Capture query plans for search, counts, downloads and pending jobs. Change one measured bottleneck per experiment. Keep only changes with equivalent results and acceptable write, storage and tail latency costs. |
+| P2 D2 · OpenTelemetry | D1 | Verify optional PHP telemetry and local Grafana dashboards for signing, delivery and database and cache activity. Test privacy, installation-wide trace pacing, outage isolation and measured overhead against D1. |
 | P3 O1 · Operational readiness | Retained workflows passing | Automate clean CI build and tests. Rehearse backup, restore, forward upgrade and rollback. Document supported versions, secrets, monitoring, dependency updates and remaining risks. Review release separately. |
 
 If historical PHP cannot boot, record the minimal compatibility changes needed for L6 as an explicit exception to baseline comparison. Characterize the first runnable version and label missing historical evidence.
