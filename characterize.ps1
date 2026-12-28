@@ -55,7 +55,7 @@ try {
         $gatewayConfig.Replace('    location = /ready {', $hook + [Environment]::NewLine + "    location = /ready {") | Set-Content "$run/registration.conf"
         $compose += '-f',"$checks/protection.yaml"
     }
-    if ($Scenario -ceq 'isolation') {
+    if ($Scenario -in 'isolation','telemetry-widget') {
         # Use the shipped cache and widget location inside the portless gateway.
         $gatewayConfig = Get-Content -Raw "$PSScriptRoot/docker/local/nginx.conf"
         $example = Get-Content -Raw "$PSScriptRoot/docker/nginx/default.conf"

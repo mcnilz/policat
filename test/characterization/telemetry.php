@@ -3,12 +3,22 @@
 $file = '/tmp/otel-counts';
 $counts = is_file($file) ? json_decode(file_get_contents($file), true) : [];
 if (PHP_SAPI === 'cli') {
+    if ($argv[1] === 'telemetry-widget') {
+        $starts = $counts['starts'] ?? [];
+        foreach (json_decode(file_get_contents('/exchange/ajax-windows'), true) as [$start, $end]) {
+            $matches = array_filter($starts, static fn($time) => $time >= $start && $time <= $end);
+            if (count($matches) !== ($argv[2] === 'zero' ? 0 : 1)) throw new Exception('Ambiguous AJAX timing');
+        }
+        echo "Both browser timing windows reconciled\n";
+    }
+    unset($counts['starts']);
     echo json_encode($counts), "\n";
     foreach (['widget', 'frontend', 'cli'] as $entry) {
         $seen = $counts[$entry] ?? [];
         $traces = $seen['traces'] ?? 0;
         if (($argv[2] === 'zero') !== ($traces === 0) || empty($seen['metrics'])
-            || $seen['logs'] !== $seen['metrics'] || $traces !== ($seen['linked'] ?? 0)) {
+            || ($seen['logs'] ?? 0) + ($seen['suppressed'] ?? 0) !== $seen['metrics']
+            || $traces !== ($seen['linked'] ?? 0)) {
             throw new Exception('Missing signal');
         }
     }
@@ -42,7 +52,14 @@ if (!in_array($entry, ['widget', 'frontend', 'cli'], true)
     $counts['invalid'] = true;
 } else {
     $counts[$entry][$signal] = ($counts[$entry][$signal] ?? 0) + 1;
+    if ($signal === 'traces' && ($labels['operation']['stringValue'] ?? '') === 'submit'
+        && count($counts['starts'] ?? []) < 2) {
+        $counts['starts'][] = (int) $item['startTimeUnixNano'] / 1e6;
+    }
     if ($signal === 'metrics') {
+        if (isset($metrics['policat.logs.suppressed'])) {
+            $counts[$entry]['suppressed'] = ($counts[$entry]['suppressed'] ?? 0) + 1;
+        }
         $key = $labels['operation']['stringValue'] . '.' . $labels['outcome']['stringValue'];
         if (preg_match('/^(submit|preview|confirm|frontend|widget|cli)\.(accepted|invalid|duplicate|confirmed|review|completed|error)$/D', $key)) {
             $counts[$key] = ($counts[$key] ?? 0) + 1;
