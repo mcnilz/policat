@@ -43,11 +43,8 @@ class SigningsDownloadForm extends policatFilterForm {
 
     if (!$this->getOption(self::OPTION_FAST_VALIDATE, false)) {
       $countries = $query->copy()->orderBy('ps.country')->select('DISTINCT ps.country')->execute(array(), Doctrine_Core::HYDRATE_SINGLE_SCALAR);
-      if (is_string($countries)) {
-        $countries = array($countries);
-      }
-
-      $countries = array_filter($countries);
+      // A single distinct country can also be NULL on forms without a country field.
+      $countries = array_filter((array) $countries);
     } else {
       $countries = array();
     }

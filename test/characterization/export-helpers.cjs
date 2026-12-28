@@ -77,9 +77,10 @@ function checkExport(body, fixtures, subscriber, expected) {
   return actual
 }
 
-async function download(page, test, { incremental = false, denied = false, beforePrepare } = {}) {
+async function download(page, test, { incremental = false, denied = false, beforePrepare, pause, language } = {}) {
   const { type, id, requested } = test
   const params = { s: Number(requested), '_[s]': '' }
+  if (language) params['_[l]'] = language
   if (incremental) params.incremental = 1
   const created = await page.request.post('/' + type + '/data/download/' + id, { headers, params })
   const body = await created.text()
@@ -106,6 +107,7 @@ async function download(page, test, { incremental = false, denied = false, befor
   }
   assert.equal(prepared.status(), 200)
   assert.equal((await prepared.json()).status, 'ok')
+  if (pause) return { url, path }
   const file = await page.request.post(path)
   assert.equal(file.status(), 200)
   assert.match(file.headers()['content-type'], /csv/)
@@ -176,4 +178,4 @@ async function checkDeniedFile(page, { url, path }) {
   }
 }
 
-module.exports = { checkDeniedFile, checkDeniedFiles, exportFixtures, eligible, download, checkExport, fullExports }
+module.exports = { checkDeniedFile, checkDeniedFiles, exportFixtures, eligible, download, checkExport, fullExports, parseCsv }
