@@ -13,4 +13,7 @@ $files = is_dir($cache) ? iterator_count(new RecursiveIteratorIterator(
     new RecursiveDirectoryIterator($cache, FilesystemIterator::SKIP_DOTS))) : 0;
 $events = is_file($log) ? array_map(fn($line) => json_decode($line, true, flags: JSON_THROW_ON_ERROR), file($log)) : [];
 file_put_contents($log, '');
-return compact('events', 'files');
+$db->exec('SET SESSION information_schema_stats_expiry = 0');
+$bytes = (int)$db->query('SELECT SUM(DATA_LENGTH + INDEX_LENGTH) FROM information_schema.tables
+    WHERE TABLE_SCHEMA = DATABASE()')->fetchColumn();
+return compact('events', 'files', 'bytes');

@@ -1,5 +1,8 @@
 # Full downloads
 
+The [multi-page check](performance-checks.md#search-and-downloads) also covers a
+countryless action, filtered resume across confirmation and revocation during preparation.
+
 Use the [functional test prerequisites](characterization.md) and run `./characterize.ps1 -Scenario exports` from the repository root. The fixture checks for STRICT_TRANS_TABLES and requires every authorized creation, preparation and retrieval to succeed. The optional `exports-diagnostic` scenario applies the isolated [SQL override](../test/characterization/exports-diagnostic.yaml) used to reproduce the Epic 2 findings.
 
 ## Subscriber export rule

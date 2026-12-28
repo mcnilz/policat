@@ -2,9 +2,13 @@
 param(
     [ValidatePattern('^[a-z][a-z0-9-]*$')][string]$Scenario = 'signing',
     [ValidateSet('local', 'chromium', 'firefox', 'webkit')][string]$Engine = 'local',
-    [switch]$ForceFailure
+    [switch]$ForceFailure,
+    [ValidateSet('none','spx','reli','reli-ptrace')][string]$Profiler = 'none'
 )
 $ErrorActionPreference = 'Stop'
+if ($Profiler -ne 'none' -and $Scenario -notmatch '^jmeter-(mixed-)?(cold|warm)$') {
+    throw 'Profiling requires a measured JMeter scenario.'
+}
 $project = "policat-ct-$([guid]::NewGuid().ToString('N'))"
 $run = Join-Path $PSScriptRoot ".local/$project"
 $checks = "$PSScriptRoot/test/characterization"
@@ -20,7 +24,7 @@ if ($Scenario -cin 'exports-diagnostic', 'increments-diagnostic') {
     $compose += '-f',"$checks/exports-diagnostic.yaml"
 }
 
-if ($Scenario -match '^jmeter-.*(cold|warm)$') {
+if ($Scenario -match '^jmeter-.*(cold|warm)$' -or $Scenario -eq 'open-form') {
     $compose += '-f',"$checks/jmeter/compose.yaml"
 }
 
@@ -83,6 +87,20 @@ try {
         $stage = 'JMeter build'
         Invoke-DockerCheck build -f "$checks/jmeter/Dockerfile" --build-arg "BROWSER=$project-browser" -t "$project-browser" "$checks/jmeter" > $null
     }
+    if ($Profiler -eq 'spx') {
+        $stage = 'SPX build'
+        Invoke-DockerCheck build -f "$checks/jmeter/spx.Dockerfile" --output "type=local,dest=$run/spx" "$checks/jmeter" > $null
+        $key = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+        Set-Content "$run/exchange/spx-key" $key -NoNewline
+        @(
+            'extension=/spx/spx.so'
+            'spx.data_dir=/tmp/spx'
+            'spx.http_enabled=1'
+            'spx.http_ip_whitelist=127.0.0.1'
+            "spx.http_key=$key"
+        ) | Set-Content "$run/spx/profile.ini"
+        $compose += '-f',"$checks/jmeter/spx.yaml"
+    }
     $stage = 'startup'
     $started = $true
     Invoke-DockerCheck @compose up -d --wait --build > $null
@@ -90,7 +108,7 @@ try {
     if ($Scenario -eq 'bounces') {
         Invoke-DockerCheck @compose exec -T php php /checks/bounce-setup.php
     }
-    if ($Scenario -eq 'maintenance') {
+    if ($Scenario -in 'maintenance','resumed') {
         Invoke-DockerCheck @compose exec -T php php /checks/jmeter/install.php --errors-only
     }
     if ($Scenario -eq 'mail-recovery') {
@@ -100,6 +118,16 @@ try {
     Get-Content -Raw "$run/admin" | docker @compose exec -T php php /probe/init.php 2>$null
     if ($LASTEXITCODE) { throw 'Initialization failed.' }
     $gateway = Invoke-DockerCheck @compose ps -q nginx
+    if ($Profiler -like 'reli*') {
+        $stage = 'Reli attachment'
+        $php = Invoke-DockerCheck @compose ps -q php
+        $worker = Invoke-DockerCheck @compose exec -T php php -r 'echo explode(" ",trim(file_get_contents("/proc/1/task/1/children")))[0];'
+        if ($worker -notmatch '^[1-9][0-9]*$') { throw 'No FPM worker.' }
+        $rights = if ($Profiler -eq 'reli-ptrace') { '--cap-add','SYS_PTRACE','--user','0:0' } else { '--user','82:82' }
+        Invoke-DockerCheck run -d --name "$project-reli" --network none --pid "container:$php" --cap-drop ALL @rights `
+            --log-driver local --log-opt max-size=5m --log-opt max-file=2 `
+            reliforp/reli-prof:0.12.0@sha256:85833c0ee09b496645423ef1570dd0f7a165bea61a1adb789a01982de4f36738 inspector:trace --pid=$worker > $null
+    }
     $stage = 'browser'
     $passed = $false
     docker run --rm --name "$project-browser" --network "container:$gateway" `
@@ -107,6 +135,9 @@ try {
         -v "${checks}:/test/checks:ro" -v "$PSScriptRoot/docker/local/browser.cjs:/test/browser.cjs:ro" `
         "$project-browser" node checks/run.cjs $Scenario $Engine 2>$null | ForEach-Object {
             switch -Regex ($_) {
+                '^DAILY_COUNTS$' {
+                    Invoke-DockerCheck @compose exec -T php php symfony policat:signings24 > $null
+                }
                 '^PROCESS_QUEUE$' {
                     Invoke-DockerCheck @compose exec -T php php symfony policat:send-emails --repeats=1 > $null
                 }
@@ -122,6 +153,18 @@ try {
             }
         }
     if ($LASTEXITCODE -or !$passed) { throw 'Scenario failed.' }
+    if ($Profiler -eq 'spx') {
+        Invoke-DockerCheck @compose exec -T php php /checks/jmeter/spx.php
+    }
+    if ($Profiler -like 'reli*') {
+        $running = Invoke-DockerCheck inspect -f '{{.State.Running}}' "$project-reli"
+        $lines = docker logs "$project-reli" 2>&1
+        $frames = ($lines | Select-String '/app/' | Measure-Object).Count
+        $database = ($lines | Select-String 'PDO|Doctrine' | Measure-Object).Count
+        $denied = ($lines | Select-String 'permission denied|operation not permitted' | Measure-Object).Count
+        "Reli running $running, application lines $frames, database lines $database, permission errors $denied"
+        if ($denied -or !$frames) { throw 'No usable Reli capture.' }
+    }
     if ($Scenario -eq 'accounts') {
         $stage = 'account redaction'
         $exposed = Invoke-DockerCheck @compose logs --no-color |
@@ -153,7 +196,10 @@ try {
     }
     'Scenario passed.'
 } catch {
-    if (($Scenario -like 'jmeter-*' -or $Scenario -eq 'maintenance') -and $stage -eq 'browser') {
+    if (($Scenario -like 'jmeter-*' -or $Scenario -in 'maintenance','resumed') -and $stage -eq 'browser') {
+        docker @compose logs --no-color php 2>$null |
+            Select-String 'Allowed memory size of [0-9]+ bytes exhausted' |
+            ForEach-Object { $_.Matches[0].Value }
         docker @compose exec -T php cat /tmp/load-failures 2>$null |
             Where-Object { $_ -match '^[A-Za-z_]+ -?[0-9]+ [A-Za-z_.]+:[0-9]+$' } |
             Select-Object -First 5
@@ -161,6 +207,7 @@ try {
     [Console]::Error.WriteLine("Characterization failed during $stage.")
     exit 1
 } finally {
+    if ($Profiler -like 'reli*') { docker rm -f "$project-reli" *> $null }
     docker rm -f "$project-browser" *> $null
     if ($started) { docker @compose down --volumes *> $null }
     $cleanup = if ($started) { $LASTEXITCODE } else { 0 }

@@ -64,7 +64,11 @@ module.exports = async ({ browser, session, create, publicForm, submit, serve, j
     }
 
     // Poll each independent embed as its action is created. Keep database jobs sequential.
-    const refreshed = waitForCount(guest, initial, path).then(() => true, () => false)
+    const submittedAt = Date.now()
+    const refreshed = waitForCount(guest, initial, path).then(() => {
+      if (initial) report(name + ' submission response to observed count ms ' + (Date.now() - submittedAt))
+      return true
+    }, () => false)
     const { queued } = await observe('submission', initial, 0, expected, 0)
     assert(queued <= 1)
     console.log('PROCESS_QUEUE')
@@ -85,10 +89,12 @@ module.exports = async ({ browser, session, create, publicForm, submit, serve, j
         assert.equal(await guest.locator('form button').count(), 1)
         assert.deepEqual(await state(), before)
         assert.equal((await reviewLink(guest, link)).status(), 200)
+        const confirmedAt = Date.now()
         await guest.goto(link)
         assert.equal(await guest.locator('form button').count(), 0)
         await observe('confirmation', 1, 1, 0, 1)
         await waitForCount(guest, 1, path)
+        if (!initial) report(name + ' confirmation response to observed count ms ' + (Date.now() - confirmedAt))
         report(name + ': administration agrees, public count after confirmation=1')
       }
     })

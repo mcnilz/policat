@@ -1,0 +1,6 @@
+services:
+  php:
+    environment:
+      PHP_INI_SCAN_DIR: ":/spx"
+    volumes:
+      - ./.local/${COMPOSE_PROJECT_NAME}/spx:/spx:ro

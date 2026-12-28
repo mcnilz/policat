@@ -30,7 +30,7 @@ The target is a self-hosted open-source platform. [Keep the full billing workflo
 - [x] **[Epic 4 · Legacy Removal & Simplification](../.scratch/legacy-removal/spec.md)** (L7, L8)
 - [x] **[Epic 5 · Frontend Modernization](../.scratch/frontend-modernization/spec.md#resolution)** (A1)
 - [x] **[Epic 6 · Security and Privacy](../.scratch/security-privacy/spec.md)** (R2, R3, R4)
-- [ ] **[Epic 7 · Database and Performance](../.scratch/database-performance/spec.md)** (D1)
+- [x] **[Epic 7 · Database and Performance](../.scratch/database-performance/spec.md#resolution)** (D1)
 - [ ] **Epic 8 · Operational Readiness** (O1)
 
 Link each epic title to its spec when published. Track partial progress in the [individual tickets](agents/issue-tracker.md). Check an epic in the same commit that closes its verified spec. Reopen the checkbox if an outcome becomes outstanding again.
@@ -67,7 +67,7 @@ Epic 2 recorded the behavior, including failures that the characterization scena
 
 The maintainer could not recall comparable intermittent HTTP 500 responses in production. Two historical warm signing-only attempts returned HTTP 500 and a third lacked a recorded HTTP status. On recurrence, use the [request diagnostics](signing-failures.md#what-a-failure-tells-us) to compare signing, queue, delivery and counter state with successful controls.
 
-Epic 4 removes the legacy XHProf and XHGui integration. [Evaluate self-hosted profiling alternatives](local-integrations.md#profiling-in-production) in Epic 7 and preserve the ability to profile production traffic without a cloud service.
+Epic 7 established the [paired baseline](performance-baseline.md) and [verified the combined results](performance-checks.md#integrated-verification). The [self-hosted profiling checks](performance-checks.md#local-profiling) used synthetic requests only. Review privileges and capture handling before live use.
 
 ## Epic 3 export follow-up
 

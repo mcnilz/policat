@@ -49,4 +49,10 @@ function results(sent, confirmed, events, before, after, report) {
     [round(busy),round((after.ram-after.free)/1024),round(after.ram/1024),after.input-before.input,after.output-before.output])
   report('Generator CPU s and peak MiB ' + [round((after.cpu-before.cpu)/1e6),round(after.peak/2**20)])
 }
-module.exports = { snapshot, results, percentiles }
+function reportStorage(before, after, report) {
+  assert(before.bytes > 0 && after.bytes > 0)
+  report('Schema data and indexes KiB before, after, delta ' +
+    [before.bytes, after.bytes, after.bytes - before.bytes].map(n => n / 1024))
+}
+
+module.exports = { snapshot, results, percentiles, reportStorage }

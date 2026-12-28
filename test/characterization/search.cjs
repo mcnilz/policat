@@ -48,7 +48,7 @@ module.exports = async helpers => {
       assert.equal(result.names.length, number === 3 ? 1 : 20)
       names.push(...result.names)
     }
-    assert.deepEqual(names.sort(), extra.map(row => row.name).sort())
+    assert.deepEqual(names, extra.map(row => row.name).reverse())
   }
   assert.equal(await filteredSearch(manager, fixtures), 12)
   await retrySearch(helpers)

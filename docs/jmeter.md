@@ -1,5 +1,7 @@
 # Local JMeter signing check
 
+See the [Epic 7 baseline](performance-baseline.md) for paired runs and measurement boundaries.
+
 Use the [characterization prerequisites](characterization.md) and PowerShell 7 from the repository root.
 
 ```powershell
@@ -10,7 +12,7 @@ The command opts into one supporter and one thread on a disposable installation.
 
 The [local plan](../test/characterization/jmeter/plan.cjs) adapts the request sequence from `test/stresstest/signing-workflow.jmx`. Leave the historical plan and its static widget list offline. The runner generates a disposable `widgets.csv` using the created widget. Expect both stress controllers to return 404. JMeter retrieves the widget script, extracts the loopback signing route for that widget, loads the form and submits it. A valid response must omit the stress-only `extra.code`. The user-facing `errors.extra.code` has a different purpose. A read-only check must find one pending signing.
 
-The real queue worker delivers to Mailpit. The runner selects exactly one message matching recipient and subject and gives JMeter only its local validation path. Redirects are disabled. After the fourth successful HTTP sample the database must show zero pending, one counted and one verified signing.
+The real queue worker delivers to Mailpit. The runner selects exactly one message matching recipient and subject. Node previews the local link and passes the validation path, review cookie and approval to JMeter for the explicit POST. Redirects are disabled. After the fourth successful JMeter sample the database must show zero pending, one counted and one verified signing.
 
 ## Reusing the batches
 

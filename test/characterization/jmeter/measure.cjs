@@ -61,11 +61,12 @@ module.exports = async (context, warm, mixed = false) => {
   if (warm) {
     for (let pass = 0; pass < 2; pass++) for (const item of cases) await prime(item.widget)
   }
-  const { files, events } = await job('load-data')
+  const initial = await job('load-data')
+  const { files, events } = initial
   const hits = events.reduce((n,e) => n + e.G, 0)
   report('Starting cache files and warm-up hits ' + [files,hits])
   assert.equal(files > 0 && hits > 0, warm)
-  const { snapshot, results } = require('./results.cjs')
+  const { snapshot, results, reportStorage, percentiles } = require('./results.cjs')
   const before = snapshot()
   const inputs = [...rows,{ ...duplicate, duplicate: true }]
   const run = (phase, operation) => mixed ? compete(phase, operation) : operation()
@@ -87,7 +88,12 @@ module.exports = async (context, warm, mixed = false) => {
     await observe(0,3)
     assert.equal((await confirmations(duplicate.email)).length, 1)
   })
-  const { events: measured } = await job('load-data')
+  const final = await job('load-data')
+  const measured = final.events
+  reportStorage(initial, final, report)
+  const previews = measured.filter(e => e.label === 'preview')
+  assert.equal(previews.length, rows.length)
+  report('Preview PHP ms p50/95/99 ' + percentiles(previews.map(e => Math.round((e.end - e.start)*1000))))
   results(sent, confirmed, measured, before, after, report)
   const effects = await effectsFor(job, inputs)
   report('Linked queue entries after confirmation ' + effects.map(row => row.queued))
@@ -95,6 +101,17 @@ module.exports = async (context, warm, mixed = false) => {
     assert.deepEqual(state, { signings: 1, pending: 0, counted: 1, verified: 1 })
   }
   await checkCounters(cases, [3,4,3,3,3,3], report)
+  report('Last confirmation response to observed convergence ms ' +
+    (Date.now() - Math.max(...confirmed.map(s => s.start + s.elapsed))))
+  if (require('node:fs').existsSync('/exchange/spx-key')) {
+    const url = 'http://127.0.0.1/api/js/widget/' + cases[0].widget
+    for (const suffix of ['', '?SPX_UI_URI=/data/reports']) {
+      const response = await fetch(url + suffix, { headers: { Cookie: 'SPX_ENABLED=1' }, redirect: 'error' })
+      assert.equal(response.status, 200)
+      assert.match(await response.text(), /"target"\s*:/)
+    }
+    report('Keyless requests received the widget only')
+  }
   if (mixed) {
     const searches = measured.filter(e => e.label === 'search')
     const exports = measured.filter(e => e.label === 'export')

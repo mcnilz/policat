@@ -1,5 +1,6 @@
 // Keep variable data in the disposable CSV, never interpolate it into XML or scripts.
 function request(label, path, assertion = '') {
+  const profile = label === 'submit' && require('node:fs').existsSync('/exchange/spx-key')
   const post = label === 'submit' || label === 'confirm'
   return `
     <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" enabled="true" testname="${label}">
@@ -27,6 +28,11 @@ function request(label, path, assertion = '') {
           <stringProp name="Header.name">X-Load-Sample</stringProp>
           <stringProp name="Header.value">\${index}</stringProp>
         </elementProp>
+        ${profile ? `
+        <elementProp name="" elementType="Header">
+          <stringProp name="Header.name">Cookie</stringProp>
+          <stringProp name="Header.value">SPX_ENABLED=1; SPX_BUILTINS=1; SPX_KEY=\${__FileToString(/exchange/spx-key)}</stringProp>
+        </elementProp>` : ''}
         ${post ? `
         <elementProp name="" elementType="Header">
           <stringProp name="Header.name">Content-Type</stringProp>

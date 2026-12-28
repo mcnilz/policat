@@ -17,4 +17,4 @@ switch ($params['edit']) {
         break;
 }
 $petition->save();
-return true;
+return MeasurementLogger::$counts;

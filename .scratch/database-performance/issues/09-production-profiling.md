@@ -6,7 +6,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] Rehearse attachment to the intended PHP 8.5 worker in an isolated production-like container using synthetic requests only. Identify required privileges, process scope and access boundaries. Record any blockers without weakening the default runtime.
-- [ ] Check whether samples identify expensive work. Inspect captured data, visibility to other users, storage and cleanup. Keep captures local and report only sanitized findings.
-- [ ] Compare matched runs from 02 with and without sampling. Report latency, throughput, CPU, memory, storage and any missing samples or changed outcomes.
-- [ ] Document a tested procedure for selecting a worker, starting and stopping collection, removing captures and verifying ordinary service afterward, or explain what prevents safe use. State the recommendation and remaining risks. Exclude live traffic and cloud services.
+- [x] Rehearse attachment to the intended PHP 8.5 worker in an isolated production-like container using synthetic requests only. Identify required privileges, process scope and access boundaries. Record any blockers without weakening the default runtime.
+- [x] Check whether samples identify expensive work. Inspect captured data, visibility to other users, storage and cleanup. Keep captures local and report only sanitized findings.
+- [x] Compare matched runs from 02 with and without sampling. Report latency, throughput, CPU, memory, storage and any missing samples or changed outcomes.
+- [x] Document a tested procedure for selecting a worker, starting and stopping collection, removing captures and verifying ordinary service afterward, or explain what prevents safe use. State the recommendation and remaining risks. Exclude live traffic and cloud services.
+
+## Resolution
+
+The [Reli rehearsal](../../../docs/performance-checks.md#reli) records denied attachment, a logging setup failure and successful single-worker sampling in a networkless sidecar. Ordinary smoke passed after removal. Keep live profiling disabled pending review of process privileges and log access.

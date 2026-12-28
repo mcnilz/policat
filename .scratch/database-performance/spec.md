@@ -66,3 +66,12 @@ Production deployment or live profiling, external delivery, a cloud profiling se
 Use the [measurement protocol](../../docs/modernization-plan.md#measurement-protocol), [JMeter workflow](../../docs/jmeter.md), [matched measurements](../../docs/matched-measurements.md) and [profiling decision](../../docs/local-integrations.md#profiling-in-production). The file-cache race observed in [Epic 6](../../docs/security.md) does not establish the cause of earlier failures. Short bursts cannot establish production capacity. The [counter test allowance](../../docs/verification.md#counter-feedback) is not a service target.
 
 Close the epic after reviewing issue 01, the reproducible baseline, query plans, profiling evidence and decisions for each experiment. Record remaining risks and verify retained changes together against the same workload and behavior checks.
+
+## Resolution
+
+All ten tickets are complete. The [baseline](../../docs/performance-baseline.md) and
+[integrated checks](../../docs/performance-checks.md#integrated-verification) cover
+the confirmed countryless download fix, query plans, cache and queue measurements,
+profiler limits and unsuccessful attempts. Retain the current indexes and cache
+policy. Historical signing failures remain unattributed. Production capacity
+and deployment approval remain outside this epic.
