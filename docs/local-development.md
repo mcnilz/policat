@@ -2,14 +2,28 @@
 
 Use Git, PowerShell 7 and Docker Desktop with Linux containers. Run from the repository root. Allow space for Docker images, build cache and MySQL. Check Docker's own disk allocation if MySQL reports errno 28 even with free space on Windows. Do not prune unrelated resources.
 
+## First run and dev.ps1 commands
+
+Run these commands in order for a fresh installation. On later starts, use `./dev.ps1 start` to reuse the existing database.
+
 ```powershell
-./dev.ps1 assets
-./dev.ps1 start
-./dev.ps1 init  # once per empty database
-./dev.ps1 status
-./dev.ps1 smoke
-./dev.ps1 browser
+./dev.ps1 assets   # Build CSS and JavaScript into web/ using Docker.
+./dev.ps1 start    # Generate missing credentials, build and start containers, then check readiness.
+./dev.ps1 init     # Create tables, the local admin and demo actions. Requires an empty database.
+./dev.ps1 status   # List containers and check readiness. This is the default when you run ./dev.ps1.
+./dev.ps1 smoke    # Check both apps, local services, outbound isolation and SMTP delivery to Mailpit.
+./dev.ps1 browser  # Run an automated signing and email confirmation test and verify the public count.
 ```
+
+The first argument selects the action. For example, `./dev.ps1 status` and `./dev.ps1 -Action status` are equivalent. Use the remaining actions as needed.
+
+| Command | Effect |
+| --- | --- |
+| `./dev.ps1 logs` | Show container states and health check history without request details or application output. |
+| `./dev.ps1 clear` | Clear the Symfony cache in the PHP container. |
+| `./dev.ps1 mail` | Process one batch of queued mail for delivery to Mailpit. |
+| `./dev.ps1 stop` | Stop and remove the containers while keeping the database volume. |
+| `./dev.ps1 reset -ConfirmReset` | **Delete the local database and mailbox**, restart the stack and initialize fresh demo data. Without `-ConfirmReset`, the script refuses to reset. |
 
 ## Local services and credentials
 

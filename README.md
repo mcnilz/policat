@@ -53,12 +53,14 @@ To run the same workflow automatically, use the browser test. Each run creates a
 
 ## Development commands
 
+See [all dev.ps1 commands](docs/local-development.md#first-run-and-devps1-commands) for the setup sequence and available options.
+
 | Command | Purpose |
 | --- | --- |
 | `./dev.ps1 status` | Check service health and application readiness |
 | `./dev.ps1 logs` | Inspect health check history without request contents |
 | `./dev.ps1 smoke` | Test HTTP, PHP, MySQL, Memcached, local SMTP and outbound isolation |
-| `./dev.ps1 assets` | Rebuild JavaScript and CSS with Grunt |
+| `./dev.ps1 assets` | Rebuild JavaScript and CSS with Docker |
 | `./dev.ps1 clear` | Clear the Symfony cache |
 | `./dev.ps1 mail` | Process one batch of queued mail |
 | `./docker/local/check-database.ps1` | Test fresh installs, statistics, migration and restore on disposable databases |
