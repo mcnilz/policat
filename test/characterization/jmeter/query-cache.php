@@ -4,10 +4,10 @@ require_once 'lib/cache/FrontendQueryCache.class.php';
 
 // Separate in-memory database. Check compatibility in both directions.
 $pdo = new PDO('sqlite::memory:');
-$pdo->exec('CREATE TABLE query_cache (id TEXT PRIMARY KEY, data BLOB, expire DATETIME)');
+$pdo->exec('CREATE TABLE test_queries (id TEXT PRIMARY KEY, data BLOB, expire DATETIME)');
 $options = [
     'connection' => Doctrine_Manager::getInstance()->openConnection($pdo, 'test-cache', false),
-    'tableName' => 'query_cache',
+    'tableName' => 'test_queries',
 ];
 $stock = new Doctrine_Cache_Db($options);
 $cache = new FrontendQueryCache($options);
@@ -20,7 +20,7 @@ if ($stock->fetch('sample') !== false || $stock->fetch('sample', false) !== $nex
     throw new Exception('Expiry or payload mismatch');
 }
 $cache->save('sample', $first);
-if ($stock->fetch('sample') !== $first || $pdo->query('SELECT expire FROM query_cache')->fetchColumn() !== null) {
+if ($stock->fetch('sample') !== $first || $pdo->query('SELECT expire FROM test_queries')->fetchColumn() !== null) {
     throw new Exception('Expiry not cleared');
 }
 $pdo->exec('PRAGMA query_only = ON');
