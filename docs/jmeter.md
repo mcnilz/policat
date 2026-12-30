@@ -14,6 +14,10 @@ The [local plan](../test/characterization/jmeter/plan.cjs) adapts the request se
 
 The real queue worker delivers to Mailpit. The runner selects exactly one message matching recipient and subject. Node previews the local link and passes the validation path, review cookie and approval to JMeter for the explicit POST. Redirects are disabled. After the fourth successful JMeter sample the database must show zero pending, one counted and one verified signing.
 
+## PHP request CPU
+
+The measured profiles report worker CPU in microseconds per operation group. The [test installer](../test/characterization/jmeter/install.php) brackets the telemetry shutdown handler with process-local user and system CPU readings. The application interval starts in the project configuration and includes telemetry setup and client hooks. The shutdown interval ends at the start of the independent request logger and can include other intervening callbacks. Compare against collection off. Totals exclude later cleanup, CLI work and requests outside the logger. Use container CPU for the overall comparison. Divide by the actual request counts when comparing competing traffic.
+
 ## Reusing the batches
 
 See the [signing failure investigation](signing-failures.md) for redacted diagnostics, the controlled rollback and the file-cache comparison. Keep these fault checks separate from throughput measurements.

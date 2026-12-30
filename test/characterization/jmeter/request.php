@@ -2,6 +2,7 @@
 $profiler = new Doctrine_Connection_Profiler();
 $event['connection']->addListener($profiler);
 register_shutdown_function(function () use ($profiler) {
+    $cpuEnd = measurementCpuUs();
     $label = match (true) {
         str_starts_with($_SERVER['REQUEST_URI'], '/api/js/') => 'script',
         str_starts_with($_SERVER['REQUEST_URI'], '/validate/') => $_SERVER['REQUEST_METHOD'] === 'POST' ? 'confirm' : 'preview',
@@ -25,6 +26,8 @@ register_shutdown_function(function () use ($profiler) {
         $sqlMs += $e->getElapsedSecs() * 1000;
     }
     $row = compact('label','reads','writes','begin','commit','rollback','sqlMs','peak') + MeasurementLogger::$counts;
+    $row['appUs'] = $_SERVER['LOAD_CPU_SHUTDOWN'] - $_SERVER['LOAD_CPU_START'];
+    $row['shutdownUs'] = $cpuEnd - $_SERVER['LOAD_CPU_SHUTDOWN'];
     $row['start'] = $_SERVER['REQUEST_TIME_FLOAT'];
     $row['end'] = microtime(true);
     $row['status'] = http_response_code();

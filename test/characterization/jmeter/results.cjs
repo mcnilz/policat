@@ -35,6 +35,8 @@ function results(sent, confirmed, events, before, after, report) {
     if (http.length) assert.equal(group.length,http.length)
     if (!group.length) continue
     const total = key => sum(group.map(row => row[key]))
+    report(label + ' CPU us app/shutdown totals ' + [total('appUs'), total('shutdownUs')] +
+      ' shutdown p50/95/99 ' + percentiles(group.map(row => row.shutdownUs)))
     const sql = ['reads','writes','begin','commit','rollback','sqlMs'].map(k => round(total(k)/group.length))
     const cache = ['G','g','D','P','E','v','created','invalidated'].map(total)
     const peak = Math.max(...group.map(row => row.peak))

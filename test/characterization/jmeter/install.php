@@ -2,6 +2,11 @@
 // Only the disposable container's generated configuration is writable.
 $path = 'config/ProjectConfiguration.class.php';
 $source = file_get_contents($path);
+// Register before the entry point calls Telemetry::start(). The request
+// logger runs after its shutdown callback, even when tracing is suppressed.
+if (!in_array('--errors-only', $argv, true)) {
+    $source = preg_replace('/^<\?php/', "<?php\nif (PHP_SAPI === 'fpm-fcgi') require '/checks/jmeter/cpu.php';", $source, 1);
+}
 $anchor = 'public function setup() {';
 $hook = <<<'PHP'
 
