@@ -26,7 +26,7 @@ The bundle is limited to two CPUs and 2 GiB including a 512 MiB temporary /data 
 
 ## Admission
 
-The local Collector treats each delta as an event at receipt, using a one-nanosecond interval for accumulation. Execution duration is measured by PHP. Log and trace timestamps remain unchanged. Prometheus scrapes cumulative counters and histograms on private loopback once per second. Bursts within a scrape period are combined. Rates need a prior scrape and may miss the first burst. Restarting before a scrape can lose the final increment. For an isolated ordering check run `node test/telemetry/order.mjs policat-otel-check` once on a fresh stack.
+The local Collector sends metric requests through one batch worker before assigning timestamps. It flushes immediately. The Collector treats each delta as an event at receipt, using a one-nanosecond interval for accumulation. Execution duration is measured by PHP. Log and trace timestamps remain unchanged. Prometheus scrapes cumulative counters and histograms on private loopback once per second. Bursts within a scrape period are combined. Rates need a prior scrape and may miss the first burst. Restarting before a scrape can lose the final increment. For an isolated ordering check run `node test/telemetry/order.mjs policat-otel-check` once on a fresh stack.
 
 The exporter uses a shared 150 ms deadline across serialization and network calls, a 16 KiB limit per signal and no retries. A slow startup can exhaust the deadline before the last signal. Check for `Local telemetry drops` in restricted diagnostics and use the readiness and data source checks above. A successful response only confirms local acceptance. Reconcile business results with durable records and Mailpit.
 

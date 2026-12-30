@@ -8,6 +8,11 @@ extensions:
     endpoint: 127.0.0.1:13133
     path: /ready
 processors:
+  # One unpartitioned worker orders concurrent requests before timestamping.
+  # Flush each request immediately, without a timer or cross-request buffering.
+  batch/ordered:
+    timeout: 0s
+    send_batch_size: 1
   # Independent FPM requests can finish exporting in a different order.
   # Use receipt time for local delta accumulation. Preserve span and log times.
   transform/receipt:
@@ -36,5 +41,5 @@ service:
       exporters: [otlp_http/logs]
     metrics:
       receivers: [otlp]
-      processors: [transform/receipt, deltatocumulative]
+      processors: [batch/ordered, transform/receipt, deltatocumulative]
       exporters: [prometheus]
