@@ -23,7 +23,7 @@ Both recorded 19 accepted and 19 confirmed including the control, plus one dupli
 The original log counter could also report zero if Docker failed to read the logs. Interpret zero as no losses reported, not proof of complete delivery. The harness now fails on a log read error. The independent database and Grafana comparisons are unaffected.
 
 - Three initial cold runs passed business checks but failed storage reconciliation. The first did not report separate counts. Subsequent totals were 18/18/1 and 19/18/1. The isolated `node test/telemetry/order.mjs policat-otel-check` test observed only two of three deliberately reordered deltas. Using receipt time for both delta timestamps corrected that test. Mixed runs still reported 18/19/1 cold and 16/19/1 warm. Switching to one cumulative scrape per second yielded the reconciled results above. This does not isolate a single mechanism for every lost point.
-- The first warm run with scraping failed at the first export with HTTP 500 and SQLite SQLSTATE 23000. All 19 submit responses succeeded. Eighteen new rows were pending with queued mail, the existing control remained counted and the confirmation batch was skipped. The [investigation](../.scratch/operational-readiness/issues/02-export-cache.md) remains open even though the repeat passed.
+- The first warm run with scraping failed at the first export with HTTP 500 and SQLite SQLSTATE 23000. All 19 submit responses succeeded. Eighteen new rows were pending with queued mail, the existing control remained counted and the confirmation batch was skipped. The repeat passed. A [deterministic regression](../.scratch/operational-readiness/issues/02-export-cache.md#resolution) later reproduced this failure mode without telemetry and verified the atomic fix.
 - A second independent Windows lifecycle check also lost one signal under concurrent test load and passed on repeat. No deadlines were relaxed. The 150 ms deadline can discard signals during startup or contention.
 
 Throughput and change from the corresponding off run. HTTP/s covers the 75 JMeter samples, excluding background work. CPU is for the PHP container per 18 completions, subtracting measured receiver CPU where available. Peak is the largest PHP request peak in KiB. Tail flags cover p95 and p99 including background checks by phase, Mailpit lag and the end-to-end journey.
@@ -94,6 +94,34 @@ Independent request measurements. SQL lists reads, writes, transaction starts, c
 | mixed-warm-stack | confirm | 18 | 6.67,1.5,1,1,0,8.4 | 358,32,0,24,0,0,0,0 | 2546 | – |
 | mixed-warm-stack | search | 146 | 35,0,0,0,0,18.93 | 0,0,0,0,0,0,0,0 | 3890 | – |
 | mixed-warm-stack | export | 315 | 9,1,0.67,0.67,0,6.72 | 0,0,0,0,0,0,0,0 | 3688 | – |
+
+## SQLite and Collector regression checks
+
+The [export regression](../.scratch/operational-readiness/issues/02-export-cache.md#resolution) reproduced a conflicting insert with telemetry off. The frontend now uses an atomic SQLite upsert. In a separate cold stack attempt the database confirmed 19, Grafana counted 18 and PHP reported no lost signals. Concurrent builds overlapped that attempt. A separate 16-way test reproduced loss with successful HTTP responses (470 of 480 points counted). Ordering requests before assigning receipt times in `637be02` preserved all 1,440 points over three bursts. The [ordering test](../test/telemetry/order.mjs) also checks three out-of-order events.
+
+Serial runs with the upsert and ordered Collector used the same mixed commands as above. Stack used twelve traces per minute. All passed with zero business errors, 18 new signings, no extra duplicate delivery, zero pending, 19 counted and verified, public totals 3/4/3/3/3/3, and the expected authorized search and CSV results. Each stack run stored 19 accepted, 19 confirmed and one duplicate. Overlap counts submissions and confirmations concurrent with both competing operations. Times are p50/p95/p99 in ms. CPU and memory are container CPU ms and peak KiB. LGTM includes temporary growth in KiB.
+
+| Run | Complete/s | Submit | Confirm | Mail lag | Overlap | PHP CPU, peak | LGTM CPU, peak, growth |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Cold off | 1.99 | 168,193,193 | 28,71,71 | 2604,3262,3262 | 19/18 | 16607,134096 | – |
+| Cold stack | 1.98 | 177,196,196 | 39,79,79 | 2694,3387,3387 | 18/18 | 18494,131428 | 5361,708900,1212 |
+| Warm off | 2.26 | 155,186,186 | 23,67,67 | 2501,2971,2971 | 19/18 | 14389,127472 | – |
+| Warm stack | 1.54 | 250,288,288 | 46,99,99 | 3788,4638,4638 | 19/12 | 23292,134268 | 7312,703740,1484 |
+| Warm stack repeat | 1.96 | 187,227,227 | 28,80,80 | 2795,3419,3419 | 19/18 | 18485,134936 | 5626,709128,1140 |
+| Warm forced collision off | 1.93 | 169,196,196 | 41,70,70 | 3387,3854,3854 | 19/15 | 16251,128368 | – |
+
+MySQL totals cover the server interval. Request SQL columns give reads/writes per request. Search used 35 reads and no writes. Export averaged nine reads and one write per logged request across its stages. The last two columns show cache hits/misses/tag writes. The logger saw no deletes, tag removals, stale versions, creations or invalidations.
+
+| Run | Statements, server ms | Search/export requests | Submit SQL | Confirm SQL | Submit cache | Confirm cache |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cold off | 12195,4128.923 | 158/369 | 13/7.74 | 6.72/1.5 | 286/16/5 | 357/34/22 |
+| Cold stack | 10798,3761.425 | 143/312 | 13.11/7.74 | 6.61/1.5 | 285/19/7 | 359/30/23 |
+| Warm off | 11449,3549.752 | 151/342 | 13.11/7.74 | 6.72/1.5 | 286/18/6 | 359/32/22 |
+| Warm stack | 10240,4980.32 | 134/303 | 13/7.74 | 6.06/1.5 | 286/16/5 | 360/19/16 |
+| Warm stack repeat | 10636,3884.467 | 141/312 | 13/7.74 | 6.67/1.5 | 286/16/5 | 357/33/23 |
+| Warm forced collision off | 11536,4002.175 | 151/348 | 13/7.74 | 6.67/1.5 | 286/16/5 | 357/33/23 |
+
+Cold CPU per completion rose 11.4% with 0.7% throughput loss. Preview p95 rose from 10 to 26 ms. Warm CPU rose 61.9% and throughput fell 31.9%. Repeating warm stack at `d1914e4` against the same off baseline gave +28.5% CPU and −13.4% throughput. Submit p95 rose from 186 to 227 ms on repeat. Both warm comparisons exceed the CPU, throughput and submit tail limits. These totals include unsampled work and variable competing traffic. They cannot isolate the cost of a sampled request. Keep verification open.
 
 ## Initial series
 
