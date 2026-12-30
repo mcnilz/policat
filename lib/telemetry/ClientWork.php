@@ -125,26 +125,11 @@ final class ClientWork {
     }
   }
 
-  public function metrics($meter, string $operation): void {
-    static $depth, $age, $observed, $uncertain;
-    if ($this->queue !== null) {
-      $depth ??= $meter->createGauge('policat.mail.due', '1');
-      $age ??= $meter->createGauge('policat.mail.oldest', 's');
-      $observed ??= $meter->createGauge('policat.mail.observed', 's');
-      $depth->record($this->queue[0]);
-      $age->record($this->queue[1]);
-      $observed->record($this->queue[2]);
-      $uncertain ??= $meter->createGauge('policat.mail.uncertain', '1');
-      $uncertain->record($this->queue[3]);
-    }
-    if (!$this->totals) return;
-    static $calls, $time;
-    $calls ??= $meter->createCounter('policat.client.calls', '1');
-    $time ??= $meter->createCounter('policat.client.time', 'ms');
-    foreach ($this->totals as [$client, $result, $count, $ns]) {
-      $labels = compact('client', 'result', 'operation');
-      $calls->add($count, $labels);
-      $time->add($ns / 1e6, $labels);
-    }
+  public function totals(): array {
+    return $this->totals;
+  }
+
+  public function queue(): ?array {
+    return $this->queue;
   }
 }

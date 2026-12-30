@@ -7,9 +7,6 @@ use OpenTelemetry\Contrib\Otlp\{LogsExporter, MetricExporter, SpanExporter};
 use OpenTelemetry\SDK\Common\Attribute\Attributes;
 use OpenTelemetry\SDK\Logs\LoggerProvider;
 use OpenTelemetry\SDK\Logs\Processor\SimpleLogRecordProcessor;
-use OpenTelemetry\SDK\Metrics\MeterProvider;
-use OpenTelemetry\SDK\Metrics\MetricReader\ExportingReader;
-use OpenTelemetry\SDK\Metrics\TemporalityPreference;
 use OpenTelemetry\SDK\Resource\ResourceInfo;
 use OpenTelemetry\SDK\Trace\SpanProcessor\BatchSpanProcessor;
 use OpenTelemetry\SDK\Trace\TracerProvider;
@@ -110,7 +107,7 @@ final class Telemetry {
     $deadline = hrtime(true) + 150000000;
     // Reuse providers in CLI loops. Never retain a job's span, context or labels.
     static $resource, $quiet, $transport, $tracer, $processor, $logTransport, $logger;
-    static $metricTransport, $reader, $meter, $counter, $duration, $suppressed;
+    static $metricTransport, $exporter;
     $resource ??= ResourceInfo::create(Attributes::create(['service.name' => 'policat']));
     $labels = ['entry' => $entry, 'operation' => self::$operation, 'outcome' => $failed ? 'error' : self::$outcome];
     $quiet ??= new NullLogger();
@@ -151,21 +148,8 @@ final class Telemetry {
 
     $metricTransport ??= new LocalTransport('metrics');
     $metricTransport->begin($deadline);
-    $reader ??= new ExportingReader(new MetricExporter($metricTransport,
-      TemporalityPreference::delta(), $quiet));
-    $meter ??= MeterProvider::builder()->setResource($resource)->setLogger($quiet)
-      ->addReader($reader)->build()->getMeter('policat');
-    $counter ??= $meter->createCounter('policat.executions', '1');
-    $counter->add(1, $labels, Context::getRoot());
-    $duration ??= $meter->createHistogram('policat.duration', 'ms', advisory: [
-      'ExplicitBucketBoundaries' => [1, 5, 10, 25, 50, 75, 100, 150, 200, 250, 350, 500, 750, 1000, 2000, 5000, 10000],
-    ]);
-    $duration->record(max(0, $ended - self::$started) / 1e6, $labels, Context::getRoot());
-    if (!$emit) {
-      $suppressed ??= $meter->createCounter('policat.logs.suppressed', '1');
-      $suppressed->add(1, $labels, Context::getRoot());
-    }
-    $work?->metrics($meter, self::$operation);
-    $reader->collect();
+    require_once __DIR__ . '/ExecutionMetrics.php';
+    $exporter ??= new MetricExporter($metricTransport, logger: $quiet);
+    $exporter->export(ExecutionMetrics::batch($resource, $labels, self::$started, $ended, !$emit, $work));
   }
 }
