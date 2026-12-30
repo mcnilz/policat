@@ -50,6 +50,10 @@ On a fresh disposable stack without schema or other traffic, run `node test/tele
 
 ## PHP cost probe
 
+The [current measurements](telemetry-measurements.md#per-request-cpu-cost) separate PHP application work from shutdown. PHP sends one batch of SDK metric data points per execution through the official OTLP exporter. Each request already has its client totals and a single duration observation. Building another meter provider, instruments and reader for each FPM request repeated that aggregation. The [batch builder](../lib/telemetry/ExecutionMetrics.php) uses the execution interval, inclusive histogram upper bounds and monotonic delta sums. Queue observations remain gauges. The SDK still handles traces, logs and serialization. The [loopback checks](../test/telemetry/check.mjs) compare histogram values, buckets and timestamps with the corresponding execution span.
+
+### Earlier measurements with the meter provider
+
 Run `docker compose -p policat-otel-cost -f test/telemetry/bench.yaml up -d --wait`, then `docker compose -p policat-otel-cost -f test/telemetry/bench.yaml exec -T php php /bench/fpm-cost.php` and `docker compose -p policat-otel-cost -f test/telemetry/bench.yaml down`. Select the PHP image with `POLICAT_BENCH_IMAGE`. For repeated operations within one process run `php /bench/cost.php` in a separate network-disabled container with the same mounts, without another receiver. Use the same source revision for both images.
 
 28 December 2026 · PHP 8.5 FPM with OPcache, 10 warmups then 100 sequential requests per mode. Local HTTP sink in an isolated network namespace. The optional build adds native protobuf 5.37.1 (BSD-3-Clause). Comparison used the same application source and PHP image with and without that extension.

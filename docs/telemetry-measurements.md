@@ -2,6 +2,59 @@
 
 **Local development enables telemetry by default.** The performance harness still defaults to off for baseline measurements. The high-admission diagnostic exceeded the [predeclared limits](../.scratch/opentelemetry/issues/08-verification.md) in both mixed profiles, including the repeat. With warm competing traffic CPU per completion increased by 26.9% and 25.5%. Cold increases were 26% and 38.5%. Preview latency crossed the tail limit in all four comparisons. Removing the receiver did not consistently remove these regressions. None of the observed peak PHP differences approached 2 MiB. These results do not authorize deployment or establish capacity.
 
+## Per-request CPU cost
+
+30 December 2026 · The historical +28.5% was a comparison of two whole PHP container intervals. The old run has no worker timings. The gap cannot be attributed retrospectively to tracing, locking or any single function. With collection enabled even a request denied a trace exports counters, a histogram and client totals.
+
+In the isolated [FPM probe](telemetry.md#php-cost-probe) with native protobuf, a temporary CPU breakdown of 100 denied requests after ten warmups measured median 46 µs for setup through admission and hooks, 71 µs for resource/context, 184 µs for provider setup, 249 µs for instruments and observations, 580 µs for collection through serialization and 249 µs for send and return. Individual medians need not sum to the total (1,406 µs). Binary OTLP gave 1,372 µs in one exploratory run. Preloading SDK classes gave inconsistent results under concurrent load. Neither experiment changed the shipped configuration.
+
+The [SDK batch change](../lib/telemetry/ExecutionMetrics.php) in `b1992b3` removed the repeated meter pipeline. With the same FPM benchmark, denied CPU p50/p95 fell from 1,481/1,752 to 1,079/1,375 µs and extra PHP peak from 87.3 to 65.6 KiB. Recorded CPU fell from 2,892/3,249 to 2,454/2,985 µs. Cyclic GC p95 remained zero. Run `php test/telemetry/metrics.php` for OTLP bucket edges and `node test/telemetry/check.mjs` for the full execution interval, data minimization and failed sends. The first sandboxed loopback attempt dropped signals. The local rerun passed. Signing at zero admission returned 65 metric batches and no traces. Mail recovery returned 55 metric batches, 54 traces and one suppressed log.
+
+### Warm mixed controls
+
+Run `./characterize.ps1 jmeter-mixed-warm -Telemetry stack` and repeat with `off`. The first pair used the existing harness and overlapped exploratory probes. The next three sequential runs used the [worker CPU readings](jmeter.md#php-request-cpu). Old mounted the telemetry sources from `1bd0606` read-only. New used the updated exporter. All five runs passed with 18 new signings, a duplicate without additional delivery, 19 counted and verified, zero pending, public totals 3/4/3/3/3/3, authorized search and CSV results and zero business errors. Each stack run used twelve traces per minute, stored 19 accepted, 19 confirmed and one duplicate with zero reported drops. Each rate covers signing traffic. Times are p50/p95/p99 in ms.
+
+| Run | HTTP/s, completed/s | Submit | Confirm | Mail lag | Search/export requests | PHP CPU ms, peak KiB | LGTM CPU ms, peak KiB, growth KiB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| First off | 7.82,1.88 | 133,264,264 | 28,112,112 | 2869,3221,3221 | 149/342 | 17023,130684 | – |
+| First new | 7.32,1.76 | 170,201,201 | 51,111,111 | 2857,3341,3341 | 137/312 | 19006,130604 | 5693,713928,1180 |
+| Old | 8.84,2.12 | 161,198,198 | 28,66,66 | 2938,3387,3387 | 154/336 | 16649,131308 | 4188,716184,1196 |
+| New | 8.89,2.13 | 161,201,201 | 33,72,72 | 2726,3183,3183 | 145/315 | 16278,133804 | 5290,689304,1228 |
+| Off | 6.69,1.61 | 124,163,163 | 42,120,120 | 3108,3384,3384 | 150/354 | 19540,130888 | – |
+
+| Run | MySQL statements, ms | Submit SQL | Confirm SQL | Submit cache | Confirm cache | PHP network bytes eth0, lo | VM CPU %, used/total MiB, disk in/out KiB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| First off | 11363,4525.388 | 13,7.74,1,1,0,24.57 | 5.94,1.5,1,1,0,8.33 | 286,16,0,5,0,0,0,0 | 360,17,0,14,0,0,0,0 | 50090325,256670 | 22.54,2042.16,15999.95,0,52580 |
+| First new | 10490,4089.293 | 13,7.74,1,1,0,25.56 | 6.44,1.5,1,1,0,11.11 | 286,16,0,5,0,0,0,0 | 359,27,0,19,0,0,0,0 | 46309698,4044706 | 23.27,2701.43,15999.95,0,63636 |
+| Old | 11431,3300.648 | 13,7.74,1,1,0,16.59 | 6.67,1.5,1,1,0,9.93 | 286,16,0,5,0,0,0,0 | 358,32,0,21,0,0,0,0 | 51015021,4289066 | 22.64,2714.53,15999.95,0,60556 |
+| New | 10825,3480.361 | 13.05,7.74,1,1,0,21.67 | 6.61,1.5,1,1,0,5.91 | 286,17,0,6,0,0,0,0 | 357,32,0,21,0,0,0,0 | 48219972,4096570 | 23.7,2714.65,15999.95,0,59240 |
+| Off | 11581,4954.567 | 13.11,7.74,1,1,0,20.04 | 5.94,1.5,1,1,0,8.99 | 286,18,0,7,0,0,0,0 | 360,17,0,14,0,0,0,0 | 50743339,262520 | 23.27,2050.68,15999.95,0,64740 |
+
+SQL columns list reads, writes, transaction starts, commits, rollbacks and ms per request. Cache columns follow the logger order below. The first pair gave +11.6% PHP CPU and −6.4% throughput with collection. Preview p95 rose from 13 to 67 ms. The later off control spent 17.80 CPU seconds in application code alone, above both complete stack intervals. Host variation and different amounts of competing work prevent a reliable whole-container percentage.
+
+| Worker interval | Requests | Application CPU ms | Shutdown CPU ms | Mean shutdown ms/request |
+| --- | ---: | ---: | ---: | ---: |
+| Old | 583 | 13,226 | 1,927 | 3.31 |
+| New | 553 | 13,614 | 1,318 | 2.38 |
+| Off | 597 | 17,805 | 6 | 0.01 |
+
+Search and CSV accounted for 1,626 of 1,927 ms of old shutdown CPU. Mean shutdown CPU per request fell 27.9%. Total container CPU fell 2.2% between these two runs. Keep issue 08 open.
+
+### Within-run comparison
+
+To reduce host drift, a temporary read-only test mount selected old, new or disabled measurement with equal probability before each search or export request in one warm stack run. The same FPM pool loaded the extensions in all groups. Signing remained fully instrumented. The test recorded finite variants and worker CPU only. It passed business checks with 19 accepted, 19 confirmed, one duplicate and no reported drops. The random selector was removed after measurement.
+
+| Operation | Mode | Requests | Application CPU total µs | Shutdown CPU total µs | Shutdown p50/95/99 µs |
+| --- | --- | ---: | ---: | ---: | --- |
+| Search | Old | 46 | 2524176 | 223553 | 4187/9535/19009 |
+| Search | New | 52 | 2670660 | 145031 | 2577/3851/4192 |
+| Search | Off | 41 | 2057089 | 414 | 10/13/20 |
+| Export | Old | 102 | 2054205 | 419412 | 3914/5830/6454 |
+| Export | New | 98 | 2076973 | 296019 | 3132/3957/5374 |
+| Export | Off | 115 | 2347463 | 1138 | 10/14/22 |
+
+Weighting each group's per-operation means by 139 searches and 315 export requests gives 4.34 / 2.95 / 0.01 ms shutdown CPU per request for old / new / off. This is a 32% reduction in shutdown CPU. Including application time gives 35.11 / 33.38 / 29.53 ms, or about +18.9% and +13.0% versus off. These estimates cover the two competing operations only. The groups include different CSV stages and may include sampled traces. They exclude later cleanup and cannot isolate the cost of loading the extensions. The next useful target is SDK conversion and serialization on the unsampled path. Keep the synchronous failure bounds and independent metric counts.
+
 ## Method and coverage
 
 28 December 2026, local PHP 8.5, synthetic recipients, Mailpit. See [operator instructions](telemetry.md), the [load workflow](jmeter.md) and [independent counters](signing-measurements.md). From the repository root run `./characterize.ps1 jmeter -Telemetry off` then substitute `jmeter-cold`, `jmeter-warm`, `jmeter-mixed-cold` and `jmeter-mixed-warm`. For each scenario run off, probe and unavailable (down) in sequence. The last two set 600,000 traces/minute for near-full coverage. This stress setting admits at most one trace every 0.1 ms. The synthetic receiver validates OTLP in the PHP container and retains finite aggregates. Down uses a closed loopback port. Disabled builds omit the optional extensions.
