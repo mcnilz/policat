@@ -3,10 +3,14 @@ param(
     [ValidatePattern('^[a-z][a-z0-9-]*$')][string]$Scenario = 'signing',
     [ValidateSet('local', 'chromium', 'firefox', 'webkit')][string]$Engine = 'local',
     [switch]$ForceFailure,
+    [switch]$QueryCacheRace,
     [ValidateSet('off','probe','zero','unavailable','stack')][string]$Telemetry = 'off',
     [ValidateSet('none','spx','reli','reli-ptrace')][string]$Profiler = 'none'
 )
 $ErrorActionPreference = 'Stop'
+if ($QueryCacheRace -and $Scenario -ne 'jmeter-mixed-warm') {
+    throw 'The query cache race requires jmeter-mixed-warm.'
+}
 if ($Profiler -ne 'none' -and $Scenario -notmatch '^jmeter-(mixed-)?(cold|warm)$') {
     throw 'Profiling requires a measured JMeter scenario.'
 }
@@ -120,6 +124,10 @@ try {
     $stage = 'startup'
     $started = $true
     Invoke-DockerCheck @compose up -d --wait --build > $null
+    if ($QueryCacheRace) {
+        Invoke-DockerCheck @compose exec -T php php /checks/jmeter/query-cache.php
+        Invoke-DockerCheck @compose exec -T php touch /tmp/query-race
+    }
     if ($Telemetry -ne 'off') {
         Invoke-DockerCheck @compose exec -T php php -r 'foreach (["", ".errors"] as $suffix) file_put_contents("/tmp/trace-budget".$suffix, "0\n");'
     }
@@ -177,6 +185,10 @@ try {
             }
         }
     if ($LASTEXITCODE -or !$passed) { throw 'Scenario failed.' }
+    if ($QueryCacheRace) {
+        Invoke-DockerCheck @compose exec -T php test -f /tmp/query-race-inserted
+        'Concurrent SQLite insert verified during export.'
+    }
     if ($Telemetry -eq 'stack') {
         $stage = 'collector verification'
         $usage = Get-CollectorUsage

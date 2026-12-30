@@ -35,7 +35,7 @@ class frontendConfiguration extends sfApplicationConfiguration {
     $con = $parameters['connection'];
     /* @var $con Doctrine_Connection */
 
-    $cache = new Doctrine_Cache_Db(array('connection' => $this->cacheCon(), 'tableName' => 'query_cache'));
+    $cache = new FrontendQueryCache(array('connection' => $this->cacheCon(), 'tableName' => 'query_cache'));
     $con->setAttribute(Doctrine_Core::ATTR_QUERY_CACHE, $cache);
     $con->setAttribute(Doctrine_Core::ATTR_QUERY_CACHE_LIFESPAN, 3600);
   }

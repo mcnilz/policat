@@ -10,6 +10,11 @@ $hook = <<<'PHP'
         if ($class === 'MeasurementLogger') require_once '/checks/jmeter/logger.php';
     });
     if (PHP_SAPI === 'fpm-fcgi') {
+        if (str_starts_with($_SERVER['REQUEST_URI'], '/widget/data/') && is_file('/tmp/query-race')) {
+            $this->getEventDispatcher()->connect('controller.change_action', static function () {
+                require_once '/checks/jmeter/query-race.php';
+            });
+        }
         $this->getEventDispatcher()->connect('application.throw_exception', function ($event) {
             $error = $event->getSubject();
             // Never capture request paths, SQL parameters, messages or trace arguments.
