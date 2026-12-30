@@ -1,4 +1,9 @@
 <?php
+foreach (['data/session', 'data/sql'] as $directory) {
+    if (!is_dir($directory) && !mkdir($directory, 0700)) {
+        throw new RuntimeException('Cannot initialize application scratch space');
+    }
+}
 $seed = trim(file_get_contents('/run/secrets/application'));
 $password = trim(file_get_contents('/run/secrets/password'));
 $key = fn($purpose) => hash_hmac('sha256', $purpose, $seed);

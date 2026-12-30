@@ -22,7 +22,7 @@ foreach (explode(";\n", str_replace("\r", "", $schema)) as $statement) {
         $db->exec($statement);
     }
 }
-Doctrine_Core::loadData('/app/data/fixtures', true);
+Doctrine_Core::loadData('/probe/fixtures', true);
 $user = new sfGuardUser();
 $user->setUsername('admin@example.test');
 $user->setEmailAddress('admin@example.test');

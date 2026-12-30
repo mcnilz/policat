@@ -9,16 +9,11 @@ services:
       - -ec
       - |
         php /probe/configure.php
-        if [ ! -e /app/data/trace-budget ]; then
-          (umask 077 && echo 0 > /app/data/trace-budget)
-        fi
-        if [ ! -e /app/data/trace-budget.errors ]; then
-          (umask 077 && echo 0 > /app/data/trace-budget.errors)
-        fi
+        (umask 077 && echo 0 > /run/policat/trace-budget && echo 0 > /run/policat/trace-budget.errors)
         exec php-fpm
     environment:
       POLICAT_OTLP_LOCAL_PROBE: "1"
-      POLICAT_TRACE_STATE: /app/data/trace-budget
+      POLICAT_TRACE_STATE: /run/policat/trace-budget
       POLICAT_TRACES_PER_MINUTE: ${POLICAT_TRACES_PER_MINUTE:-12}
   nginx:
     ports:

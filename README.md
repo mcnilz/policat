@@ -27,7 +27,7 @@ Check out the `refresh` branch and run these commands from the repository root i
 
 Run `init` once per empty database. On subsequent visits, `./dev.ps1 start` brings the services back with your existing data and credentials.
 
-`./dev.ps1 start` includes [Grafana](http://127.0.0.1:13000/) and local telemetry at twelve traces per minute. Use `./dev.ps1 start -NoTelemetry` to run without collection. See [Local services and credentials](docs/local-development.md#local-services-and-credentials) for links and access instructions.
+`./dev.ps1 start` includes [Grafana](http://127.0.0.1:13000/) and local telemetry at twelve traces per minute. Use `./dev.ps1 start -NoTelemetry` to run without collection. The [local application containers](docs/local-development.md#container-storage) use read-only roots. Stopping PHP discards sessions and temporary exports. See [Local services and credentials](docs/local-development.md#local-services-and-credentials) for links and access instructions.
 
 The [homepage](http://127.0.0.1:18080/) shows the four active actions from **Demo | Stadtgarten · City Garden**. Each has German and English widgets. Sign in and open the petition's data view to see six counted participants. The [demo fixtures](docs/local-development.md#demo-campaign) also include six pending, blocked or duplicate signings outside that list.
 

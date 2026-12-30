@@ -12,6 +12,7 @@ if ($env:POLICAT_TEST_ID) {
     $project = "policat-test-$env:POLICAT_TEST_ID"
 }
 $compose = 'compose','-p',$project,'-f',"$PSScriptRoot/docker-compose.yml"
+$compose += '-f',"$PSScriptRoot/compose.development.yaml"
 if (!$NoTelemetry -or $Action -ne 'start') {
     $compose += '-f',"$PSScriptRoot/compose.telemetry.yaml"
 }

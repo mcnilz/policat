@@ -24,8 +24,12 @@ COPY config config
 COPY symfony .
 COPY web/frontend.php web/widget.php web/
 COPY docker/local/configure.php docker/local/init.php docker/local/demo.php /probe/
-COPY data/fixtures/001_roles.yml data/fixtures/002_language.yml data/fixtures/fixtures.yml data/fixtures/
-COPY data/demo/garden.yml data/demo/
-RUN mkdir -p cache log data/session web/images/action && chown -R www-data:www-data cache log data config web/images/action
+COPY data/fixtures/001_roles.yml data/fixtures/002_language.yml data/fixtures/fixtures.yml /probe/fixtures/
+COPY data/demo/garden.yml /probe/demo/
+RUN mkdir -p /run/policat cache log data web/images/action \
+    && for file in app.yml databases.yml factories.yml settings.yml properties.ini; do \
+         ln -s "/run/policat/$file" "config/$file"; \
+       done \
+    && chown -R www-data:www-data /run/policat cache log data config web/images/action
 USER www-data
 CMD ["sh", "-ec", "php /probe/configure.php && exec php-fpm"]

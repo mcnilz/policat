@@ -1,0 +1,23 @@
+# The development launcher keeps application code and dependencies immutable.
+# Alpine's www-data user owns the PHP scratch directories.
+services:
+  php:
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+      - /app/cache:rw,noexec,nosuid,nodev,size=128m,uid=82,gid=82,mode=0700
+      - /app/log:rw,noexec,nosuid,nodev,size=16m,uid=82,gid=82,mode=0700
+      # Symfony creates CLI lock files directly in data/ during cache clearing.
+      - /app/data:rw,noexec,nosuid,nodev,size=128m,uid=82,gid=82,mode=0700
+      - /app/web/images/action:rw,noexec,nosuid,nodev,size=32m,uid=82,gid=82,mode=0700
+  nginx:
+    read_only: true
+    tmpfs:
+      - /run:rw,noexec,nosuid,nodev,size=1m
+      - /var/cache/nginx:rw,noexec,nosuid,nodev,size=64m
+  memcached:
+    read_only: true
+  mail:
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777

@@ -34,6 +34,10 @@ The base Compose file and characterization harness leave collection off. The dev
 
 For a single Linux host, provision one private regular file containing zero and a newline on a local filesystem. Set `POLICAT_TRACE_STATE` to that same file and the same rate in both pools and CLI jobs. Use a single shared mount across containers. Never rotate, replace or reset the file while workers run. The disposable overlay seeds it once per PHP container. Production must keep it across worker replacements. The monotonic clock is host-specific. After a host reboot, stop workers, wait a full minute and reinitialize before enabling. Do not enable tracing across multiple hosts with this coordinator.
 
+Local development keeps both pacing files on the private 1 MiB tmpfs at `/run/policat` alongside generated configuration. A PHP container restart discards the timestamps and can grant a new trace earlier than the previous interval allowed. This reset is accepted for local development only. FPM worker replacement within the container keeps the timestamps.
+
+30 December 2026 · A controlled-clock Linux probe alternated between the normal container layer and a dedicated 1 MiB tmpfs. For 21,600 denials per filesystem, median / p95 decision time was 4.7 / 6.8 µs on the normal layer and 3.5 / 5.1 µs on tmpfs. For 2,400 grants each it was 6.6 / 11.2 µs and 4.4 / 6.8 µs. A separate 5,000-iteration comparison measured medians of 6.3 µs for a denied file decision, 97 µs for a Memcached get and 122 µs for a rejected add in the internal Docker network. Those cache operations alone do not enforce the same pacing guarantee. The PHP image lacks sysvsem. A semaphore would also need shared timestamp storage. Choose tmpfs for a read-only application root and disposable state. The measured time saving alone is small.
+
 One nonblocking file lock and one bounded read check the previous admission. Only a grant writes a timestamp. Contention, malformed state and missing storage deny admission. There is no catch-up after idle time. Use local storage only because filesystem I/O itself has no hard deadline. Run `php test/telemetry/budget.php` and `node test/telemetry/check.mjs` to exercise pacing, drop counts and context isolation.
 
 ## Signing dashboard
@@ -72,7 +76,7 @@ MySQL measurements cover PDO statement execution, direct query and exec and tran
 The local tagged file cache reports reads, removals and tag writes. Writes do not prove invalidation. The independent load logger checks for version changes. Memcached uses the driver's result code to distinguish a miss, a conflict, a successful delete or flush and an error. Reproduce the isolated client control with a running test stack:
 
 ```powershell
-docker @stack run --rm --no-deps -v "${PWD}/test/characterization:/checks:ro" php sh -ec 'php /probe/configure.php; echo 0 >/app/data/trace-budget; php -S 127.0.0.1:4318 /checks/telemetry.php >/dev/null 2>&1 & sleep 1; php /checks/telemetry-clients.php; php /checks/telemetry.php clients'
+docker @stack run --rm --no-deps -v "${PWD}/test/characterization:/checks:ro" php sh -ec 'php /probe/configure.php; echo 0 >/run/policat/trace-budget; php -S 127.0.0.1:4318 /checks/telemetry.php >/dev/null 2>&1 & sleep 1; php /checks/telemetry-clients.php; php /checks/telemetry.php clients'
 ```
 
 In two diagnostic mixed runs all 19 submits and 18 confirmations overlapped both competing operations. Cold / warm MySQL summaries were 9,756 / 10,565 statements in 8,334 / 3,728 ms of server work. Submit PDO calls were 487 / 488 in 1,036 / 514 ms. Doctrine measured 13 / 13.05 reads, 7.74 writes and one transaction per submit in 53.23 / 26.6 ms on average. Search had 36 PDO calls versus 35 Doctrine reads per request in both runs. Earlier client counts included the SQLite cache and are discarded. These runs overlapped other tests and are unsuitable for overhead estimates.

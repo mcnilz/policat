@@ -2,7 +2,7 @@
 // The base installer creates the administrator with a locally generated password.
 function createDemoCampaign(sfGuardUser $user): void
 {
-    Doctrine_Core::loadData('/app/data/demo/garden.yml', true);
+    Doctrine_Core::loadData('/probe/demo/garden.yml', true);
     $campaign = CampaignTable::getInstance()->createQuery('c')->fetchOne();
     $campaign->setDataOwner($user);
     $campaign->save();

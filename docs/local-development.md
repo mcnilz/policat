@@ -46,6 +46,14 @@ Before sign-in, PoliCAT serves the login form with HTTP 401 on protected pages. 
 Get-Content -Raw .local/admin | Set-Clipboard
 ```
 
+### Container storage
+
+The [development overlay](../compose.development.yaml) used by `dev.ps1` makes the root filesystems of PHP, Nginx, Mailpit and Memcached read-only. PHP runs as the image's unprivileged user. The generated Symfony settings and [sampling files](telemetry.md#admission) live on a private 1 MiB tmpfs. Code, configuration templates, seed fixtures and dependencies stay read-only. The smoke check verifies the PHP mounts.
+
+A PHP container stop discards its temporary files, including sessions, rate limits, caches, SQLite query data, generated schema, local action images and CSV work files. Complete downloads before stopping. The database and the generated credentials in `.local/` survive a normal stop. MySQL keeps its named volume. The Grafana bundle retains its own temporary data mount. Neither service is covered by the read-only root check.
+
+Scratch limits are per mount. PHP has 128 MiB each for cache and application data, 64 MiB for temporary files, 32 MiB for local action images and 16 MiB for logs. Keep test data small. The isolated characterization harness uses its own Compose files because its probes edit the disposable application configuration.
+
 ### Container access
 
 Only the browser endpoints above are published. Use Docker Compose from the repository root for the standard installation.
