@@ -35,10 +35,9 @@ final class ExecutionMetrics {
     }
     if ($queue = $work?->queue()) {
       $empty = Attributes::create([]);
-      foreach (['due', 'oldest', 'observed', 'uncertain'] as $i => $name) {
-        $point = new NumberDataPoint($queue[$i], $empty, 0, $end);
-        $batch[] = new Metric($scope, $resource, 'policat.mail.' . $name,
-          $i === 1 || $i === 2 ? 's' : '1', null, new Gauge([$point]));
+      foreach (['due' => '1', 'oldest' => 's', 'observed' => 's', 'uncertain' => '1'] as $name => $unit) {
+        $point = new NumberDataPoint($queue[$name], $empty, 0, $end);
+        $batch[] = new Metric($scope, $resource, 'policat.mail.' . $name, $unit, null, new Gauge([$point]));
       }
     }
     if ($totals = $work?->totals()) {

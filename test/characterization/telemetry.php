@@ -88,7 +88,10 @@ try {
 if ($signal === 'metrics') {
     $metrics = array_column($group['scopeMetrics'][0]['metrics'], null, 'name');
     foreach (['due', 'oldest', 'observed', 'uncertain'] as $gauge) {
-        $value = $metrics['policat.mail.' . $gauge]['gauge']['dataPoints'][0] ?? null;
+        $metric = $metrics['policat.mail.' . $gauge] ?? null;
+        $unit = in_array($gauge, ['oldest', 'observed'], true) ? 's' : '1';
+        if ($metric && ($metric['unit'] ?? null) !== $unit) $counts['invalid'] = true;
+        $value = $metric['gauge']['dataPoints'][0] ?? null;
         if ($value) $counts['queue'][$gauge] = (int) ($value['asInt'] ?? $value['asDouble']);
         if ($gauge === 'due' && !empty($counts['queue']['due'])) $counts['backlog'] = true;
     }
